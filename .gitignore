@@ -1,0 +1,9 @@
+node_modules/
+cat << 'EOF' > .gitignore
+node_modules/
+.next/
+out/
+.env
+.env*.local
+.vercel
+*.log

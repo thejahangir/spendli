@@ -1,0 +1,739 @@
+"use client";
+
+import { useRef, useState } from "react";
+import {
+  Banknote,
+  Camera,
+  CheckCircle2,
+  Landmark,
+  Lock,
+  Repeat,
+  Sparkles,
+  Upload,
+  Users,
+} from "lucide-react";
+import type {
+  BudgetJar,
+  Household,
+  PaymentMethod,
+  PriceBookEntry,
+  Profile,
+} from "@/types/database";
+import { QUICK_TAP_CATEGORIES } from "@/lib/constants";
+import { getCategoryTheme } from "@/lib/category-theme";
+import { deductPurseForExpense } from "@/lib/household-actions";
+import {
+  compareItemPrice,
+  recordPriceBookEntry,
+  syncPantryCyclesFromPurchase,
+} from "@/lib/smart-saving-helpers";
+import { getTodayIso } from "@/lib/utils";
+import { createClient } from "@/lib/supabase/client";
+import { CategoryIcon } from "@/components/category-icon";
+import { PriceMemoryCard } from "@/components/price-memory-card";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+
+interface AddTabProps {
+  profile: Profile;
+  household: Household;
+  jars: BudgetJar[];
+  priceBookEntries?: PriceBookEntry[];
+  onExpenseAdded: () => Promise<void>;
+}
+
+const SUB_ITEMS_BY_CATEGORY: Record<string, string[]> = {
+  Groceries: [
+    "Rice",
+    "Atta",
+    "Cooking Oil",
+    "Sugar",
+    "Tea",
+    "Vegetables",
+    "Fruits",
+    "Dal",
+    "Others",
+  ],
+  Rent: ["House Rent", "Maintenance", "Society Charge", "Others"],
+  Electricity: [
+    "Electricity Bill",
+    "Gas Cylinder",
+    "WiFi / Broadband",
+    "Mobile Recharge",
+    "DTH / Cable",
+    "Water Bill",
+    "Others",
+  ],
+  Milk: ["Milk", "Curd", "Paneer", "Butter", "Eggs", "Bread", "Others"],
+  Maid: ["Maid", "Cook", "Driver", "Watchman", "Car Wash", "Others"],
+  Medical: ["Medicines", "Doctor Visit", "Lab Test", "Health Checkup", "Others"],
+  "School Fees": [
+    "School Fees",
+    "Tuition",
+    "Books & Bags",
+    "School Bus",
+    "Others",
+  ],
+  Others: ["Netflix", "Detergent", "Dishwash", "Fuel", "Eating Out", "Others"],
+};
+
+const QUICK_QUANTITY_PILLS = [
+  "250g",
+  "500g",
+  "1 kg",
+  "5 kg",
+  "15 kg",
+  "1 L",
+  "2 L",
+  "5 L",
+  "1 Pack",
+  "1 Cylinder",
+  "1 Month",
+];
+
+function findMatchingJarId(
+  hints: string[],
+  jars: BudgetJar[]
+): string | null {
+  if (!jars.length) return null;
+  for (const jar of jars) {
+    const lower = jar.name.toLowerCase();
+    if (hints.some((hint) => lower.includes(hint))) {
+      return jar.id;
+    }
+  }
+  return jars[0].id;
+}
+
+export function AddTab({
+  profile,
+  household,
+  jars,
+  priceBookEntries = [],
+  onExpenseAdded,
+}: AddTabProps) {
+  const [entryMode, setEntryMode] = useState<"quick" | "scan">("quick");
+  const [selectedCategory, setSelectedCategory] = useState(
+    QUICK_TAP_CATEGORIES[0].label
+  );
+  const [selectedSubItem, setSelectedSubItem] = useState<string | null>(null);
+  const [selectedJarId, setSelectedJarId] = useState<string>(
+    findMatchingJarId(QUICK_TAP_CATEGORIES[0].jarHints, jars) || ""
+  );
+  const [amount, setAmount] = useState("");
+  const [note, setNote] = useState("");
+  const [unitLabel, setUnitLabel] = useState("");
+  const [expenseDate, setExpenseDate] = useState(getTodayIso());
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("bank");
+  const [isPrivate, setIsPrivate] = useState(false);
+  const [isRecurring, setIsRecurring] = useState(false);
+
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [billFile, setBillFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [scanning, setScanning] = useState(false);
+  const [scanBanner, setScanBanner] = useState<string | null>(null);
+
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  function handleSelectQuickTap(opt: (typeof QUICK_TAP_CATEGORIES)[number]) {
+    setSelectedCategory(opt.label);
+    setSelectedSubItem(null);
+    const matchedJarId = findMatchingJarId(opt.jarHints, jars);
+    if (matchedJarId) setSelectedJarId(matchedJarId);
+    setNote(opt.defaultNote);
+  }
+
+  function handleSelectSubItem(subItem: string) {
+    if (selectedSubItem === subItem) {
+      setSelectedSubItem(null);
+      return;
+    }
+    setSelectedSubItem(subItem);
+    setNote(subItem === "Others" ? "" : subItem);
+  }
+
+  function handleSelectQuantity(qty: string) {
+    setUnitLabel((prev) => (prev === qty ? "" : qty));
+  }
+
+  async function handleFileSelected(file: File | undefined) {
+    if (!file) return;
+    setError(null);
+    setScanBanner(null);
+    setBillFile(file);
+    setPreviewUrl(URL.createObjectURL(file));
+
+    setScanning(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append(
+        "jars",
+        JSON.stringify(jars.map((j) => ({ id: j.id, name: j.name })))
+      );
+
+      const res = await fetch("/api/scan-bill", {
+        method: "POST",
+        body: formData,
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Could not read this photo.");
+        return;
+      }
+
+      if (data.amount) setAmount(String(data.amount));
+      if (data.expense_date) setExpenseDate(data.expense_date);
+      if (data.category) setSelectedCategory(data.category);
+      if (data.suggested_jar_id) setSelectedJarId(data.suggested_jar_id);
+      if (data.note) setNote(data.note);
+
+      setScanBanner(
+        data.message ||
+          `AI filled in ₹${data.amount || 0} for ${
+            data.suggested_jar_name || data.category
+          }. Review and tap Save.`
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to scan bill image."
+      );
+    } finally {
+      setScanning(false);
+    }
+  }
+
+  async function handleSaveExpense(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setSuccessMessage(null);
+
+    const numericAmount = Number(amount);
+    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+      setError("Please enter an amount greater than 0.");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const supabase = createClient();
+      let receiptPath: string | null = null;
+
+      if (billFile) {
+        const ext = billFile.name.split(".").pop() || "jpg";
+        const filePath = `${household.id}/${profile.id}/${Date.now()}.${ext}`;
+        const { error: uploadErr } = await supabase.storage
+          .from("receipts")
+          .upload(filePath, billFile, { upsert: false });
+
+        if (!uploadErr) {
+          receiptPath = filePath;
+        }
+      }
+
+      const { error: insertError } = await supabase.from("expenses").insert({
+        household_id: household.id,
+        jar_id: selectedJarId || null,
+        user_id: profile.id,
+        amount: numericAmount,
+        category: selectedCategory,
+        note: note.trim() || null,
+        receipt_url: receiptPath,
+        expense_date: expenseDate || getTodayIso(),
+        is_recurring: isRecurring,
+        is_private: isPrivate,
+        payment_method: paymentMethod,
+      });
+
+      if (insertError) {
+        setError(insertError.message);
+        return;
+      }
+
+      await deductPurseForExpense(household, numericAmount, paymentMethod);
+
+      const effectiveDate = expenseDate || getTodayIso();
+      const itemTitle = note.trim() || selectedCategory;
+      await syncPantryCyclesFromPurchase({
+        householdId: household.id,
+        itemNames: [
+          {
+            name: itemTitle,
+            quantity: unitLabel.trim() || undefined,
+          },
+        ],
+        boughtDate: effectiveDate,
+      });
+
+      if (unitLabel.trim() || note.trim()) {
+        await recordPriceBookEntry({
+          householdId: household.id,
+          itemName: itemTitle,
+          unitLabel: unitLabel.trim() || "1 Unit",
+          unitPrice: numericAmount,
+          storeOrNote: note.trim() || selectedCategory,
+          recordedDate: effectiveDate,
+        });
+      }
+
+      setAmount("");
+      setNote("");
+      setUnitLabel("");
+      setSelectedSubItem(null);
+      setBillFile(null);
+      setPreviewUrl(null);
+      setScanBanner(null);
+      setIsRecurring(false);
+      setSuccessMessage("Expense saved!");
+      await onExpenseAdded();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save expense.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-xl font-medium text-[#000000]">Add Spend</h2>
+        <p className="text-sm font-normal text-[#000000]">
+          Tap a category or snap a bill photo to save quickly
+        </p>
+      </div>
+
+      {/* Segmented Mode Switcher */}
+      <div className="grid w-full grid-cols-2 gap-1.5 rounded-2xl border border-[#E6EAF0] bg-[#FFFFFF] p-1.5 shadow-[0_2px_10px_-2px_rgba(15,23,42,0.05)] sm:max-w-md">
+        <button
+          type="button"
+          onClick={() => setEntryMode("quick")}
+          className={`flex min-h-[46px] items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition-all ${
+            entryMode === "quick"
+              ? "bg-gradient-to-r from-[#1e96fc] to-[#2563eb] text-[#FFFFFF] shadow-sm"
+              : "bg-transparent text-[#000000] hover:bg-[#F4F6F8]"
+          }`}
+        >
+          Quick Tap
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setEntryMode("scan")}
+          className={`flex min-h-[46px] items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition-all ${
+            entryMode === "scan"
+              ? "bg-[#008000] text-[#FFFFFF] shadow-sm"
+              : "bg-transparent text-[#008000] hover:bg-[#008000]/5"
+          }`}
+        >
+          <Sparkles className="h-4 w-4" />
+          Snap a Bill
+        </button>
+      </div>
+
+      {/* Fluid 12-Column Split */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Left 5 Cols: Category Grid OR Snap-a-Bill */}
+        <div className="lg:col-span-5">
+          {entryMode === "scan" ? (
+            <Card className="h-full">
+              <CardHeader className="pb-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#008000] px-3 py-1 text-xs font-medium text-[#FFFFFF]">
+                    <Sparkles className="h-3.5 w-3.5" />
+                    AI Bill Scanner
+                  </span>
+                </div>
+                <CardTitle className="pt-1">
+                  Snap handwritten or printed bills
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  className="hidden"
+                  onChange={(e) => handleFileSelected(e.target.files?.[0])}
+                />
+
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={scanning}
+                  className="flex min-h-[160px] w-full flex-col items-center justify-center gap-2.5 rounded-2xl border-2 border-dashed border-[#008000]/40 bg-[#F4F6F8] p-6 text-center transition-colors hover:bg-[#008000]/5 disabled:opacity-60"
+                >
+                  {scanning ? (
+                    <>
+                      <Sparkles className="h-8 w-8 animate-pulse text-[#008000]" />
+                      <span className="text-base font-medium text-[#000000]">
+                        Reading your bill...
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#008000] text-[#FFFFFF]">
+                        <Camera className="h-6 w-6" />
+                      </div>
+                      <span className="text-base font-medium text-[#000000]">
+                        Take a Photo or Upload Slip
+                      </span>
+                      <span className="flex items-center gap-1.5 text-sm font-normal text-[#000000]/70">
+                        <Upload className="h-4 w-4 text-[#008000]" />
+                        Grocery slip, milk card, or store receipt
+                      </span>
+                    </>
+                  )}
+                </button>
+
+                {previewUrl && (
+                  <div className="overflow-hidden rounded-xl border border-[#919EAB]/20 bg-[#F4F6F8] p-2">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={previewUrl}
+                      alt="Receipt preview"
+                      className="max-h-56 w-full rounded-lg object-contain"
+                    />
+                  </div>
+                )}
+
+                {scanBanner && (
+                  <div className="rounded-xl border border-[#008000]/35 bg-[#008000]/5 p-3 text-sm font-medium text-[#008000]">
+                    {scanBanner}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          ) : (
+            <Card className="h-full">
+              <CardHeader className="p-4 pb-2.5 sm:p-6 sm:pb-3">
+                <CardTitle>1. What did you spend on?</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3.5 p-4 pt-0 sm:p-6 sm:pt-0">
+                <div className="grid grid-cols-4 gap-2 sm:gap-3 lg:grid-cols-2">
+                  {QUICK_TAP_CATEGORIES.map((opt) => {
+                    const active = selectedCategory === opt.label;
+                    const theme = getCategoryTheme(opt.label);
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => handleSelectQuickTap(opt)}
+                        className={`flex min-h-[66px] sm:min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl border px-1.5 py-2 sm:p-3 text-center transition-all ${
+                          active
+                            ? "border-transparent text-[#FFFFFF] shadow-md"
+                            : `${theme.borderClass} bg-[#FFFFFF] text-[#000000] hover:bg-[#F8F9FA]`
+                        }`}
+                        style={
+                          active
+                            ? { backgroundColor: theme.color }
+                            : undefined
+                        }
+                      >
+                        <span
+                          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl sm:h-8 sm:w-8 ${
+                            active
+                              ? "bg-white/20 text-[#FFFFFF]"
+                              : `${theme.bgClass} ${theme.textClass}`
+                          }`}
+                        >
+                          <CategoryIcon
+                            name={opt.icon}
+                            className="h-4 w-4 sm:h-4.5 sm:w-4.5 shrink-0"
+                          />
+                        </span>
+                        <span className="max-w-full truncate text-[11px] sm:text-sm font-medium leading-tight">
+                          {opt.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Compact Sub-Items Tray */}
+                <div className="space-y-2 rounded-xl border border-[#DFE3E8] bg-[#F8F9FA] p-2.5 sm:p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[11px] font-medium text-[#000000] sm:text-xs">
+                      {selectedCategory} items
+                    </p>
+                    <span className="text-[11px] font-normal text-[#000000]/65">
+                      Optional quick pick
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(SUB_ITEMS_BY_CATEGORY[selectedCategory] || []).map(
+                      (subItem) => {
+                        const isPicked = selectedSubItem === subItem;
+                        return (
+                          <button
+                            key={subItem}
+                            type="button"
+                            onClick={() => handleSelectSubItem(subItem)}
+                            className={`min-h-[34px] rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
+                              isPicked
+                                ? "border-[#1e96fc] bg-[#1e96fc] text-[#FFFFFF] shadow-sm"
+                                : "border-[#DFE3E8] bg-[#FFFFFF] text-[#000000] hover:border-[#1e96fc]"
+                            }`}
+                          >
+                            {subItem}
+                          </button>
+                        );
+                      }
+                    )}
+                  </div>
+                </div>
+
+                {/* Compact Quantity Pills */}
+                <div className="space-y-2 rounded-xl border border-[#DFE3E8] bg-[#F8F9FA] p-2.5 sm:p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[11px] font-medium text-[#000000] sm:text-xs">
+                      Quantity
+                    </p>
+                    {unitLabel && (
+                      <span className="rounded-full bg-[#1e96fc]/10 px-2 py-0.5 text-[11px] font-medium text-[#1e96fc]">
+                        {unitLabel}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {QUICK_QUANTITY_PILLS.map((qty) => {
+                      const activeQty = unitLabel === qty;
+                      return (
+                        <button
+                          key={qty}
+                          type="button"
+                          onClick={() => handleSelectQuantity(qty)}
+                          className={`min-h-[32px] rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors sm:px-2.5 sm:text-xs ${
+                            activeQty
+                              ? "border-[#008000] bg-[#008000] text-[#FFFFFF]"
+                              : "border-[#DFE3E8] bg-[#FFFFFF] text-[#000000] hover:border-[#008000]"
+                          }`}
+                        >
+                          {qty}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+
+        {/* Right 7 Cols: Amount, Budget Jar, Note, Privacy & Save */}
+        <Card className="lg:col-span-7">
+          <CardHeader className="pb-3">
+            <CardTitle>2. Enter expense details</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleSaveExpense} className="space-y-5">
+              {/* Amount Input */}
+              <div className="space-y-1.5">
+                <Label htmlFor="amount">How much did you pay? (₹)</Label>
+                <div className="flex min-h-[48px] items-center gap-2 rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-4 transition-colors focus-within:border-[#1e96fc] focus-within:ring-2 focus-within:ring-[#1e96fc]/20">
+                  <span className="text-lg font-medium text-[#000000]">₹</span>
+                  <input
+                    id="amount"
+                    type="number"
+                    inputMode="decimal"
+                    step="0.01"
+                    min="1"
+                    placeholder="0"
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                    className="w-full bg-transparent py-2.5 text-lg font-medium text-[#000000] placeholder:text-[#000000]/40 focus:outline-none"
+                    required
+                  />
+                </div>
+                {(() => {
+                  const numericAmt = Number(amount);
+                  const queryName = note.trim() || selectedCategory;
+                  const priceMatch =
+                    numericAmt > 0 && queryName
+                      ? compareItemPrice(
+                          priceBookEntries,
+                          queryName,
+                          numericAmt,
+                          unitLabel.trim() || undefined
+                        )
+                      : null;
+                  if (!priceMatch) return null;
+                  const badgeStyle =
+                    priceMatch.tone === "good"
+                      ? "bg-[#008000]/10 text-[#008000]"
+                      : priceMatch.tone === "high"
+                        ? "bg-[#c00c0c]/10 text-[#c00c0c]"
+                        : "bg-[#F8F9FA] text-[#000000]";
+                  return (
+                    <div
+                      className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ${badgeStyle}`}
+                    >
+                      {priceMatch.badgeText}
+                    </div>
+                  );
+                })()}
+              </div>
+
+              {/* Short Note, Unit & Date */}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div className="space-y-1.5 sm:col-span-1">
+                  <Label htmlFor="note">Short Note / Item (Optional)</Label>
+                  <Input
+                    id="note"
+                    placeholder="e.g. Cooking Oil"
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    maxLength={80}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="unitLabel">Qty / Unit (Optional)</Label>
+                  <Input
+                    id="unitLabel"
+                    placeholder="e.g. 1 L, 5 kg"
+                    value={unitLabel}
+                    onChange={(e) => setUnitLabel(e.target.value)}
+                    maxLength={30}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="expenseDate">Date</Label>
+                  <Input
+                    id="expenseDate"
+                    type="date"
+                    value={expenseDate}
+                    onChange={(e) => setExpenseDate(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              {/* Cash vs Bank Purse Toggle */}
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Paid using?</Label>
+                <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-[#DFE3E8] bg-[#F4F6F8] p-1.5 sm:gap-3 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0">
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod("cash")}
+                    className={`flex min-h-[46px] items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-medium transition-all sm:min-h-[52px] sm:border sm:text-sm ${
+                      paymentMethod === "cash"
+                        ? "bg-[#008000] text-[#FFFFFF] shadow-sm sm:border-[#008000]"
+                        : "bg-transparent text-[#000000] hover:bg-[#FFFFFF]/70 sm:border-[#919EAB]/20 sm:bg-[#F4F6F8]"
+                    }`}
+                  >
+                    <Banknote className="h-4 w-4 shrink-0" />
+                    <span className="sm:hidden">Cash</span>
+                    <span className="hidden sm:inline">Cash in Hand</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod("bank")}
+                    className={`flex min-h-[46px] items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-medium transition-all sm:min-h-[52px] sm:border sm:text-sm ${
+                      paymentMethod === "bank"
+                        ? "bg-[#1e96fc] text-[#FFFFFF] shadow-sm sm:border-[#1e96fc]"
+                        : "bg-transparent text-[#000000] hover:bg-[#FFFFFF]/70 sm:border-[#919EAB]/20 sm:bg-[#F4F6F8]"
+                    }`}
+                  >
+                    <Landmark className="h-4 w-4 shrink-0" />
+                    <span className="sm:hidden">Bank / UPI</span>
+                    <span className="hidden sm:inline">Bank &amp; Online</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Shared Family vs Private Pocket Toggle */}
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Who can see this?</Label>
+                <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-[#DFE3E8] bg-[#F4F6F8] p-1.5 sm:gap-3 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0">
+                  <button
+                    type="button"
+                    onClick={() => setIsPrivate(false)}
+                    className={`flex min-h-[46px] items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-medium transition-all sm:min-h-[52px] sm:border sm:text-sm ${
+                      !isPrivate
+                        ? "bg-[#1e96fc] text-[#FFFFFF] shadow-sm sm:border-[#1e96fc]"
+                        : "bg-transparent text-[#000000] hover:bg-[#FFFFFF]/70 sm:border-[#919EAB]/20 sm:bg-[#F4F6F8]"
+                    }`}
+                  >
+                    <Users className="h-4 w-4 shrink-0" />
+                    <span className="sm:hidden">Shared</span>
+                    <span className="hidden sm:inline">Shared Family</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsPrivate(true)}
+                    className={`flex min-h-[46px] items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-medium transition-all sm:min-h-[52px] sm:border sm:text-sm ${
+                      isPrivate
+                        ? "bg-[#000000] text-[#FFFFFF] shadow-sm sm:border-[#000000]"
+                        : "bg-transparent text-[#000000] hover:bg-[#FFFFFF]/70 sm:border-[#919EAB]/20 sm:bg-[#F4F6F8]"
+                    }`}
+                  >
+                    <Lock className="h-4 w-4 shrink-0" />
+                    <span className="sm:hidden">Private</span>
+                    <span className="hidden sm:inline">Private Pocket</span>
+                  </button>
+                </div>
+                <p className="text-xs font-normal text-[#000000]/70">
+                  {isPrivate
+                    ? "Private: Only visible to you."
+                    : "Shared: Visible to everyone in your family."}
+                </p>
+              </div>
+
+              {/* Repeats Every Month Switch */}
+              <div className="flex min-h-[56px] items-center justify-between gap-3 rounded-2xl border border-[#DFE3E8] bg-[#F8F9FA] px-3.5 py-3 sm:px-4">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#008000]/10 text-[#008000]">
+                    <Repeat className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-[#000000]">
+                      Repeats every month?
+                    </p>
+                    <p className="truncate text-xs font-normal text-[#000000]/70">
+                      Reminds you next month
+                    </p>
+                  </div>
+                </div>
+                <div className="shrink-0">
+                  <Switch checked={isRecurring} onCheckedChange={setIsRecurring} />
+                </div>
+              </div>
+
+              {error && (
+                <div className="rounded-xl border border-[#c00c0c]/40 bg-[#c00c0c]/5 p-3 text-sm font-medium text-[#c00c0c]">
+                  {error}
+                </div>
+              )}
+
+              {successMessage && (
+                <div className="flex items-center gap-2 rounded-xl border border-[#008000]/40 bg-[#008000]/5 p-3 text-sm font-medium text-[#008000]">
+                  <CheckCircle2 className="h-5 w-5 text-[#008000]" />
+                  {successMessage}
+                </div>
+              )}
+
+              <Button
+                type="submit"
+                size="lg"
+                variant={entryMode === "scan" ? "green" : "default"}
+                className="w-full"
+                disabled={saving || scanning}
+              >
+                {saving ? "Saving..." : "Save Spend"}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Smart Price Book Memory */}
+      <PriceMemoryCard entries={priceBookEntries} />
+    </div>
+  );
+}

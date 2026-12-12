@@ -1,0 +1,78 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    background-color: #f4f6f8;
+    color: #000000;
+    overflow-x: clip;
+    font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI",
+      Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html.dark,
+  html.dark body {
+    background-color: #0b1117;
+    color: #f8fafc;
+  }
+}
+
+/* Remove number input spinners for clean numeric entry */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+}
+
+/* Crisp Minimals-style Dark Mode surface & contrast overrides */
+html.dark .bg-\[\#FFFFFF\],
+html.dark .bg-\[\#FFFFFF\]\/95 {
+  background-color: #161c24 !important;
+}
+
+html.dark .bg-\[\#F4F6F8\],
+html.dark .bg-\[\#F4F6F8\]\/85,
+html.dark .bg-\[\#F8F9FA\] {
+  background-color: #0b1117 !important;
+}
+
+html.dark .text-\[\#000000\],
+html.dark .text-\[\#000000\]\/75,
+html.dark .text-\[\#000000\]\/70,
+html.dark .text-\[\#000000\]\/80,
+html.dark .text-\[\#000000\]\/65,
+html.dark .text-\[\#000000\]\/60,
+html.dark .text-\[\#000000\]\/55,
+html.dark .text-\[\#000000\]\/45 {
+  color: #f1f5f9 !important;
+}
+
+html.dark .border-\[\#E5E7EB\],
+html.dark .border-\[\#D1D5DB\],
+html.dark .border-\[\#E2E8F0\],
+html.dark .border-\[\#DFE3E8\],
+html.dark .border-\[\#E6EAF0\] {
+  border-color: rgba(148, 163, 184, 0.22) !important;
+}
+
+html.dark input,
+html.dark select,
+html.dark textarea {
+  background-color: #0b1117 !important;
+  color: #f8fafc !important;
+  border-color: rgba(148, 163, 184, 0.3) !important;
+}
+
+html.dark input::placeholder {
+  color: rgba(241, 245, 249, 0.45) !important;
+}

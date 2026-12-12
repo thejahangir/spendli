@@ -1,0 +1,598 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
+import {
+  AlertTriangle,
+  Bell,
+  CalendarClock,
+  CheckCheck,
+  ShoppingBag,
+  Sparkles,
+  Trash2,
+  Wallet,
+  X,
+} from "lucide-react";
+import type {
+  AISuggestion,
+  BudgetJar,
+  Expense,
+  Household,
+  MarketRequest,
+  Profile,
+  ShoppingItem,
+  Vendor,
+} from "@/types/database";
+import { createClient } from "@/lib/supabase/client";
+import { formatCurrency, formatShortDate, getTodayIso } from "@/lib/utils";
+import type { AppTabId } from "@/components/tabs/home-tab";
+
+export interface AppNotification {
+  id: string;
+  kind: "expense" | "reminder" | "shopping" | "alert";
+  title: string;
+  subtitle: string;
+  targetTab: AppTabId;
+  timeLabel: string;
+}
+
+interface NotificationsDrawerProps {
+  profile: Profile;
+  household: Household;
+  members: Profile[];
+  jars: BudgetJar[];
+  monthExpenses: Expense[];
+  suggestions: AISuggestion[];
+  vendors: Vendor[];
+  shoppingList: ShoppingItem[];
+  marketRequests: MarketRequest[];
+  onNavigateTab: (tab: AppTabId) => void;
+  onRealtimeRefresh: () => Promise<void>;
+}
+
+export function NotificationsDrawer({
+  profile,
+  household,
+  members,
+  jars,
+  monthExpenses,
+  suggestions,
+  vendors,
+  shoppingList,
+  marketRequests,
+  onNavigateTab,
+  onRealtimeRefresh,
+}: NotificationsDrawerProps) {
+  const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const [liveEvents, setLiveEvents] = useState<AppNotification[]>([]);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+  const [readIds, setReadIds] = useState<Record<string, boolean>>({});
+  const [dismissedIds, setDismissedIds] = useState<Record<string, boolean>>({});
+
+  // Load persisted read & dismissed notification IDs
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const savedRead = window.localStorage.getItem(
+        `spendli_read_notifs_${profile.id}`
+      );
+      if (savedRead) setReadIds(JSON.parse(savedRead) as Record<string, boolean>);
+
+      const savedDismissed = window.localStorage.getItem(
+        `spendli_dismissed_notifs_${profile.id}`
+      );
+      if (savedDismissed) {
+        setDismissedIds(JSON.parse(savedDismissed) as Record<string, boolean>);
+      }
+    } catch {
+      // Ignore parse failures
+    }
+  }, [profile.id]);
+
+  // Subscribe to Supabase Realtime changes for the household
+  useEffect(() => {
+    const supabase = createClient();
+    const memberMap = new Map(members.map((m) => [m.id, m]));
+
+    const channel = supabase
+      .channel(`spendli-realtime-${household.id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "expenses",
+          filter: `household_id=eq.${household.id}`,
+        },
+        (payload) => {
+          const row = payload.new as Expense;
+          if (row.is_private && row.user_id !== profile.id) return;
+          const who =
+            row.user_id === profile.id
+              ? "You"
+              : memberMap.get(row.user_id)?.full_name || "Family";
+          setLiveEvents((prev) => [
+            {
+              id: `rt-exp-${row.id}`,
+              kind: "expense",
+              title: `${who} logged ${formatCurrency(Number(row.amount || 0))}`,
+              subtitle: `${row.category}${row.note ? ` — ${row.note}` : ""}`,
+              targetTab: "home",
+              timeLabel: "Just now",
+            },
+            ...prev.slice(0, 14),
+          ]);
+          onRealtimeRefresh();
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "shopping_list",
+          filter: `household_id=eq.${household.id}`,
+        },
+        (payload) => {
+          const row = payload.new as ShoppingItem;
+          const who =
+            row.added_by === profile.id
+              ? "You"
+              : memberMap.get(row.added_by)?.full_name || "Family";
+          setLiveEvents((prev) => [
+            {
+              id: `rt-shop-${row.id}`,
+              kind: "shopping",
+              title: `${who} added "${row.item_name}"`,
+              subtitle: "Family Shopping List",
+              targetTab: "shopping",
+              timeLabel: "Just now",
+            },
+            ...prev.slice(0, 14),
+          ]);
+          onRealtimeRefresh();
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "vendors",
+          filter: `household_id=eq.${household.id}`,
+        },
+        () => {
+          onRealtimeRefresh();
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "market_requests",
+          filter: `household_id=eq.${household.id}`,
+        },
+        (payload) => {
+          const row = payload.new as MarketRequest;
+          const who =
+            row.created_by === profile.id
+              ? "You"
+              : memberMap.get(row.created_by)?.full_name || "Family";
+          setLiveEvents((prev) => [
+            {
+              id: `rt-mkt-new-${row.id}`,
+              kind: "shopping",
+              title: `${who} asked to Bring Home`,
+              subtitle: `${row.title} • Tap to view items`,
+              targetTab: "market",
+              timeLabel: "Just now",
+            },
+            ...prev.slice(0, 14),
+          ]);
+          onRealtimeRefresh();
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "market_requests",
+          filter: `household_id=eq.${household.id}`,
+        },
+        (payload) => {
+          const row = payload.new as MarketRequest;
+          if (row.status === "completed") {
+            setLiveEvents((prev) => [
+              {
+                id: `rt-mkt-done-${row.id}`,
+                kind: "expense",
+                title: `Market Run completed • ${formatCurrency(
+                  Number(row.total_spent || 0)
+                )}`,
+                subtitle: row.title,
+                targetTab: "market",
+                timeLabel: "Just now",
+              },
+              ...prev.slice(0, 14),
+            ]);
+          }
+          onRealtimeRefresh();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [household.id, members, onRealtimeRefresh, profile.id]);
+
+  // Build smart reminders & recent family activity feed
+  const notifications = useMemo(() => {
+    const items: AppNotification[] = [...liveEvents];
+    const seen = new Set(items.map((i) => i.id));
+    const todayIso = getTodayIso();
+    const memberMap = new Map(members.map((m) => [m.id, m]));
+
+    // 0. Open Market Requests
+    const openMarkets = marketRequests.filter((r) => r.status !== "completed");
+    for (const req of openMarkets) {
+      const count = (req.market_request_items || []).length;
+      const who =
+        req.created_by === profile.id
+          ? "You"
+          : memberMap.get(req.created_by)?.full_name || "Family";
+      const id = `rem-mkt-${req.id}-${req.status}`;
+      if (!seen.has(id)) {
+        seen.add(id);
+        items.push({
+          id,
+          kind: "shopping",
+          title: `${who} sent ${req.title}${count ? ` (${count} items)` : ""}`,
+          subtitle: "Tap to view checklist",
+          targetTab: "market",
+          timeLabel: req.status === "in_progress" ? "Shopping" : "Open",
+        });
+      }
+    }
+
+    // 1. Overdue / due AI forecast bills
+    const dueBills = suggestions.filter(
+      (s) => s.status === "pending" && s.expected_date <= todayIso
+    );
+    for (const bill of dueBills) {
+      const id = `rem-bill-${bill.id}`;
+      if (!seen.has(id)) {
+        seen.add(id);
+        items.push({
+          id,
+          kind: "alert",
+          title: `Reminder: ${bill.title} is due`,
+          subtitle: `Expected ~${formatCurrency(
+            Number(bill.predicted_amount || 0)
+          )} (${formatShortDate(bill.expected_date)})`,
+          targetTab: "forecast",
+          timeLabel: "Reminder",
+        });
+      }
+    }
+
+    // 2. Unpaid helpers/vendors
+    const unpaidVendors = vendors.filter((v) => v.status === "unpaid");
+    if (unpaidVendors.length > 0) {
+      items.push({
+        id: `rem-vendors-${unpaidVendors.length}`,
+        kind: "reminder",
+        title: `${unpaidVendors.length} unpaid helper${
+          unpaidVendors.length === 1 ? "" : "s"
+        } / bill${unpaidVendors.length === 1 ? "" : "s"}`,
+        subtitle: unpaidVendors
+          .slice(0, 2)
+          .map((v) => v.name)
+          .join(", "),
+        targetTab: "vendors",
+        timeLabel: "Reminder",
+      });
+    }
+
+    // 3. Budget Jars >85%
+    const sharedExpenses = monthExpenses.filter((e) => !e.is_private);
+    for (const jar of jars) {
+      const spent = sharedExpenses
+        .filter((e) => e.jar_id === jar.id)
+        .reduce((sum, e) => sum + Number(e.amount || 0), 0);
+      const limit = Number(jar.monthly_limit || 0);
+      if (limit > 0 && (spent / limit) * 100 > 85) {
+        items.push({
+          id: `rem-jar-${jar.id}-${Math.round(spent)}`,
+          kind: "alert",
+          title: `${jar.name} budget is ${Math.round((spent / limit) * 100)}% used`,
+          subtitle: `${formatCurrency(spent)} of ${formatCurrency(limit)}`,
+          targetTab: "jars",
+          timeLabel: "Alert",
+        });
+      }
+    }
+
+    // 4. Shopping items waiting
+    const toBuy = shoppingList.filter((i) => !i.is_checked);
+    if (toBuy.length > 0) {
+      items.push({
+        id: `rem-shop-${toBuy.length}`,
+        kind: "shopping",
+        title: `${toBuy.length} item${
+          toBuy.length === 1 ? "" : "s"
+        } on Shopping List`,
+        subtitle: toBuy
+          .slice(0, 3)
+          .map((i) => i.item_name)
+          .join(", "),
+        targetTab: "shopping",
+        timeLabel: "List",
+      });
+    }
+
+    // 5. Recent family expenses by other members (so feed is always informative)
+    for (const exp of sharedExpenses.slice(0, 6)) {
+      if (exp.user_id === profile.id) continue;
+      const rtId = `rt-exp-${exp.id}`;
+      const id = `exp-${exp.id}`;
+      if (seen.has(rtId) || seen.has(id) || dismissedIds[rtId] || dismissedIds[id]) {
+        continue;
+      }
+      const who = memberMap.get(exp.user_id)?.full_name || "Family";
+      items.push({
+        id,
+        kind: "expense",
+        title: `${who} added ${formatCurrency(Number(exp.amount || 0))}`,
+        subtitle: `${exp.category}${exp.note ? ` — ${exp.note}` : ""}`,
+        targetTab: "home",
+        timeLabel: formatShortDate(exp.expense_date),
+      });
+    }
+
+    return items.filter((item) => !dismissedIds[item.id]);
+  }, [
+    dismissedIds,
+    jars,
+    liveEvents,
+    marketRequests,
+    members,
+    monthExpenses,
+    profile.id,
+    shoppingList,
+    suggestions,
+    vendors,
+  ]);
+
+  const unreadCount = notifications.filter((n) => !readIds[n.id]).length;
+
+  function persistRead(next: Record<string, boolean>) {
+    setReadIds(next);
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem(
+          `spendli_read_notifs_${profile.id}`,
+          JSON.stringify(next)
+        );
+      } catch {
+        // Ignore storage limits
+      }
+    }
+  }
+
+  function persistDismissed(next: Record<string, boolean>) {
+    setDismissedIds(next);
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem(
+          `spendli_dismissed_notifs_${profile.id}`,
+          JSON.stringify(next)
+        );
+      } catch {
+        // Ignore storage limits
+      }
+    }
+  }
+
+  function markAllRead() {
+    const next = { ...readIds };
+    for (const n of notifications) {
+      next[n.id] = true;
+    }
+    persistRead(next);
+  }
+
+  function clearAll() {
+    const nextDismissed = { ...dismissedIds };
+    const nextRead = { ...readIds };
+    for (const n of notifications) {
+      nextDismissed[n.id] = true;
+      nextRead[n.id] = true;
+      if (n.id.startsWith("rt-exp-")) {
+        nextDismissed[`exp-${n.id.slice(7)}`] = true;
+      }
+    }
+    setLiveEvents([]);
+    persistDismissed(nextDismissed);
+    persistRead(nextRead);
+  }
+
+  function handleItemClick(item: AppNotification) {
+    persistRead({ ...readIds, [item.id]: true });
+    setOpen(false);
+    onNavigateTab(item.targetTab);
+  }
+
+  const drawerPortal = mounted
+    ? createPortal(
+        <>
+          {open && (
+            <div
+              className="fixed inset-0 z-[90] bg-black/40 backdrop-blur-[1px]"
+              onClick={() => setOpen(false)}
+              aria-hidden="true"
+            />
+          )}
+
+          <aside
+            aria-label="Notifications Panel"
+            aria-hidden={!open}
+            className={`fixed inset-y-0 right-0 z-[100] flex w-full max-w-sm flex-col border-l border-[#DFE3E8] bg-[#FFFFFF] text-[#000000] shadow-2xl transition-all duration-300 ease-out ${
+              open
+                ? "visible translate-x-0 opacity-100"
+                : "invisible pointer-events-none translate-x-full opacity-0"
+            }`}
+          >
+            <div className="flex items-center justify-between border-b border-[#DFE3E8] px-5 py-4">
+              <div>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-lg font-medium text-[#000000]">
+                    Notifications
+                  </h2>
+                  {unreadCount > 0 && (
+                    <span className="rounded-full bg-[#c00c0c]/10 px-2 py-0.5 text-xs font-medium text-[#c00c0c]">
+                      {unreadCount} new
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs font-normal text-[#000000]">
+                  Live family updates & reminders
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close notifications"
+                onClick={() => setOpen(false)}
+                className="inline-flex h-12 w-12 items-center justify-center rounded-xl text-[#000000] hover:bg-[#F8F9FA]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {notifications.length > 0 && (
+              <div className="flex items-center justify-between gap-2 border-b border-[#DFE3E8] bg-[#F8F9FA] px-5 py-2">
+                <div>
+                  {unreadCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={markAllRead}
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium text-[#1e96fc] transition-colors hover:bg-[#1e96fc]/10"
+                    >
+                      <CheckCheck className="h-4 w-4" />
+                      Read all
+                    </button>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={clearAll}
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium text-[#c00c0c] transition-colors hover:bg-[#c00c0c]/10"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  Clear all
+                </button>
+              </div>
+            )}
+
+            <div className="flex-1 space-y-2.5 overflow-y-auto p-4">
+              {notifications.length === 0 ? (
+                <div className="flex h-60 flex-col items-center justify-center rounded-2xl border border-dashed border-[#DFE3E8] bg-[#F8F9FA] p-6 text-center">
+                  <Sparkles className="mb-2 h-7 w-7 text-[#008000]" />
+                  <p className="text-sm font-medium text-[#000000]">
+                    All caught up!
+                  </p>
+                  <p className="mt-1 text-xs font-normal text-[#000000]">
+                    New family expenses and reminders will appear here live.
+                  </p>
+                </div>
+              ) : (
+                notifications.map((item) => {
+                  const isUnread = !readIds[item.id];
+                  const iconEl =
+                    item.kind === "alert" ? (
+                      <AlertTriangle className="h-5 w-5 text-[#c00c0c]" />
+                    ) : item.kind === "reminder" ? (
+                      <CalendarClock className="h-5 w-5 text-[#1e96fc]" />
+                    ) : item.kind === "shopping" ? (
+                      <ShoppingBag className="h-5 w-5 text-[#008000]" />
+                    ) : (
+                      <Wallet className="h-5 w-5 text-[#1e96fc]" />
+                    );
+
+                  const badgeBg =
+                    item.kind === "alert"
+                      ? "bg-[#c00c0c]/10"
+                      : item.kind === "shopping"
+                      ? "bg-[#008000]/10"
+                      : "bg-[#1e96fc]/10";
+
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleItemClick(item)}
+                      className={`flex min-h-[68px] w-full items-start gap-3 rounded-2xl border p-3.5 text-left transition-colors ${
+                        isUnread
+                          ? "border-[#1e96fc]/40 bg-[#F8F9FA]"
+                          : "border-[#DFE3E8] bg-[#FFFFFF]"
+                      }`}
+                    >
+                      <div
+                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${badgeBg}`}
+                      >
+                        {iconEl}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="text-sm font-medium text-[#000000]">
+                            {item.title}
+                          </p>
+                          {isUnread && (
+                            <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#1e96fc]" />
+                          )}
+                        </div>
+                        <p className="mt-0.5 truncate text-xs font-normal text-[#000000]">
+                          {item.subtitle}
+                        </p>
+                        <p className="mt-1 text-[11px] font-normal text-[#000000]">
+                          {item.timeLabel}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </aside>
+        </>,
+        document.body
+      )
+    : null;
+
+  return (
+    <>
+      {/* Bell Icon Button */}
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label="Open notifications"
+        className="relative inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#919EAB]/25 bg-[#FFFFFF] text-[#000000] transition-colors hover:bg-[#F8F9FA]"
+      >
+        <Bell className="h-5 w-5" />
+        {unreadCount > 0 && (
+          <span className="absolute right-1.5 top-1.5 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#c00c0c] px-1 text-[11px] font-medium text-[#FFFFFF]">
+            {unreadCount > 9 ? "9+" : unreadCount}
+          </span>
+        )}
+      </button>
+
+      {drawerPortal}
+    </>
+  );
+}
