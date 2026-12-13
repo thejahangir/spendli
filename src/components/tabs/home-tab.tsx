@@ -40,6 +40,7 @@ import {
 } from "@/lib/household-actions";
 import { getCategoryTheme } from "@/lib/category-theme";
 import { formatCurrency, getTodayIso } from "@/lib/utils";
+import { expensePhoneAlert, pushFamilyAlert } from "@/lib/native-notify";
 import { createClient } from "@/lib/supabase/client";
 import { AskSpendliCard } from "@/components/ask-spendli-card";
 import { MonthEndCelebrationCard } from "@/components/month-end-celebration-card";
@@ -173,6 +174,15 @@ export function HomeTab({
 
       if (!error) {
         await deductPurseForExpense(household, amt, checkInPurse);
+        pushFamilyAlert({
+          householdId: household.id,
+          ...expensePhoneAlert(
+            profile.full_name,
+            amt,
+            checkInCategory,
+            `Evening check-in (${checkInCategory})`
+          ),
+        });
         dismissCheckInToday();
         setCheckInCategory(null);
         await onRefresh();

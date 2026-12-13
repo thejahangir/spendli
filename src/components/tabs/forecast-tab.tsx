@@ -26,6 +26,7 @@ import {
   deductPurseForExpense,
 } from "@/lib/household-actions";
 import { formatCurrency, formatShortDate, getTodayIso } from "@/lib/utils";
+import { expensePhoneAlert, pushFamilyAlert } from "@/lib/native-notify";
 import { createClient } from "@/lib/supabase/client";
 import { AskSpendliCard } from "@/components/ask-spendli-card";
 import { UpcomingSubscriptionsCard } from "@/components/upcoming-subscriptions-card";
@@ -189,6 +190,15 @@ export function ForecastTab({
       }
 
       await deductPurseForExpense(household, finalAmount, paidPurse);
+      pushFamilyAlert({
+        householdId: household.id,
+        ...expensePhoneAlert(
+          profile.full_name,
+          finalAmount,
+          payingItem.category,
+          payingItem.title
+        ),
+      });
 
       await supabase
         .from("ai_suggestions")

@@ -24,6 +24,7 @@ import {
   deductPurseForExpense,
   findVendorJarId,
 } from "@/lib/household-actions";
+import { expensePhoneAlert, pushFamilyAlert } from "@/lib/native-notify";
 import { createClient } from "@/lib/supabase/client";
 import { formatCurrency, formatShortDate, getTodayIso } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -256,6 +257,18 @@ export function VendorsTab({
           is_private: false,
           payment_method: purse,
         });
+
+        if (!expErr && finalPay > 0) {
+          pushFamilyAlert({
+            householdId: household.id,
+            ...expensePhoneAlert(
+              profile.full_name,
+              finalPay,
+              "Home Help",
+              noteText
+            ),
+          });
+        }
 
         if (expErr) {
           setError(expErr.message);

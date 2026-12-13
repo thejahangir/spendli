@@ -443,15 +443,19 @@ export function SpendliApp() {
         },
         (payload) => {
           const row = payload.new as MarketRequest;
-          if (row.status === "completed") {
-            const who =
-              row.assigned_to && memberMap.get(row.assigned_to)?.full_name
-                ? memberMap.get(row.assigned_to)?.full_name
-                : "Family";
+          const buyerId = row.assigned_to;
+          const requesterShouldHear =
+            row.status === "completed" &&
+            row.created_by === profile.id &&
+            buyerId !== profile.id;
+          if (requesterShouldHear) {
+            const who = buyerId
+              ? memberMap.get(buyerId)?.full_name || "Family"
+              : "Family";
             setLiveBanner({
-              title: `${who} bought items (${row.title}) • ${formatCurrency(
+              title: `${who} bought your list (${row.title}) • ${formatCurrency(
                 Number(row.total_spent || 0)
-              )}`,
+              )} added`,
               tone: "green",
             });
             playSoftChime();

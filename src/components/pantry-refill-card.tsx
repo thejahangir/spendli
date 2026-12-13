@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Check, PackageOpen, Plus } from "lucide-react";
 import type { Household, MarketRequest, PantryCycle, Profile } from "@/types/database";
+import { pushFamilyAlert } from "@/lib/native-notify";
 import { createClient } from "@/lib/supabase/client";
 import {
   addDaysIso,
@@ -53,6 +54,13 @@ export function PantryRefillCard({
           .select("id")
           .single();
         targetRequestId = createdReq?.id;
+        if (targetRequestId) {
+          pushFamilyAlert({
+            householdId: household.id,
+            title: `${profile.full_name} asked to Bring Home`,
+            body: "Kitchen Refill List • Tap to view items",
+          });
+        }
       }
 
       if (targetRequestId) {

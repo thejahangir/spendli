@@ -21,6 +21,7 @@ import {
   deductPurseForExpense,
   findKitchenGroceriesJarId,
 } from "@/lib/household-actions";
+import { expensePhoneAlert, pushFamilyAlert } from "@/lib/native-notify";
 import { createClient } from "@/lib/supabase/client";
 import { formatCurrency, getTodayIso } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -92,6 +93,11 @@ export function ShoppingTab({
 
       setItemName("");
       setEstimatedCost("");
+      pushFamilyAlert({
+        householdId: household.id,
+        title: `${profile.full_name} added "${itemName.trim()}"`,
+        body: "Family Shopping List",
+      });
       await onRefresh();
     } finally {
       setAdding(false);
@@ -139,6 +145,15 @@ export function ShoppingTab({
       }
 
       await deductPurseForExpense(household, amt, purse);
+      pushFamilyAlert({
+        householdId: household.id,
+        ...expensePhoneAlert(
+          profile.full_name,
+          amt,
+          "Groceries",
+          checkingItem.item_name
+        ),
+      });
 
       await supabase
         .from("shopping_list")

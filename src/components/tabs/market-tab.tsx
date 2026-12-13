@@ -19,6 +19,7 @@ import type {
   PriceBookEntry,
   Profile,
 } from "@/types/database";
+import { pushFamilyAlert } from "@/lib/native-notify";
 import { createClient } from "@/lib/supabase/client";
 import { formatCurrency, formatShortDate } from "@/lib/utils";
 import { MarketCheckoutModal } from "@/components/market-checkout-modal";
@@ -75,7 +76,13 @@ const MARKET_CATEGORIES: Array<{
     category: "Home Needs",
     items: ["Dishwash", "Detergent", "Soap", "Trash Bags"],
   },
+  {
+    category: "Others",
+    items: [],
+  },
 ];
+
+const OTHER_SUB_ITEM = "Others";
 
 const QUANTITY_PILLS = [
   "250g",
@@ -265,6 +272,11 @@ export function MarketTab({
         return;
       }
 
+      pushFamilyAlert({
+        householdId: household.id,
+        title: `${profile.full_name} asked to Bring Home`,
+        body: `${(runTitle.trim() || "Market Run")} • Tap to view items`,
+      });
       setDraftItems([]);
       setSlipNotice(null);
       setPendingItemName(null);
@@ -500,7 +512,7 @@ export function MarketTab({
             {/* One-Tap Item & Quantity Pills */}
             <Card>
               <CardHeader className="px-4 pb-2.5 pt-4 sm:px-6 sm:pb-3 sm:pt-6">
-                <CardTitle>2. Tap items to add (no typing needed)</CardTitle>
+                <CardTitle>2. Items to add</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4 px-4 pb-4 pt-0 sm:px-6 sm:pb-6">
                 {/* Main Categories (Rounded Pill Tabs) */}
@@ -524,6 +536,7 @@ export function MarketTab({
                           onClick={() => {
                             setActiveCategory(cat.category);
                             setPendingItemName(null);
+                            setCustomItemName("");
                           }}
                           className={`min-h-[40px] rounded-full border px-2.5 text-center text-xs font-medium transition-colors sm:min-h-[44px] sm:px-4 sm:text-sm ${
                             isActiveCat
@@ -546,49 +559,87 @@ export function MarketTab({
                       {activeCategory} items
                     </p>
                     <span className="text-[11px] font-normal text-[#000000]/65">
-                      Tap to pick quantity
+                      {activeCategory === "Others"
+                        ? "Type the item"
+                        : "Tap to pick quantity"}
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap">
-                    {currentCatObj.items.map((item) => {
-                      const isPicked = pendingItemName === item;
-                      const isAdded = draftItems.some(
-                        (d) => d.item_name === item
-                      );
-                      return (
-                        <button
-                          key={item}
-                          type="button"
-                          onClick={() =>
-                            setPendingItemName(isPicked ? null : item)
-                          }
-                          className={`flex min-h-[36px] items-center justify-center gap-1 rounded-lg border px-2 py-1 text-center text-xs font-medium shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all sm:min-h-[40px] sm:px-3 ${
-                            isPicked
-                              ? "border-[#1e96fc] bg-[#1e96fc] text-[#FFFFFF] shadow-sm"
-                              : isAdded
-                              ? "border-[#008000]/40 bg-[#008000]/10 text-[#008000]"
-                              : "border-[#DFE3E8] bg-[#FFFFFF] text-[#000000] hover:border-[#1e96fc]"
-                          }`}
-                        >
-                          {isAdded && !isPicked ? (
-                            <Check className="h-3 w-3 shrink-0 text-[#008000]" />
-                          ) : (
-                            <Plus
-                              className={`h-3 w-3 shrink-0 ${
-                                isPicked ? "text-[#FFFFFF]" : "text-[#1e96fc]"
-                              }`}
-                            />
-                          )}
-                          <span className="truncate">{item}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                  {activeCategory === "Others" ? (
+                    <form onSubmit={handleAddCustomItem} className="flex gap-2">
+                      <Input
+                        placeholder="Type the item"
+                        value={customItemName}
+                        onChange={(e) => setCustomItemName(e.target.value)}
+                        aria-label="Type the item"
+                        className="min-h-[44px] bg-[#FFFFFF]"
+                      />
+                      <Button type="submit" className="shrink-0 px-4">
+                        <Plus className="h-4 w-4" />
+                        Add
+                      </Button>
+                    </form>
+                  ) : (
+                    <div className="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap">
+                      {[...currentCatObj.items, OTHER_SUB_ITEM].map((item) => {
+                        const isOther = item === OTHER_SUB_ITEM;
+                        const isPicked = pendingItemName === item;
+                        const isAdded =
+                          !isOther &&
+                          draftItems.some((d) => d.item_name === item);
+                        return (
+                          <button
+                            key={item}
+                            type="button"
+                            onClick={() =>
+                              setPendingItemName(isPicked ? null : item)
+                            }
+                            className={`flex min-h-[36px] items-center justify-center gap-1 rounded-lg border px-2 py-1 text-center text-xs font-medium shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all sm:min-h-[40px] sm:px-3 ${
+                              isPicked
+                                ? "border-[#1e96fc] bg-[#1e96fc] text-[#FFFFFF] shadow-sm"
+                                : isAdded
+                                ? "border-[#008000]/40 bg-[#008000]/10 text-[#008000]"
+                                : "border-[#DFE3E8] bg-[#FFFFFF] text-[#000000] hover:border-[#1e96fc]"
+                            }`}
+                          >
+                            {isAdded && !isPicked ? (
+                              <Check className="h-3 w-3 shrink-0 text-[#008000]" />
+                            ) : (
+                              <Plus
+                                className={`h-3 w-3 shrink-0 ${
+                                  isPicked ? "text-[#FFFFFF]" : "text-[#1e96fc]"
+                                }`}
+                              />
+                            )}
+                            <span className="truncate">{item}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
 
+                {pendingItemName === OTHER_SUB_ITEM && (
+                  <form
+                    onSubmit={handleAddCustomItem}
+                    className="flex gap-2 rounded-xl border border-[#1e96fc]/40 bg-[#1e96fc]/5 p-2.5 sm:p-3"
+                  >
+                    <Input
+                      placeholder="Type the item"
+                      value={customItemName}
+                      onChange={(e) => setCustomItemName(e.target.value)}
+                      aria-label="Type the item"
+                      className="min-h-[44px] bg-[#FFFFFF]"
+                    />
+                    <Button type="submit" className="shrink-0 px-4">
+                      <Plus className="h-4 w-4" />
+                      Add
+                    </Button>
+                  </form>
+                )}
+
                 {/* Inline Quantity Pills Bar when an Item is Tapped */}
-                {pendingItemName && (
+                {pendingItemName && pendingItemName !== OTHER_SUB_ITEM && (
                   <div className="space-y-2 rounded-xl border border-[#1e96fc]/40 bg-[#1e96fc]/5 p-2.5 sm:p-3">
                     <div className="flex flex-wrap items-center justify-between gap-1.5">
                       <p className="text-[11px] font-medium text-[#1e96fc] sm:text-xs">
@@ -632,6 +683,7 @@ export function MarketTab({
                 )}
 
                 {/* Optional Custom Item Fallback */}
+                {activeCategory !== "Others" && pendingItemName !== OTHER_SUB_ITEM && (
                 <form
                   onSubmit={handleAddCustomItem}
                   className="grid grid-cols-12 gap-2 border-t border-dashed border-[#919EAB]/25 pt-4"
@@ -657,6 +709,7 @@ export function MarketTab({
                     </Button>
                   </div>
                 </form>
+                )}
               </CardContent>
             </Card>
           </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   AlertTriangle,
@@ -23,9 +23,25 @@ import type {
   ShoppingItem,
   Vendor,
 } from "@/types/database";
+import {
+  enablePhoneNotifications,
+  notificationPermission,
+  showNativeNotification,
+  subscribeThisPhone,
+} from "@/lib/native-notify";
 import { createClient } from "@/lib/supabase/client";
 import { formatCurrency, formatShortDate, getTodayIso } from "@/lib/utils";
 import type { AppTabId } from "@/components/tabs/home-tab";
+
+function isBringHomeExpense(expense: Expense, requests: MarketRequest[]) {
+  const note = (expense.note || "").trim();
+  if (!note) return false;
+  return requests.some((request) => {
+    const title = request.title.trim();
+    if (!title) return false;
+    return note === title || note.startsWith(`${title}:`);
+  });
+}
 
 export interface AppNotification {
   id: string;
@@ -70,8 +86,13 @@ export function NotificationsDrawer({
   useEffect(() => {
     setMounted(true);
   }, []);
+  const [phonePermission, setPhonePermission] = useState<
+    NotificationPermission | "unsupported" | "unknown"
+  >("unknown");
   const [readIds, setReadIds] = useState<Record<string, boolean>>({});
   const [dismissedIds, setDismissedIds] = useState<Record<string, boolean>>({});
+  const marketRequestsRef = useRef(marketRequests);
+  marketRequestsRef.current = marketRequests;
 
   // Load persisted read & dismissed notification IDs
   useEffect(() => {
@@ -93,6 +114,14 @@ export function NotificationsDrawer({
     }
   }, [profile.id]);
 
+  useEffect(() => {
+    const permission = notificationPermission();
+    setPhonePermission(permission);
+    if (permission === "granted") {
+      void subscribeThisPhone(household.id);
+    }
+  }, [household.id]);
+
   // Subscribe to Supabase Realtime changes for the household
   useEffect(() => {
     const supabase = createClient();
@@ -111,6 +140,10 @@ export function NotificationsDrawer({
         (payload) => {
           const row = payload.new as Expense;
           if (row.is_private && row.user_id !== profile.id) return;
+          if (isBringHomeExpense(row, marketRequestsRef.current)) {
+            onRealtimeRefresh();
+            return;
+          }
           const who =
             row.user_id === profile.id
               ? "You"
@@ -207,15 +240,22 @@ export function NotificationsDrawer({
         },
         (payload) => {
           const row = payload.new as MarketRequest;
-          if (row.status === "completed") {
+          const notifyRequester =
+            row.status === "completed" &&
+            row.created_by === profile.id &&
+            row.assigned_to !== profile.id;
+          if (notifyRequester) {
+            const buyerName = row.assigned_to
+              ? memberMap.get(row.assigned_to)?.full_name || "Family"
+              : "Family";
             setLiveEvents((prev) => [
               {
-                id: `rt-mkt-done-${row.id}`,
+                id: `mkt-bought-${row.id}`,
                 kind: "expense",
-                title: `Market Run completed • ${formatCurrency(
+                title: `${buyerName} bought your list`,
+                subtitle: `${row.title} • ${formatCurrency(
                   Number(row.total_spent || 0)
-                )}`,
-                subtitle: row.title,
+                )} added to expenses`,
                 targetTab: "market",
                 timeLabel: "Just now",
               },
@@ -337,9 +377,37 @@ export function NotificationsDrawer({
       });
     }
 
+    // Bring Home purchases: only the person who asked hears that the items were bought.
+    const boughtRequests = marketRequests.filter((req) => {
+      if (req.status !== "completed") return false;
+      if (req.created_by !== profile.id) return false;
+      if (req.assigned_to === profile.id) return false;
+      const completedAt = new Date(req.completed_at || req.created_at).getTime();
+      return Date.now() - completedAt < 3 * 24 * 60 * 60 * 1000;
+    });
+    for (const req of boughtRequests) {
+      const id = `mkt-bought-${req.id}`;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const buyerName = req.assigned_to
+        ? memberMap.get(req.assigned_to)?.full_name || "Family"
+        : "Family";
+      items.push({
+        id,
+        kind: "expense",
+        title: `${buyerName} bought your list`,
+        subtitle: `${req.title} • ${formatCurrency(
+          Number(req.total_spent || 0)
+        )} added to expenses`,
+        targetTab: "market",
+        timeLabel: req.completed_at ? formatShortDate(req.completed_at) : "Bought",
+      });
+    }
+
     // 5. Recent family expenses by other members (so feed is always informative)
     for (const exp of sharedExpenses.slice(0, 6)) {
       if (exp.user_id === profile.id) continue;
+      if (isBringHomeExpense(exp, marketRequests)) continue;
       const rtId = `rt-exp-${exp.id}`;
       const id = `exp-${exp.id}`;
       if (seen.has(rtId) || seen.has(id) || dismissedIds[rtId] || dismissedIds[id]) {
@@ -371,6 +439,54 @@ export function NotificationsDrawer({
   ]);
 
   const unreadCount = notifications.filter((n) => !readIds[n.id]).length;
+  const seenPhoneAlerts = useRef<Set<string> | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (seenPhoneAlerts.current === null) {
+      try {
+        const saved = window.localStorage.getItem(
+          `spendli_phoned_notifs_${profile.id}`
+        );
+        seenPhoneAlerts.current = new Set(
+          saved ? (JSON.parse(saved) as string[]) : []
+        );
+      } catch {
+        seenPhoneAlerts.current = new Set();
+      }
+    }
+    if (phonePermission !== "granted") return;
+
+    const seen = seenPhoneAlerts.current;
+    let changed = false;
+    for (const item of notifications) {
+      if (seen.has(item.id)) continue;
+      seen.add(item.id);
+      changed = true;
+      if (item.title.startsWith("You ")) continue;
+      void showNativeNotification({
+        title: item.title,
+        body: item.subtitle,
+      });
+    }
+    if (changed) {
+      const recent = Array.from(seen).slice(-200);
+      seenPhoneAlerts.current = new Set(recent);
+      try {
+        window.localStorage.setItem(
+          `spendli_phoned_notifs_${profile.id}`,
+          JSON.stringify(recent)
+        );
+      } catch {
+        // Ignore storage limits
+      }
+    }
+  }, [notifications, phonePermission, profile.id]);
+
+  async function turnOnPhoneAlerts() {
+    const permission = await enablePhoneNotifications(household.id);
+    setPhonePermission(permission);
+  }
 
   function persistRead(next: Record<string, boolean>) {
     setReadIds(next);
@@ -474,6 +590,30 @@ export function NotificationsDrawer({
                 <X className="h-5 w-5" />
               </button>
             </div>
+
+            {phonePermission !== "granted" && phonePermission !== "unknown" && (
+              <div className="border-b border-[#DFE3E8] bg-[#F8F9FA] px-5 py-3">
+                <p className="text-sm font-medium text-[#000000]">
+                  Phone notifications are off
+                </p>
+                <p className="mt-0.5 text-xs font-normal text-[#000000]/70">
+                  Allow alerts so new family updates also appear on this phone.
+                </p>
+                {phonePermission === "denied" ? (
+                  <p className="mt-2 text-xs font-medium text-[#000000]/70">
+                    Turn notifications on for Spendli in your phone settings.
+                  </p>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => void turnOnPhoneAlerts()}
+                    className="mt-2 inline-flex min-h-[40px] items-center rounded-xl bg-[#1e96fc] px-3 text-xs font-medium text-[#FFFFFF]"
+                  >
+                    Allow phone alerts
+                  </button>
+                )}
+              </div>
+            )}
 
             {notifications.length > 0 && (
               <div className="flex items-center justify-between gap-2 border-b border-[#DFE3E8] bg-[#F8F9FA] px-5 py-2">
@@ -580,7 +720,12 @@ export function NotificationsDrawer({
       {/* Bell Icon Button */}
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setOpen(true);
+          if (phonePermission === "default") {
+            void turnOnPhoneAlerts();
+          }
+        }}
         aria-label="Open notifications"
         className="relative inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#919EAB]/25 bg-[#FFFFFF] text-[#000000] transition-colors hover:bg-[#F8F9FA]"
       >

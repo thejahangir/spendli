@@ -28,6 +28,7 @@ import {
   syncPantryCyclesFromPurchase,
 } from "@/lib/smart-saving-helpers";
 import { getTodayIso } from "@/lib/utils";
+import { expensePhoneAlert, pushFamilyAlert } from "@/lib/native-notify";
 import { createClient } from "@/lib/supabase/client";
 import { CategoryIcon } from "@/components/category-icon";
 import { PriceMemoryCard } from "@/components/price-memory-card";
@@ -258,6 +259,18 @@ export function AddTab({
       }
 
       await deductPurseForExpense(household, numericAmount, paymentMethod);
+
+      if (!isPrivate) {
+        pushFamilyAlert({
+          householdId: household.id,
+          ...expensePhoneAlert(
+            profile.full_name,
+            numericAmount,
+            selectedCategory,
+            note.trim() || null
+          ),
+        });
+      }
 
       const effectiveDate = expenseDate || getTodayIso();
       const itemTitle = note.trim() || selectedCategory;

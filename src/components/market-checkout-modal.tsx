@@ -17,6 +17,7 @@ import {
   recordPriceBookEntry,
   syncPantryCyclesFromPurchase,
 } from "@/lib/smart-saving-helpers";
+import { pushFamilyAlert } from "@/lib/native-notify";
 import { createClient } from "@/lib/supabase/client";
 import { formatCurrency, getTodayIso } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -207,12 +208,22 @@ export function MarketCheckoutModal({
           total_spent: computedTotal,
           payment_method: paymentMethod,
           completed_at: new Date().toISOString(),
+          assigned_to: profile.id,
         })
         .eq("id", request.id);
 
       if (reqErr) {
         setError(reqErr.message);
         return;
+      }
+
+      if (request.created_by !== profile.id) {
+        pushFamilyAlert({
+          householdId: household.id,
+          onlyUserId: request.created_by,
+          title: `${profile.full_name} bought your list`,
+          body: `${request.title} • ${formatCurrency(computedTotal)} added to expenses`,
+        });
       }
 
       // Sync staple refill cycles & single-item price memory automatically
