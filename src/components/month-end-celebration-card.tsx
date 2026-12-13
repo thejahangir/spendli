@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { PartyPopper, PiggyBank, Utensils } from "lucide-react";
+import { ChevronRight, PartyPopper, PiggyBank, Utensils, X } from "lucide-react";
 import type { GoalJar, Household } from "@/types/database";
 import { adjustHouseholdBalances } from "@/lib/household-actions";
 import { createClient } from "@/lib/supabase/client";
-import { formatCurrency } from "@/lib/utils";
+import { cn, formatCurrency } from "@/lib/utils";
 import { Card, CardContent } from "@/components/ui/card";
 
 interface MonthEndCelebrationCardProps {
@@ -100,108 +100,208 @@ export function MonthEndCelebrationCard({
     }
   }
 
-  // Outside last 3 days, render a compact trigger button unless already opened
-  if (!isLastThreeDays && !manualOpen) {
+  const expanded = isLastThreeDays || manualOpen;
+  const panelMotion =
+    "grid transition-[grid-template-rows] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none";
+
+  if (!expanded && completedThisMonth) {
     return (
-      <div className="flex justify-end">
-        <button
-          type="button"
-          onClick={() => setManualOpen(true)}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#008000]/35 bg-[#FFFFFF] px-4 text-xs font-medium text-[#008000] transition-colors hover:bg-[#008000]/10"
-        >
+      <div className="flex items-center gap-3 rounded-[22px] border border-[#008000]/25 bg-[#008000]/10 px-3.5 py-3 md:justify-end md:border-0 md:bg-transparent md:px-0 md:py-0">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#008000] text-[#FFFFFF] md:hidden">
           <PartyPopper className="h-4 w-4" />
-          Close Month &amp; Celebrate ({formatCurrency(leftover)} saved)
-        </button>
+        </span>
+        <p className="min-w-0 flex-1 text-sm font-medium text-[#008000] md:flex-none">
+          {monthLabel} is closed. {formatCurrency(leftover)} moved into savings.
+        </p>
       </div>
     );
   }
 
+  const splitBody = completedThisMonth ? (
+    <div className="rounded-xl border border-[#008000]/30 bg-[#008000]/10 p-3.5 text-sm font-medium text-[#008000]">
+      Savings moved to Emergency Savings and Family Treat / Dinner Out!
+    </div>
+  ) : (
+    <div className="space-y-3 rounded-2xl border border-[#DFE3E8] bg-[#F8F9FA] p-3.5 sm:p-4">
+      <div className="flex flex-col gap-1 text-xs font-medium text-[#000000] sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+        <span>Drag to choose the split</span>
+        <span className="tabular-nums text-[#008000]">
+          {rainyPct}% savings · {100 - rainyPct}% treat
+        </span>
+      </div>
+
+      <input
+        type="range"
+        min={0}
+        max={100}
+        step={5}
+        value={rainyPct}
+        onChange={(e) => setRainyPct(Number(e.target.value))}
+        aria-label="Savings split slider"
+        className="h-2 w-full cursor-pointer accent-[#008000]"
+      />
+
+      <div className="grid grid-cols-2 gap-2.5">
+        <div className="rounded-xl border border-[#DFE3E8] bg-[#FFFFFF] p-3">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#008000]/10 text-[#008000]">
+            <PiggyBank className="h-4 w-4" />
+          </div>
+          <p className="mt-2 text-[11px] font-medium leading-tight text-[#008000]">
+            Emergency savings
+          </p>
+          <p className="mt-1 text-base font-medium tabular-nums text-[#000000]">
+            {formatCurrency(rainyShare)}
+          </p>
+        </div>
+        <div className="rounded-xl border border-[#DFE3E8] bg-[#FFFFFF] p-3">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#1e96fc]/10 text-[#1e96fc]">
+            <Utensils className="h-4 w-4" />
+          </div>
+          <p className="mt-2 text-[11px] font-medium leading-tight text-[#1e96fc]">
+            Family treat
+          </p>
+          <p className="mt-1 text-base font-medium tabular-nums text-[#000000]">
+            {formatCurrency(treatShare)}
+          </p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        disabled={saving}
+        onClick={handleSplitSavings}
+        className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#008000] px-4 text-sm font-medium text-[#FFFFFF] shadow-[0_8px_16px_-8px_rgba(0,128,0,0.8)] transition-colors hover:bg-[#006b00] disabled:opacity-50"
+      >
+        <PartyPopper className="h-4 w-4" />
+        {saving ? "Splitting savings..." : "Split and celebrate"}
+      </button>
+    </div>
+  );
+
+  function toggleExpanded() {
+    if (isLastThreeDays) return;
+    setManualOpen((open) => !open);
+  }
+
   return (
-    <Card className="border-[#008000]/40 bg-[#FFFFFF]">
-      <CardContent className="space-y-4 px-4 pb-4 pt-4 sm:px-6 sm:pb-6 sm:pt-6">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#008000] text-[#FFFFFF]">
-              <PartyPopper className="h-5 w-5" />
-            </div>
-            <div>
-              <span className="inline-flex items-center rounded-full bg-[#008000]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#008000]">
-                {monthLabel} Savings Reward
-              </span>
-              <h3 className="mt-1 text-base font-medium text-[#000000] sm:text-lg">
-                Amazing! Your family saved {formatCurrency(leftover)} this month!
-              </h3>
+    <>
+      <div className="overflow-hidden rounded-[22px] border border-[#E6EAF0] bg-[#FFFFFF] shadow-[0_8px_24px_-12px_rgba(0,128,0,0.45)] md:hidden">
+        <button
+          type="button"
+          onClick={toggleExpanded}
+          aria-expanded={expanded}
+          className="flex w-full items-center gap-3 px-3.5 py-3 text-left"
+        >
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#22c55e] to-[#008000] text-[#FFFFFF] shadow-[0_8px_16px_-6px_rgba(0,128,0,0.65)]">
+            <PartyPopper className="h-5 w-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[11px] font-medium text-[#008000]">
+              {monthLabel} reward
+            </span>
+            <span className="mt-0.5 block text-[15px] font-medium leading-tight tabular-nums text-[#000000]">
+              {formatCurrency(leftover)} still unspent
+            </span>
+            <span className="mt-0.5 block text-xs font-normal leading-snug text-[#000000]/65">
+              Close the month and split it into savings
+            </span>
+          </span>
+          {!isLastThreeDays && (
+            <span
+              aria-hidden="true"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#008000] text-[#FFFFFF]"
+            >
+              <ChevronRight
+                className={cn(
+                  "h-4 w-4 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+                  expanded && "rotate-90"
+                )}
+              />
+            </span>
+          )}
+        </button>
+
+        <div className={cn(panelMotion, expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
+          <div
+            className={cn(
+              "min-h-0 overflow-hidden transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+              expanded ? "opacity-100" : "pointer-events-none opacity-0"
+            )}
+            inert={!expanded}
+          >
+            <div className="space-y-3 px-3.5 pb-3.5">
+              <p className="text-sm font-normal leading-snug text-[#000000]/70">
+                Still unspent this month. Move it into emergency savings and a family treat.
+              </p>
+              {splitBody}
             </div>
           </div>
+        </div>
+      </div>
 
-          {!isLastThreeDays && (
-            <button
-              type="button"
-              onClick={() => setManualOpen(false)}
-              className="text-xs font-medium text-[#000000]/70 hover:underline"
-            >
-              Hide
-            </button>
-          )}
+      <div className="hidden md:block">
+        <div className={cn(panelMotion, expanded ? "grid-rows-[0fr]" : "grid-rows-[1fr]")}>
+          <div
+            className={cn(
+              "min-h-0 overflow-hidden transition-opacity duration-300 motion-reduce:transition-none",
+              expanded ? "pointer-events-none opacity-0" : "opacity-100"
+            )}
+          >
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setManualOpen(true)}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#008000]/35 bg-[#FFFFFF] px-4 text-xs font-medium text-[#008000] transition-colors hover:bg-[#008000]/10"
+              >
+                <PartyPopper className="h-4 w-4" />
+                Close Month &amp; Celebrate ({formatCurrency(leftover)} saved)
+              </button>
+            </div>
+          </div>
         </div>
 
-        {completedThisMonth ? (
-          <div className="rounded-xl border border-[#008000]/30 bg-[#008000]/10 p-3.5 text-sm font-medium text-[#008000]">
-            Savings moved to Emergency Savings and Family Treat / Dinner Out!
+        <div className={cn(panelMotion, expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
+          <div
+            className={cn(
+              "min-h-0 overflow-hidden transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+              expanded ? "opacity-100" : "pointer-events-none opacity-0"
+            )}
+            inert={!expanded}
+          >
+            <Card className="border-[#008000]/30 bg-[#FFFFFF]">
+              <CardContent className="space-y-4 px-4 pb-4 pt-4 sm:px-6 sm:pb-6 sm:pt-6">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#008000] text-[#FFFFFF]">
+                      <PartyPopper className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <span className="inline-flex items-center rounded-full bg-[#008000]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#008000]">
+                        {monthLabel} Savings Reward
+                      </span>
+                      <h3 className="mt-1 text-base font-medium text-[#000000] sm:text-lg">
+                        Amazing! Your family saved {formatCurrency(leftover)} this month!
+                      </h3>
+                    </div>
+                  </div>
+
+                  {!isLastThreeDays && (
+                    <button
+                      type="button"
+                      onClick={() => setManualOpen(false)}
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-[#000000]/70 hover:bg-[#F8F9FA]"
+                      aria-label="Hide month close"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+                {splitBody}
+              </CardContent>
+            </Card>
           </div>
-        ) : (
-          <div className="space-y-3 rounded-2xl border border-[#DFE3E8] bg-[#F8F9FA] p-3.5 sm:p-4">
-            <div className="flex items-center justify-between text-xs font-medium text-[#000000]">
-              <span>Split your {formatCurrency(leftover)} reward</span>
-              <span>
-                {rainyPct}% / {100 - rainyPct}%
-              </span>
-            </div>
-
-            <input
-              type="range"
-              min={0}
-              max={100}
-              step={5}
-              value={rainyPct}
-              onChange={(e) => setRainyPct(Number(e.target.value))}
-              aria-label="Savings split slider"
-              className="h-2 w-full cursor-pointer accent-[#008000]"
-            />
-
-            <div className="grid grid-cols-2 gap-2.5">
-              <div className="rounded-xl border border-[#DFE3E8] bg-[#FFFFFF] p-2.5">
-                <p className="flex items-center gap-1.5 text-[11px] font-medium text-[#008000]">
-                  <PiggyBank className="h-3.5 w-3.5" />
-                  Emergency Savings ({rainyPct}%)
-                </p>
-                <p className="mt-1 text-base font-medium tabular-nums text-[#000000]">
-                  {formatCurrency(rainyShare)}
-                </p>
-              </div>
-              <div className="rounded-xl border border-[#DFE3E8] bg-[#FFFFFF] p-2.5">
-                <p className="flex items-center gap-1.5 text-[11px] font-medium text-[#1e96fc]">
-                  <Utensils className="h-3.5 w-3.5" />
-                  Family Treat ({100 - rainyPct}%)
-                </p>
-                <p className="mt-1 text-base font-medium tabular-nums text-[#000000]">
-                  {formatCurrency(treatShare)}
-                </p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              disabled={saving}
-              onClick={handleSplitSavings}
-              className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#008000] px-4 text-sm font-medium text-[#FFFFFF] transition-colors hover:bg-[#006b00] disabled:opacity-50"
-            >
-              <PartyPopper className="h-4 w-4" />
-              {saving ? "Splitting Savings..." : "Split Savings & Celebrate"}
-            </button>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+        </div>
+      </div>
+    </>
   );
 }

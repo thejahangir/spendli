@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Lock, Mail, Phone, User, AlertCircle } from "lucide-react";
+import { Eye, EyeOff, Lock, Mail, Phone, User, AlertCircle } from "lucide-react";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,7 +13,9 @@ export function AuthScreen({ onAuthSuccess }: { onAuthSuccess: () => void }) {
   const [fullName, setFullName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [email, setEmail] = useState("");
+  const [emailFieldReady, setEmailFieldReady] = useState(false);
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
@@ -138,7 +140,7 @@ export function AuthScreen({ onAuthSuccess }: { onAuthSuccess: () => void }) {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4">
               {mode === "signup" && (
                 <>
                   <div className="space-y-1.5">
@@ -185,9 +187,14 @@ export function AuthScreen({ onAuthSuccess }: { onAuthSuccess: () => void }) {
                   <Mail className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-[#1e96fc]" />
                   <Input
                     id="email"
+                    name="spendli-email"
                     type="email"
-                    placeholder="you@example.com"
+                    inputMode="email"
+                    autoComplete="off"
+                    readOnly={!emailFieldReady}
+                    placeholder="Enter your email id"
                     value={email}
+                    onFocus={() => setEmailFieldReady(true)}
                     onChange={(e) => setEmail(e.target.value)}
                     className="pl-11"
                     required
@@ -201,14 +208,27 @@ export function AuthScreen({ onAuthSuccess }: { onAuthSuccess: () => void }) {
                   <Lock className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-[#1e96fc]" />
                   <Input
                     id="password"
-                    type="password"
+                    type={showPassword ? "text" : "password"}
                     placeholder="At least 6 characters"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="pl-11"
+                    className="pl-11 pr-12"
                     minLength={6}
                     required
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((visible) => !visible)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-pressed={showPassword}
+                    className="absolute right-1 top-1 flex h-10 w-10 items-center justify-center rounded-lg text-[#000000]/55 hover:bg-[#F8F9FA] hover:text-[#000000]"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-5 w-5" />
+                    ) : (
+                      <Eye className="h-5 w-5" />
+                    )}
+                  </button>
                 </div>
               </div>
 

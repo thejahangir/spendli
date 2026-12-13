@@ -353,6 +353,15 @@ export function HomeTab({
         </div>
       </div>
 
+      {/* Month close sits with the leftover the family just saw in the overview */}
+      <MonthEndCelebrationCard
+        household={household}
+        goalJars={goalJars}
+        totalSharedSpent={totalSharedSpent}
+        monthLabel={monthLabel}
+        onRefresh={onRefresh}
+      />
+
       {/* Zero-Typing Daily Evening Check-In Card */}
       {!checkInDismissed && (
         <Card className="bg-[#FFFFFF]">
@@ -399,15 +408,6 @@ export function HomeTab({
           </CardContent>
         </Card>
       )}
-
-      {/* Month-End Rollover, Repeat Charges & Pantry Refills */}
-      <MonthEndCelebrationCard
-        household={household}
-        goalJars={goalJars}
-        totalSharedSpent={totalSharedSpent}
-        monthLabel={monthLabel}
-        onRefresh={onRefresh}
-      />
 
       <UpcomingSubscriptionsCard
         subscriptions={subscriptions}
