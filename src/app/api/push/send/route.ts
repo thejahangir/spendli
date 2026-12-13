@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import webpush from "web-push";
+import { sendNotification, setVapidDetails } from "web-push";
+import type { PushSubscription } from "web-push";
 import { createClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -7,7 +8,7 @@ export const runtime = "nodejs";
 interface StoredSubscription {
   user_id: string;
   endpoint: string;
-  subscription: webpush.PushSubscription;
+  subscription: PushSubscription;
 }
 
 export async function POST(request: NextRequest) {
@@ -65,7 +66,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true, sent: 0 });
   }
 
-  webpush.setVapidDetails("mailto:hello@spendli.app", publicKey, privateKey);
+  setVapidDetails("mailto:hello@spendli.app", publicKey, privateKey);
   const payload = JSON.stringify({
     title,
     body: message,
@@ -76,7 +77,7 @@ export async function POST(request: NextRequest) {
   await Promise.all(
     targets.map(async (row) => {
       try {
-        await webpush.sendNotification(row.subscription, payload);
+        await sendNotification(row.subscription, payload);
       } catch (err) {
         const status = (err as { statusCode?: number }).statusCode;
         if (status === 404 || status === 410) {
