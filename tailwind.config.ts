@@ -14,20 +14,20 @@ const config: Config = {
         surface: "#F8F9FA",
         foreground: "#000000",
         primary: {
-          DEFAULT: "#1e96fc",
+          DEFAULT: "#390099",
           foreground: "#FFFFFF",
         },
         accent: {
-          DEFAULT: "#008000",
+          DEFAULT: "#9e0059",
           foreground: "#FFFFFF",
         },
         danger: {
-          DEFAULT: "#c00c0c",
+          DEFAULT: "#ff0054",
           foreground: "#FFFFFF",
         },
         border: "#E5E7EB",
         input: "#D1D5DB",
-        ring: "#1e96fc",
+        ring: "#390099",
       },
       borderRadius: {
         lg: "1rem",

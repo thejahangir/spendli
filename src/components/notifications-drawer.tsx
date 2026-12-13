@@ -572,7 +572,7 @@ export function NotificationsDrawer({
                     Notifications
                   </h2>
                   {unreadCount > 0 && (
-                    <span className="rounded-full bg-[#c00c0c]/10 px-2 py-0.5 text-xs font-medium text-[#c00c0c]">
+                    <span className="rounded-full bg-[#ff0054]/10 px-2 py-0.5 text-xs font-medium text-[#ff0054]">
                       {unreadCount} new
                     </span>
                   )}
@@ -607,7 +607,7 @@ export function NotificationsDrawer({
                   <button
                     type="button"
                     onClick={() => void turnOnPhoneAlerts()}
-                    className="mt-2 inline-flex min-h-[40px] items-center rounded-xl bg-[#1e96fc] px-3 text-xs font-medium text-[#FFFFFF]"
+                    className="mt-2 inline-flex min-h-[40px] items-center rounded-xl bg-[#390099] px-3 text-xs font-medium text-[#FFFFFF]"
                   >
                     Allow phone alerts
                   </button>
@@ -622,7 +622,7 @@ export function NotificationsDrawer({
                     <button
                       type="button"
                       onClick={markAllRead}
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium text-[#1e96fc] transition-colors hover:bg-[#1e96fc]/10"
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium text-[#390099] transition-colors hover:bg-[#390099]/10"
                     >
                       <CheckCheck className="h-4 w-4" />
                       Read all
@@ -632,7 +632,7 @@ export function NotificationsDrawer({
                 <button
                   type="button"
                   onClick={clearAll}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium text-[#c00c0c] transition-colors hover:bg-[#c00c0c]/10"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium text-[#ff0054] transition-colors hover:bg-[#ff0054]/10"
                 >
                   <Trash2 className="h-4 w-4" />
                   Clear all
@@ -643,7 +643,7 @@ export function NotificationsDrawer({
             <div className="flex-1 space-y-2.5 overflow-y-auto p-4">
               {notifications.length === 0 ? (
                 <div className="flex h-60 flex-col items-center justify-center rounded-2xl border border-dashed border-[#DFE3E8] bg-[#F8F9FA] p-6 text-center">
-                  <Sparkles className="mb-2 h-7 w-7 text-[#008000]" />
+                  <Sparkles className="mb-2 h-7 w-7 text-[#9e0059]" />
                   <p className="text-sm font-medium text-[#000000]">
                     All caught up!
                   </p>
@@ -656,21 +656,21 @@ export function NotificationsDrawer({
                   const isUnread = !readIds[item.id];
                   const iconEl =
                     item.kind === "alert" ? (
-                      <AlertTriangle className="h-5 w-5 text-[#c00c0c]" />
+                      <AlertTriangle className="h-5 w-5 text-[#ff0054]" />
                     ) : item.kind === "reminder" ? (
-                      <CalendarClock className="h-5 w-5 text-[#1e96fc]" />
+                      <CalendarClock className="h-5 w-5 text-[#390099]" />
                     ) : item.kind === "shopping" ? (
-                      <ShoppingBag className="h-5 w-5 text-[#008000]" />
+                      <ShoppingBag className="h-5 w-5 text-[#9e0059]" />
                     ) : (
-                      <Wallet className="h-5 w-5 text-[#1e96fc]" />
+                      <Wallet className="h-5 w-5 text-[#390099]" />
                     );
 
                   const badgeBg =
                     item.kind === "alert"
-                      ? "bg-[#c00c0c]/10"
+                      ? "bg-[#ff0054]/10"
                       : item.kind === "shopping"
-                      ? "bg-[#008000]/10"
-                      : "bg-[#1e96fc]/10";
+                      ? "bg-[#9e0059]/10"
+                      : "bg-[#390099]/10";
 
                   return (
                     <button
@@ -679,7 +679,7 @@ export function NotificationsDrawer({
                       onClick={() => handleItemClick(item)}
                       className={`flex min-h-[68px] w-full items-start gap-3 rounded-2xl border p-3.5 text-left transition-colors ${
                         isUnread
-                          ? "border-[#1e96fc]/40 bg-[#F8F9FA]"
+                          ? "border-[#390099]/40 bg-[#F8F9FA]"
                           : "border-[#DFE3E8] bg-[#FFFFFF]"
                       }`}
                     >
@@ -694,7 +694,7 @@ export function NotificationsDrawer({
                             {item.title}
                           </p>
                           {isUnread && (
-                            <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#1e96fc]" />
+                            <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#390099]" />
                           )}
                         </div>
                         <p className="mt-0.5 truncate text-xs font-normal text-[#000000]">
@@ -731,7 +731,7 @@ export function NotificationsDrawer({
       >
         <Bell className="h-5 w-5" />
         {unreadCount > 0 && (
-          <span className="absolute right-1.5 top-1.5 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#c00c0c] px-1 text-[11px] font-medium text-[#FFFFFF]">
+          <span className="absolute right-1.5 top-1.5 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#ff0054] px-1 text-[11px] font-medium text-[#FFFFFF]">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}

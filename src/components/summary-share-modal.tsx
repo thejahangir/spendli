@@ -108,9 +108,9 @@ export function SummaryShareModal({
         </DialogHeader>
 
         {/* Shareable Summary Card */}
-        <div className="mt-2 rounded-2xl border border-[#1e96fc]/40 bg-[#FFFFFF] p-4 text-[#000000]">
+        <div className="mt-2 rounded-2xl border border-[#390099]/40 bg-[#FFFFFF] p-4 text-[#000000]">
           <div className="border-b border-[#E5E7EB] pb-3">
-            <p className="text-xs font-medium uppercase tracking-wider text-[#1e96fc]">
+            <p className="text-xs font-medium uppercase tracking-wider text-[#390099]">
               {monthLabel}
             </p>
             <h3 className="text-xl font-medium text-[#000000]">
@@ -155,7 +155,7 @@ export function SummaryShareModal({
                   <span className="font-normal text-[#000000]">{jar.name}</span>
                   <span
                     className={`font-medium ${
-                      isAlert ? "text-[#c00c0c]" : "text-[#000000]"
+                      isAlert ? "text-[#ff0054]" : "text-[#000000]"
                     }`}
                   >
                     {formatCurrency(jar.spent)} /{" "}
@@ -206,7 +206,7 @@ export function SummaryShareModal({
           >
             {copied ? (
               <>
-                <Check className="h-5 w-5 text-[#008000]" />
+                <Check className="h-5 w-5 text-[#9e0059]" />
                 Copied!
               </>
             ) : (

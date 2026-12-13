@@ -135,7 +135,7 @@ export function ReportsTab({
               aria-label="Select month"
               value={monthOffset}
               onChange={(e) => setMonthOffset(Number(e.target.value))}
-              className="min-h-[48px] rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-4 py-2 text-sm font-medium text-[#000000] focus:border-[#1e96fc] focus:outline-none"
+              className="min-h-[48px] rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-4 py-2 text-sm font-medium text-[#000000] focus:border-[#390099] focus:outline-none"
             >
               {monthOptions.map((opt) => (
                 <option key={opt.offset} value={opt.offset}>
@@ -160,7 +160,7 @@ export function ReportsTab({
               size="default"
               onClick={() => setShareOpen(true)}
             >
-              <Share2 className="h-4 w-4 text-[#1e96fc]" />
+              <Share2 className="h-4 w-4 text-[#390099]" />
               Share Report
             </Button>
           </div>
@@ -182,7 +182,7 @@ export function ReportsTab({
                 {sharedExpenses.length} shared entries
               </p>
             </div>
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#1e96fc]/10 text-[#1e96fc]">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#390099]/10 text-[#390099]">
               <Wallet className="h-5 w-5" />
             </div>
           </CardContent>
@@ -196,7 +196,7 @@ export function ReportsTab({
               </p>
               <p
                 className={`mt-1 text-2xl font-medium ${
-                  diff >= 0 ? "text-[#008000]" : "text-[#c00c0c]"
+                  diff >= 0 ? "text-[#9e0059]" : "text-[#ff0054]"
                 }`}
               >
                 {formatCurrency(Math.abs(diff))}
@@ -208,8 +208,8 @@ export function ReportsTab({
             <div
               className={`flex h-11 w-11 items-center justify-center rounded-xl ${
                 diff >= 0
-                  ? "bg-[#008000]/10 text-[#008000]"
-                  : "bg-[#c00c0c]/10 text-[#c00c0c]"
+                  ? "bg-[#9e0059]/10 text-[#9e0059]"
+                  : "bg-[#ff0054]/10 text-[#ff0054]"
               }`}
             >
               <TrendingUp className="h-5 w-5" />
@@ -230,7 +230,7 @@ export function ReportsTab({
                 Bank: {formatCurrency(bankSpent)}
               </p>
             </div>
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#008000]/10 text-[#008000]">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#9e0059]/10 text-[#9e0059]">
               <Banknote className="h-5 w-5" />
             </div>
           </CardContent>
@@ -279,19 +279,19 @@ export function ReportsTab({
                       <span className="flex items-center gap-2 text-[#000000]">
                         <span
                           className="h-2.5 w-2.5 shrink-0 rounded-full"
-                          style={{ backgroundColor: isHigh ? "#c00c0c" : theme.color }}
+                          style={{ backgroundColor: isHigh ? "#ff0054" : theme.color }}
                         />
                         {jar.name}
                       </span>
                       <span
-                        className={isHigh ? "text-[#c00c0c]" : "text-[#000000]"}
+                        className={isHigh ? "text-[#ff0054]" : "text-[#000000]"}
                       >
                         {formatCurrency(spent)} / {formatCurrency(limit)}
                       </span>
                     </div>
                     <Progress
                       value={pct}
-                      indicatorColor={isHigh ? "#c00c0c" : theme.color}
+                      indicatorColor={isHigh ? "#ff0054" : theme.color}
                     />
                   </div>
                 );
@@ -393,9 +393,9 @@ export function ReportsTab({
                             {who} • {formatShortDate(expense.expense_date)} •{" "}
                             <span className="inline-flex items-center gap-1">
                               {isCash ? (
-                                <Banknote className="inline h-3 w-3 text-[#008000]" />
+                                <Banknote className="inline h-3 w-3 text-[#9e0059]" />
                               ) : (
-                                <Landmark className="inline h-3 w-3 text-[#1e96fc]" />
+                                <Landmark className="inline h-3 w-3 text-[#390099]" />
                               )}
                               {isCash ? "Cash" : "Bank"}
                             </span>

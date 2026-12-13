@@ -65,7 +65,7 @@ export function PriceMemoryCard({ entries }: PriceMemoryCardProps) {
     <Card className="bg-[#FFFFFF]">
       <CardHeader className="px-4 pb-3 pt-4 sm:px-6 sm:pt-6">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#008000]/10 text-[#008000]">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#9e0059]/10 text-[#9e0059]">
             <BookOpen className="h-4 w-4" />
           </div>
           <div>
@@ -123,7 +123,7 @@ export function PriceMemoryCard({ entries }: PriceMemoryCardProps) {
                     • {formatShortDate(item.bestDate)}
                   </p>
                 </div>
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#008000]/10 px-2.5 py-1 text-xs font-medium tabular-nums text-[#008000]">
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#9e0059]/10 px-2.5 py-1 text-xs font-medium tabular-nums text-[#9e0059]">
                   <Tag className="h-3 w-3" />
                   {formatCurrency(item.bestPrice)}
                 </span>

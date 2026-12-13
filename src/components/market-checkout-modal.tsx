@@ -272,7 +272,7 @@ export function MarketCheckoutModal({
                   onClick={() => setSplitMode("single")}
                   className={`min-h-[48px] rounded-xl border px-3 text-xs sm:text-sm font-medium transition-colors ${
                     splitMode === "single"
-                      ? "border-[#1e96fc] bg-[#1e96fc] text-[#FFFFFF]"
+                      ? "border-[#390099] bg-[#390099] text-[#FFFFFF]"
                       : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000]"
                   }`}
                 >
@@ -283,7 +283,7 @@ export function MarketCheckoutModal({
                   onClick={() => setSplitMode("split")}
                   className={`min-h-[48px] rounded-xl border px-3 text-xs sm:text-sm font-medium transition-colors ${
                     splitMode === "split"
-                      ? "border-[#1e96fc] bg-[#1e96fc] text-[#FFFFFF]"
+                      ? "border-[#390099] bg-[#390099] text-[#FFFFFF]"
                       : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000]"
                   }`}
                 >
@@ -317,7 +317,7 @@ export function MarketCheckoutModal({
                         onClick={() => setActiveCategory(cat)}
                         className={`flex min-h-[54px] flex-col justify-center rounded-xl border px-3 py-2 text-left transition-colors ${
                           isActive
-                            ? "border-[#1e96fc] bg-[#1e96fc]/10"
+                            ? "border-[#390099] bg-[#390099]/10"
                             : "border-[#DFE3E8] bg-[#F8F9FA]"
                         }`}
                       >
@@ -331,7 +331,7 @@ export function MarketCheckoutModal({
                     );
                   })}
                 </div>
-                <p className="text-right text-sm font-medium text-[#008000]">
+                <p className="text-right text-sm font-medium text-[#9e0059]">
                   Combined Total: {formatCurrency(computedTotal)}
                 </p>
               </div>
@@ -346,7 +346,7 @@ export function MarketCheckoutModal({
                   onClick={() => handleKeypadPress(key)}
                   className={`flex min-h-[52px] items-center justify-center rounded-xl border border-[#DFE3E8] text-xl font-medium transition-colors active:scale-[0.98] ${
                     key === "C"
-                      ? "bg-[#c00c0c]/10 text-[#c00c0c]"
+                      ? "bg-[#ff0054]/10 text-[#ff0054]"
                       : key === "DEL"
                       ? "bg-[#F8F9FA] text-[#000000]"
                       : "bg-[#FFFFFF] text-[#000000] hover:bg-[#F8F9FA]"
@@ -368,7 +368,7 @@ export function MarketCheckoutModal({
                   onClick={() => setPaymentMethod("cash")}
                   className={`flex min-h-[50px] items-center justify-center gap-2 rounded-xl border text-sm font-medium transition-colors ${
                     paymentMethod === "cash"
-                      ? "border-[#008000] bg-[#008000] text-[#FFFFFF]"
+                      ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF]"
                       : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000]"
                   }`}
                 >
@@ -380,7 +380,7 @@ export function MarketCheckoutModal({
                   onClick={() => setPaymentMethod("bank")}
                   className={`flex min-h-[50px] items-center justify-center gap-2 rounded-xl border text-sm font-medium transition-colors ${
                     paymentMethod === "bank"
-                      ? "border-[#1e96fc] bg-[#1e96fc] text-[#FFFFFF]"
+                      ? "border-[#390099] bg-[#390099] text-[#FFFFFF]"
                       : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000]"
                   }`}
                 >
@@ -391,7 +391,7 @@ export function MarketCheckoutModal({
             </div>
 
             {error && (
-              <div className="rounded-xl border border-[#c00c0c]/40 bg-[#c00c0c]/5 p-3 text-sm font-medium text-[#c00c0c]">
+              <div className="rounded-xl border border-[#ff0054]/40 bg-[#ff0054]/5 p-3 text-sm font-medium text-[#ff0054]">
                 {error}
               </div>
             )}

@@ -7,7 +7,7 @@ interface ProgressProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 const Progress = React.forwardRef<HTMLDivElement, ProgressProps>(
-  ({ className, value = 0, indicatorColor = "#1e96fc", ...props }, ref) => {
+  ({ className, value = 0, indicatorColor = "#390099", ...props }, ref) => {
     const safeValue = Math.min(100, Math.max(0, value));
     return (
       <div

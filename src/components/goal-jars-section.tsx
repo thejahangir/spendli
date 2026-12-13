@@ -122,7 +122,7 @@ export function GoalJarsSection({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="flex items-center gap-2 text-lg font-medium text-[#000000]">
-            <Target className="h-5 w-5 text-[#1e96fc]" />
+            <Target className="h-5 w-5 text-[#390099]" />
             Goal Jars (Special Savings)
           </h3>
           <p className="text-sm font-normal text-[#000000]/75">
@@ -134,7 +134,7 @@ export function GoalJarsSection({
           type="button"
           variant="outline"
           onClick={() => setCreateOpen(true)}
-          className="border-[#1e96fc]/40 text-[#1e96fc] hover:bg-[#1e96fc]/10"
+          className="border-[#390099]/40 text-[#390099] hover:bg-[#390099]/10"
         >
           <Plus className="h-4 w-4" />
           New Goal Jar
@@ -179,7 +179,7 @@ export function GoalJarsSection({
                       <div
                         className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${
                           isComplete
-                            ? "bg-[#008000]/10 text-[#008000]"
+                            ? "bg-[#9e0059]/10 text-[#9e0059]"
                             : `${theme.bgClass} ${theme.textClass}`
                         }`}
                       >
@@ -200,7 +200,7 @@ export function GoalJarsSection({
                       type="button"
                       aria-label={`Delete ${jar.title}`}
                       onClick={() => handleDeleteGoal(jar.id)}
-                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#c00c0c] hover:bg-[#c00c0c]/10"
+                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#ff0054] hover:bg-[#ff0054]/10"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -213,23 +213,23 @@ export function GoalJarsSection({
                         of {formatCurrency(target)}
                       </span>
                     </span>
-                    <span className="text-xs font-medium text-[#1e96fc]">
+                    <span className="text-xs font-medium text-[#390099]">
                       {Math.round(pct)}%
                     </span>
                   </div>
 
                   <Progress
                     value={pct}
-                    indicatorColor={isComplete ? "#008000" : theme.color}
+                    indicatorColor={isComplete ? "#9e0059" : theme.color}
                   />
 
                   <div className="flex items-center justify-between gap-2 pt-1">
                     {isComplete ? (
-                      <span className="inline-flex items-center rounded-full bg-[#008000]/10 px-2.5 py-1 text-xs font-medium text-[#008000]">
+                      <span className="inline-flex items-center rounded-full bg-[#9e0059]/10 px-2.5 py-1 text-xs font-medium text-[#9e0059]">
                         Goal Reached!
                       </span>
                     ) : (
-                      <span className="inline-flex items-center rounded-full bg-[#1e96fc]/10 px-2.5 py-1 text-xs font-medium text-[#1e96fc]">
+                      <span className="inline-flex items-center rounded-full bg-[#390099]/10 px-2.5 py-1 text-xs font-medium text-[#390099]">
                         Set aside {formatCurrency(monthlySave)}/mo
                       </span>
                     )}
@@ -241,7 +241,7 @@ export function GoalJarsSection({
                         setAddPurse("bank");
                         setAddMoneyJar(jar);
                       }}
-                      className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl bg-[#1e96fc] px-3.5 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#1784e0]"
+                      className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl bg-[#390099] px-3.5 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#2a0073]"
                     >
                       <Plus className="h-4 w-4" />
                       Add Money
@@ -274,9 +274,9 @@ export function GoalJarsSection({
                       setIcon(tpl.icon);
                       setTargetAmount(tpl.amount);
                     }}
-                    className="flex min-h-[44px] items-center gap-2 rounded-xl border border-[#DFE3E8] bg-[#F8F9FA] px-3 text-left text-xs font-medium text-[#000000] hover:border-[#1e96fc]"
+                    className="flex min-h-[44px] items-center gap-2 rounded-xl border border-[#DFE3E8] bg-[#F8F9FA] px-3 text-left text-xs font-medium text-[#000000] hover:border-[#390099]"
                   >
-                    <CategoryIcon name={tpl.icon} className="h-4 w-4 text-[#1e96fc]" />
+                    <CategoryIcon name={tpl.icon} className="h-4 w-4 text-[#390099]" />
                     <span className="truncate">{tpl.title}</span>
                   </button>
                 ))}
@@ -345,7 +345,7 @@ export function GoalJarsSection({
                   onClick={() => setAddAmount(String(preset))}
                   className={`min-h-[48px] rounded-xl border text-sm font-medium ${
                     Number(addAmount) === preset
-                      ? "border-[#1e96fc] bg-[#1e96fc] text-[#FFFFFF]"
+                      ? "border-[#390099] bg-[#390099] text-[#FFFFFF]"
                       : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000]"
                   }`}
                 >
@@ -372,7 +372,7 @@ export function GoalJarsSection({
                 onClick={() => setAddPurse("cash")}
                 className={`flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl border text-sm font-medium ${
                   addPurse === "cash"
-                    ? "border-[#008000] bg-[#008000] text-[#FFFFFF]"
+                    ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF]"
                     : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000]"
                 }`}
               >
@@ -384,7 +384,7 @@ export function GoalJarsSection({
                 onClick={() => setAddPurse("bank")}
                 className={`flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl border text-sm font-medium ${
                   addPurse === "bank"
-                    ? "border-[#1e96fc] bg-[#1e96fc] text-[#FFFFFF]"
+                    ? "border-[#390099] bg-[#390099] text-[#FFFFFF]"
                     : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000]"
                 }`}
               >

@@ -78,7 +78,7 @@ export function PWAInstallButton() {
   return (
     <>
       {isOffline && (
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#c00c0c]/10 px-3 py-1.5 text-xs font-medium text-[#c00c0c]">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ff0054]/10 px-3 py-1.5 text-xs font-medium text-[#ff0054]">
           <WifiOff className="h-3.5 w-3.5" />
           Offline
         </span>
@@ -88,7 +88,7 @@ export function PWAInstallButton() {
         <button
           type="button"
           onClick={handleInstallClick}
-          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-[#1e96fc]/10 px-3.5 py-1.5 text-xs font-medium text-[#1e96fc] transition-colors hover:bg-[#1e96fc]/20"
+          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-[#390099]/10 px-3.5 py-1.5 text-xs font-medium text-[#390099] transition-colors hover:bg-[#390099]/20"
         >
           <Download className="h-3.5 w-3.5" />
           Install App
@@ -99,7 +99,7 @@ export function PWAInstallButton() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Smartphone className="h-5 w-5 text-[#1e96fc]" />
+              <Smartphone className="h-5 w-5 text-[#390099]" />
               Install Spendli on iPhone / iPad
             </DialogTitle>
           </DialogHeader>

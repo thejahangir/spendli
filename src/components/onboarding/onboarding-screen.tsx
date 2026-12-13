@@ -94,7 +94,7 @@ export function OnboardingScreen({
       <div className="w-full max-w-2xl">
         <div className="mb-6 flex items-center justify-between">
           <div>
-            <p className="text-sm font-medium text-[#1e96fc]">
+            <p className="text-sm font-medium text-[#390099]">
               Welcome to Spendli
             </p>
             <h1 className="text-2xl font-medium text-[#000000]">
@@ -116,7 +116,7 @@ export function OnboardingScreen({
           <Card
             className={`border transition-all ${
               selectedFlow === "create"
-                ? "border-[#1e96fc] ring-2 ring-[#1e96fc]/15"
+                ? "border-[#390099] ring-2 ring-[#390099]/15"
                 : "border-[#E5E7EB]"
             }`}
           >
@@ -130,7 +130,7 @@ export function OnboardingScreen({
                 className="flex min-h-[52px] w-full items-center justify-between text-left"
               >
                 <div className="flex items-center gap-3.5">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#1e96fc] text-[#FFFFFF]">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#390099] text-[#FFFFFF]">
                     <Home className="h-6 w-6" />
                   </div>
                   <div>
@@ -142,7 +142,7 @@ export function OnboardingScreen({
                     </p>
                   </div>
                 </div>
-                <ArrowRight className="h-5 w-5 shrink-0 text-[#1e96fc]" />
+                <ArrowRight className="h-5 w-5 shrink-0 text-[#390099]" />
               </button>
             </CardHeader>
 
@@ -176,7 +176,7 @@ export function OnboardingScreen({
                   </div>
 
                   {error && (
-                    <p className="rounded-xl border border-[#c00c0c]/40 bg-[#c00c0c]/5 p-3 text-sm font-medium text-[#c00c0c]">
+                    <p className="rounded-xl border border-[#ff0054]/40 bg-[#ff0054]/5 p-3 text-sm font-medium text-[#ff0054]">
                       {error}
                     </p>
                   )}
@@ -198,7 +198,7 @@ export function OnboardingScreen({
           <Card
             className={`border transition-all ${
               selectedFlow === "join"
-                ? "border-[#008000] ring-2 ring-[#008000]/15"
+                ? "border-[#9e0059] ring-2 ring-[#9e0059]/15"
                 : "border-[#E5E7EB]"
             }`}
           >
@@ -212,7 +212,7 @@ export function OnboardingScreen({
                 className="flex min-h-[52px] w-full items-center justify-between text-left"
               >
                 <div className="flex items-center gap-3.5">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#008000] text-[#FFFFFF]">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#9e0059] text-[#FFFFFF]">
                     <Users className="h-6 w-6" />
                   </div>
                   <div>
@@ -224,7 +224,7 @@ export function OnboardingScreen({
                     </p>
                   </div>
                 </div>
-                <ArrowRight className="h-5 w-5 shrink-0 text-[#008000]" />
+                <ArrowRight className="h-5 w-5 shrink-0 text-[#9e0059]" />
               </button>
             </CardHeader>
 
@@ -249,7 +249,7 @@ export function OnboardingScreen({
                   </div>
 
                   {error && (
-                    <p className="rounded-xl border border-[#c00c0c]/40 bg-[#c00c0c]/5 p-3 text-sm font-medium text-[#c00c0c]">
+                    <p className="rounded-xl border border-[#ff0054]/40 bg-[#ff0054]/5 p-3 text-sm font-medium text-[#ff0054]">
                       {error}
                     </p>
                   )}

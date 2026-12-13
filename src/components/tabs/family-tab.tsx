@@ -131,7 +131,7 @@ export function FamilyTab({
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-lg font-medium">
-                <Users className="h-5 w-5 text-[#1e96fc]" />
+                <Users className="h-5 w-5 text-[#390099]" />
                 Invite Family Members
               </CardTitle>
             </CardHeader>
@@ -144,8 +144,8 @@ export function FamilyTab({
                 :
               </p>
 
-              <div className="rounded-2xl border border-dashed border-[#1e96fc]/40 bg-[#F4F6F8] py-4 text-center">
-                <p className="text-xs font-medium uppercase tracking-wider text-[#1e96fc]">
+              <div className="rounded-2xl border border-dashed border-[#390099]/40 bg-[#F4F6F8] py-4 text-center">
+                <p className="text-xs font-medium uppercase tracking-wider text-[#390099]">
                   Family Invite Code
                 </p>
                 <p className="mt-1 text-3xl font-medium tracking-[0.25em] text-[#000000]">
@@ -173,7 +173,7 @@ export function FamilyTab({
                 >
                   {copiedCode ? (
                     <>
-                      <Check className="h-4 w-4 text-[#008000]" />
+                      <Check className="h-4 w-4 text-[#9e0059]" />
                       Copied!
                     </>
                   ) : (
@@ -294,7 +294,7 @@ export function FamilyTab({
                                 {member.full_name || "Family Member"}
                               </p>
                               {isMe && (
-                                <span className="shrink-0 rounded-full bg-[#1e96fc]/10 px-2 py-0.5 text-[10px] font-medium text-[#1e96fc]">
+                                <span className="shrink-0 rounded-full bg-[#390099]/10 px-2 py-0.5 text-[10px] font-medium text-[#390099]">
                                   You
                                 </span>
                               )}
@@ -305,7 +305,7 @@ export function FamilyTab({
                                 {formatCurrency(privateTotal)}
                               </p>
                             ) : member.phone_number ? (
-                              <p className="truncate text-xs font-normal text-[#008000]">
+                              <p className="truncate text-xs font-normal text-[#9e0059]">
                                 {member.phone_number}
                               </p>
                             ) : (
@@ -330,7 +330,7 @@ export function FamilyTab({
                         <button
                           type="button"
                           onClick={() => handleNudgeOnWhatsApp(member)}
-                          className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#008000]/35 bg-[#FFFFFF] px-3.5 text-xs font-medium text-[#008000] transition-colors hover:bg-[#008000]/10 sm:h-9 sm:w-auto"
+                          className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#9e0059]/35 bg-[#FFFFFF] px-3.5 text-xs font-medium text-[#9e0059] transition-colors hover:bg-[#9e0059]/10 sm:h-9 sm:w-auto"
                         >
                           <MessageCircle className="h-4 w-4" />
                           Remind on WhatsApp
@@ -346,7 +346,7 @@ export function FamilyTab({
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-lg font-medium">
-                <Phone className="h-5 w-5 text-[#008000]" />
+                <Phone className="h-5 w-5 text-[#9e0059]" />
                 Your WhatsApp Number
               </CardTitle>
             </CardHeader>
@@ -389,7 +389,7 @@ export function FamilyTab({
               variant="outline"
               size="lg"
               onClick={onSignOut}
-              className="w-full border-[#c00c0c]/35 text-[#c00c0c] hover:bg-[#c00c0c]/5 sm:w-auto"
+              className="w-full border-[#ff0054]/35 text-[#ff0054] hover:bg-[#ff0054]/5 sm:w-auto"
             >
               <LogOut className="h-4 w-4" />
               Sign Out

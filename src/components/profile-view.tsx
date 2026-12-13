@@ -201,7 +201,7 @@ export function ProfileView({
       </div>
 
       {error && (
-        <div className="rounded-xl border border-[#c00c0c]/40 bg-[#c00c0c]/5 p-3 text-sm font-medium text-[#c00c0c]">
+        <div className="rounded-xl border border-[#ff0054]/40 bg-[#ff0054]/5 p-3 text-sm font-medium text-[#ff0054]">
           {error}
         </div>
       )}
@@ -235,14 +235,14 @@ export function ProfileView({
                   <img
                     src={profile.avatar_url}
                     alt={profile.full_name}
-                    className="h-24 w-24 rounded-full border-2 border-[#1e96fc]/25 object-cover shadow-sm"
+                    className="h-24 w-24 rounded-full border-2 border-[#390099]/25 object-cover shadow-sm"
                   />
                 ) : (
-                  <div className="flex h-24 w-24 items-center justify-center rounded-full bg-[#1e96fc] text-3xl font-medium text-[#FFFFFF] shadow-sm">
+                  <div className="flex h-24 w-24 items-center justify-center rounded-full bg-[#390099] text-3xl font-medium text-[#FFFFFF] shadow-sm">
                     {initial}
                   </div>
                 )}
-                <span className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#FFFFFF] bg-[#1e96fc] text-[#FFFFFF] shadow-md">
+                <span className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#FFFFFF] bg-[#390099] text-[#FFFFFF] shadow-md">
                   <Camera className="h-4 w-4" />
                 </span>
               </button>
@@ -250,11 +250,11 @@ export function ProfileView({
               <h3 className="mt-3 text-lg font-medium text-[#000000]">
                 {profile.full_name || "Family Member"}
               </h3>
-              <span className="mt-1 inline-flex items-center rounded-full bg-[#1e96fc]/10 px-3 py-0.5 text-xs font-medium text-[#1e96fc]">
+              <span className="mt-1 inline-flex items-center rounded-full bg-[#390099]/10 px-3 py-0.5 text-xs font-medium text-[#390099]">
                 {household.name}
               </span>
               {uploadingPhoto && (
-                <p className="mt-1.5 text-xs font-normal text-[#1e96fc]">
+                <p className="mt-1.5 text-xs font-normal text-[#390099]">
                   Uploading photo...
                 </p>
               )}
@@ -270,7 +270,7 @@ export function ProfileView({
                   className="h-20 w-20 shrink-0 rounded-full border border-[#E5E7EB] object-cover"
                 />
               ) : (
-                <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-[#1e96fc] text-2xl font-medium text-[#FFFFFF]">
+                <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-[#390099] text-2xl font-medium text-[#FFFFFF]">
                   {initial}
                 </div>
               )}
@@ -283,7 +283,7 @@ export function ProfileView({
                   disabled={uploadingPhoto}
                   onClick={() => fileRef.current?.click()}
                 >
-                  <Camera className="h-4 w-4 text-[#1e96fc]" />
+                  <Camera className="h-4 w-4 text-[#390099]" />
                   {uploadingPhoto ? "Uploading..." : "Upload Photo"}
                 </Button>
                 <p className="text-xs font-normal text-[#000000]">
@@ -344,7 +344,7 @@ export function ProfileView({
                   onClick={() => handleThemeChange("light")}
                   className={`flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-3 text-xs font-medium transition-all sm:text-sm ${
                     theme === "light"
-                      ? "bg-[#FFFFFF] text-[#1e96fc] shadow-sm"
+                      ? "bg-[#FFFFFF] text-[#390099] shadow-sm"
                       : "bg-transparent text-[#000000] hover:bg-[#FFFFFF]/60"
                   }`}
                 >
@@ -356,7 +356,7 @@ export function ProfileView({
                   onClick={() => handleThemeChange("dark")}
                   className={`flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-3 text-xs font-medium transition-all sm:text-sm ${
                     theme === "dark"
-                      ? "bg-[#1e96fc] text-[#FFFFFF] shadow-sm"
+                      ? "bg-[#390099] text-[#FFFFFF] shadow-sm"
                       : "bg-transparent text-[#000000] hover:bg-[#FFFFFF]/60"
                   }`}
                 >
@@ -375,7 +375,7 @@ export function ProfileView({
                 onClick={() => setPasswordOpen(true)}
                 className="h-11 w-full"
               >
-                <Lock className="h-4 w-4 shrink-0 text-[#1e96fc]" />
+                <Lock className="h-4 w-4 shrink-0 text-[#390099]" />
                 Change Password
               </Button>
             </div>
@@ -386,7 +386,7 @@ export function ProfileView({
         <Card className="lg:col-span-7">
           <CardHeader className="px-4 pb-3 pt-4 sm:px-6 sm:pt-6">
             <CardTitle className="flex items-center gap-2">
-              <Users className="h-5 w-5 text-[#1e96fc]" />
+              <Users className="h-5 w-5 text-[#390099]" />
               Family Members ({members.length})
             </CardTitle>
           </CardHeader>
@@ -414,7 +414,7 @@ export function ProfileView({
                           className="h-11 w-11 shrink-0 rounded-full border border-[#E5E7EB] object-cover"
                         />
                       ) : (
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#1e96fc]/15 text-base font-medium text-[#1e96fc]">
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#390099]/15 text-base font-medium text-[#390099]">
                           {memberInitial}
                         </div>
                       )}
@@ -424,13 +424,13 @@ export function ProfileView({
                             {member.full_name || "Family Member"}
                           </p>
                           {isMe && (
-                            <span className="shrink-0 rounded-full bg-[#1e96fc]/10 px-2 py-0.5 text-[10px] font-medium text-[#1e96fc]">
+                            <span className="shrink-0 rounded-full bg-[#390099]/10 px-2 py-0.5 text-[10px] font-medium text-[#390099]">
                               You
                             </span>
                           )}
                         </div>
                         {member.phone_number && (
-                          <p className="truncate text-xs font-normal text-[#008000]">
+                          <p className="truncate text-xs font-normal text-[#9e0059]">
                             {member.phone_number}
                           </p>
                         )}
@@ -466,7 +466,7 @@ export function ProfileView({
                             type="button"
                             onClick={() => setConfirmRemove(member)}
                             aria-label={`Remove ${member.full_name}`}
-                            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#c00c0c]/30 bg-[#FFFFFF] px-3 text-xs font-medium text-[#c00c0c] transition-colors hover:bg-[#c00c0c]/10"
+                            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#ff0054]/30 bg-[#FFFFFF] px-3 text-xs font-medium text-[#ff0054] transition-colors hover:bg-[#ff0054]/10"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                             Remove
@@ -489,7 +489,7 @@ export function ProfileView({
             variant="outline"
             size="lg"
             onClick={onSignOut}
-            className="w-full border-[#c00c0c]/35 text-[#c00c0c] hover:bg-[#c00c0c]/5 sm:w-auto"
+            className="w-full border-[#ff0054]/35 text-[#ff0054] hover:bg-[#ff0054]/5 sm:w-auto"
           >
             <LogOut className="h-4 w-4 shrink-0" />
             Logout

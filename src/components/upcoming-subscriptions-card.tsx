@@ -96,7 +96,7 @@ export function UpcomingSubscriptionsCard({
     <Card className="bg-[#FFFFFF]">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 px-4 pb-3 pt-4 sm:px-6 sm:pt-6">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#c00c0c]/10 text-[#c00c0c]">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#ff0054]/10 text-[#ff0054]">
             <Repeat className="h-4 w-4" />
           </div>
           <div>
@@ -119,7 +119,7 @@ export function UpcomingSubscriptionsCard({
             className="h-10"
           >
             <RefreshCw
-              className={`h-3.5 w-3.5 text-[#1e96fc] ${
+              className={`h-3.5 w-3.5 text-[#390099] ${
                 scanning ? "animate-spin" : ""
               }`}
             />
@@ -130,7 +130,7 @@ export function UpcomingSubscriptionsCard({
 
       <CardContent className="space-y-3 px-4 pb-4 pt-0 sm:px-6 sm:pb-6">
         {scanNotice && (
-          <div className="rounded-xl border border-[#1e96fc]/30 bg-[#1e96fc]/5 px-3 py-2 text-xs font-medium text-[#1e96fc]">
+          <div className="rounded-xl border border-[#390099]/30 bg-[#390099]/5 px-3 py-2 text-xs font-medium text-[#390099]">
             {scanNotice}
           </div>
         )}
@@ -160,7 +160,7 @@ export function UpcomingSubscriptionsCard({
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
                         {isUrgent && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#c00c0c]/10 px-2 py-0.5 text-[11px] font-medium text-[#c00c0c]">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#ff0054]/10 px-2 py-0.5 text-[11px] font-medium text-[#ff0054]">
                             <AlertCircle className="h-3 w-3" />
                             {daysLeft <= 0
                               ? "Due Today"
@@ -181,7 +181,7 @@ export function UpcomingSubscriptionsCard({
                       </p>
                     </div>
 
-                    <p className="shrink-0 text-lg font-medium tabular-nums text-[#c00c0c]">
+                    <p className="shrink-0 text-lg font-medium tabular-nums text-[#ff0054]">
                       {formatCurrency(Number(sub.amount || 0))}
                     </p>
                   </div>
@@ -191,16 +191,16 @@ export function UpcomingSubscriptionsCard({
                       type="button"
                       disabled={busyId === sub.id}
                       onClick={() => handleKeep(sub)}
-                      className="col-span-5 inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl border border-[#DFE3E8] bg-[#FFFFFF] px-3 text-xs font-medium text-[#000000] transition-colors hover:bg-[#1e96fc]/10 hover:text-[#1e96fc] disabled:opacity-50"
+                      className="col-span-5 inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl border border-[#DFE3E8] bg-[#FFFFFF] px-3 text-xs font-medium text-[#000000] transition-colors hover:bg-[#390099]/10 hover:text-[#390099] disabled:opacity-50"
                     >
-                      <Check className="h-4 w-4 text-[#008000]" />
+                      <Check className="h-4 w-4 text-[#9e0059]" />
                       Keep
                     </button>
                     <button
                       type="button"
                       disabled={busyId === sub.id}
                       onClick={() => handleMarkCancelled(sub)}
-                      className="col-span-7 inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl bg-[#c00c0c] px-3 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#a30a0a] disabled:opacity-50"
+                      className="col-span-7 inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl bg-[#ff0054] px-3 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#a30a0a] disabled:opacity-50"
                     >
                       <XCircle className="h-4 w-4 shrink-0" />
                       <span className="truncate">Mark Cancelled</span>

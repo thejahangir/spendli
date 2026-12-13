@@ -168,7 +168,7 @@ export function RecentActivityCard({
               }}
               className={`inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#DFE3E8] transition-colors ${
                 searchOpen
-                  ? "bg-[#1e96fc]/10 text-[#1e96fc]"
+                  ? "bg-[#390099]/10 text-[#390099]"
                   : "bg-[#FFFFFF] text-[#000000] hover:bg-[#F8F9FA]"
               }`}
             >
@@ -182,7 +182,7 @@ export function RecentActivityCard({
             <button
               type="button"
               onClick={onAddClick}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#1e96fc] px-3.5 text-xs sm:text-sm font-medium text-[#FFFFFF] transition-colors hover:bg-[#1784e0]"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#390099] px-3.5 text-xs sm:text-sm font-medium text-[#FFFFFF] transition-colors hover:bg-[#2a0073]"
             >
               <Plus className="h-4 w-4" />
               Add
@@ -205,7 +205,7 @@ export function RecentActivityCard({
                   }}
                   className={`flex h-9 items-center justify-center whitespace-nowrap rounded-lg px-1 text-[11px] font-medium transition-all sm:h-8 sm:shrink-0 sm:rounded-full sm:border sm:px-3 sm:text-xs ${
                     active
-                      ? "bg-[#1e96fc] text-[#FFFFFF] shadow-sm sm:border-[#1e96fc] sm:shadow-none"
+                      ? "bg-[#390099] text-[#FFFFFF] shadow-sm sm:border-[#390099] sm:shadow-none"
                       : "bg-transparent text-[#000000] hover:bg-[#FFFFFF]/70 sm:border-[#DFE3E8] sm:bg-[#F8F9FA] sm:hover:bg-[#FFFFFF]"
                   }`}
                 >
@@ -249,7 +249,7 @@ export function RecentActivityCard({
                 setFilter("all");
                 setQuery("");
               }}
-              className="mt-2 text-xs font-medium text-[#1e96fc] hover:underline"
+              className="mt-2 text-xs font-medium text-[#390099] hover:underline"
             >
               Reset filters
             </button>
@@ -306,9 +306,9 @@ export function RecentActivityCard({
                                 <span>By {authorName}</span>
                                 <span className="inline-flex items-center gap-1 rounded-full bg-[#F8F9FA] px-2 py-0.5 text-[11px] font-medium">
                                   {isCash ? (
-                                    <Banknote className="h-3 w-3 text-[#008000]" />
+                                    <Banknote className="h-3 w-3 text-[#9e0059]" />
                                   ) : (
-                                    <Landmark className="h-3 w-3 text-[#1e96fc]" />
+                                    <Landmark className="h-3 w-3 text-[#390099]" />
                                   )}
                                   {isCash ? "Cash" : "Bank"}
                                 </span>
@@ -333,7 +333,7 @@ export function RecentActivityCard({
                                 aria-label="Delete expense"
                                 disabled={deletingId === expense.id}
                                 onClick={() => onDeleteExpense(expense)}
-                                className="flex h-9 w-9 items-center justify-center rounded-lg text-[#c00c0c] transition-colors hover:bg-[#c00c0c]/10 disabled:opacity-50"
+                                className="flex h-9 w-9 items-center justify-center rounded-lg text-[#ff0054] transition-colors hover:bg-[#ff0054]/10 disabled:opacity-50"
                               >
                                 <Trash2 className="h-4 w-4" />
                               </button>
@@ -376,7 +376,7 @@ export function RecentActivityCard({
                 <button
                   type="button"
                   onClick={onViewReportsClick}
-                  className="inline-flex h-9 items-center gap-1 rounded-xl px-2.5 text-xs font-medium text-[#1e96fc] hover:bg-[#1e96fc]/10"
+                  className="inline-flex h-9 items-center gap-1 rounded-xl px-2.5 text-xs font-medium text-[#390099] hover:bg-[#390099]/10"
                 >
                   See Full Month
                   <ArrowRight className="h-3.5 w-3.5" />

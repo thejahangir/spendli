@@ -66,7 +66,7 @@ export function UserAvatarMenu({
               className="h-10 w-10 rounded-full object-cover"
             />
           ) : (
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#1e96fc] text-base font-medium text-[#FFFFFF]">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#390099] text-base font-medium text-[#FFFFFF]">
               {initial}
             </span>
           )}
@@ -101,7 +101,7 @@ export function UserAvatarMenu({
               }}
               className="flex min-h-[48px] w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium text-[#000000] transition-colors hover:bg-[#F8F9FA]"
             >
-              <User className="h-4 w-4 text-[#1e96fc]" />
+              <User className="h-4 w-4 text-[#390099]" />
               My Profile
             </button>
 
@@ -114,7 +114,7 @@ export function UserAvatarMenu({
               }}
               className="flex min-h-[48px] w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium text-[#000000] transition-colors hover:bg-[#F8F9FA]"
             >
-              <BarChart3 className="h-4 w-4 text-[#008000]" />
+              <BarChart3 className="h-4 w-4 text-[#9e0059]" />
               Past Months & Reports
             </button>
 
@@ -127,7 +127,7 @@ export function UserAvatarMenu({
               }}
               className="flex min-h-[48px] w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium text-[#000000] transition-colors hover:bg-[#F8F9FA]"
             >
-              <Lock className="h-4 w-4 text-[#1e96fc]" />
+              <Lock className="h-4 w-4 text-[#390099]" />
               Change Password
             </button>
 
@@ -140,7 +140,7 @@ export function UserAvatarMenu({
                 setMenuOpen(false);
                 onSignOut();
               }}
-              className="flex min-h-[48px] w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium text-[#c00c0c] transition-colors hover:bg-[#c00c0c]/10"
+              className="flex min-h-[48px] w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium text-[#ff0054] transition-colors hover:bg-[#ff0054]/10"
             >
               <LogOut className="h-4 w-4" />
               Logout

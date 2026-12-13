@@ -227,7 +227,7 @@ export function ShoppingTab({
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2">
-            <ShoppingCart className="h-5 w-5 text-[#1e96fc]" />
+            <ShoppingCart className="h-5 w-5 text-[#390099]" />
             Family Shopping List
           </CardTitle>
           <p className="text-sm font-normal text-[#000000]">
@@ -274,7 +274,7 @@ export function ShoppingTab({
       </Card>
 
       {error && (
-        <div className="rounded-xl border border-[#c00c0c]/40 bg-[#c00c0c]/5 p-3 text-sm font-medium text-[#c00c0c]">
+        <div className="rounded-xl border border-[#ff0054]/40 bg-[#ff0054]/5 p-3 text-sm font-medium text-[#ff0054]">
           {error}
         </div>
       )}
@@ -290,7 +290,7 @@ export function ShoppingTab({
         {unchecked.length === 0 ? (
           <Card className="border-dashed border-[#919EAB]/35">
             <CardContent className="py-10 text-center">
-              <ShoppingCart className="mx-auto mb-2 h-7 w-7 text-[#1e96fc]" />
+              <ShoppingCart className="mx-auto mb-2 h-7 w-7 text-[#390099]" />
               <p className="text-base font-medium text-[#000000]">
                 Your family shopping list is empty
               </p>
@@ -319,7 +319,7 @@ export function ShoppingTab({
                     onClick={() => openCheckOffModal(item)}
                     className="flex min-h-[48px] min-w-0 flex-1 items-center gap-3 text-left"
                   >
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border-2 border-[#1e96fc] bg-[#FFFFFF] text-[#1e96fc]">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border-2 border-[#390099] bg-[#FFFFFF] text-[#390099]">
                       <Check className="h-4 w-4 opacity-30" />
                     </span>
                     <div className="min-w-0">
@@ -341,7 +341,7 @@ export function ShoppingTab({
                     type="button"
                     aria-label={`Delete ${item.item_name}`}
                     onClick={() => handleDeleteItem(item.id)}
-                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[#E5E7EB] bg-[#F8F9FA] text-[#c00c0c] hover:bg-[#c00c0c]/10"
+                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[#E5E7EB] bg-[#F8F9FA] text-[#ff0054] hover:bg-[#ff0054]/10"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -375,7 +375,7 @@ export function ShoppingTab({
                 className="flex items-center justify-between gap-3 rounded-2xl border border-[#DFE3E8] bg-[#FFFFFF] px-4 py-3 shadow-[0_0_2px_0_rgba(145,158,171,0.18),0_10px_20px_-4px_rgba(145,158,171,0.10)]"
               >
                 <div className="flex min-w-0 items-center gap-3">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#008000] text-[#FFFFFF]">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#9e0059] text-[#FFFFFF]">
                     <Check className="h-4 w-4" />
                   </span>
                   <span className="truncate text-sm font-medium text-[#000000] line-through">
@@ -385,7 +385,7 @@ export function ShoppingTab({
                 <button
                   type="button"
                   onClick={() => handleUncheck(item.id)}
-                  className="inline-flex min-h-[48px] items-center gap-1 rounded-xl px-3 text-xs font-medium text-[#1e96fc] hover:bg-[#F8F9FA]"
+                  className="inline-flex min-h-[48px] items-center gap-1 rounded-xl px-3 text-xs font-medium text-[#390099] hover:bg-[#F8F9FA]"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   Buy Again
@@ -412,7 +412,7 @@ export function ShoppingTab({
                 <p className="text-lg font-medium text-[#000000]">
                   {checkingItem.item_name}
                 </p>
-                <p className="mt-0.5 text-xs font-normal text-[#008000]">
+                <p className="mt-0.5 text-xs font-normal text-[#9e0059]">
                   Will log automatically into {kitchenJarName}
                 </p>
               </div>
@@ -438,7 +438,7 @@ export function ShoppingTab({
                   onClick={() => setPurse("cash")}
                   className={`flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl border text-sm font-medium ${
                     purse === "cash"
-                      ? "border-[#1e96fc] bg-[#1e96fc] text-[#FFFFFF]"
+                      ? "border-[#390099] bg-[#390099] text-[#FFFFFF]"
                       : "border-[#E5E7EB] bg-[#F8F9FA] text-[#000000]"
                   }`}
                 >
@@ -450,7 +450,7 @@ export function ShoppingTab({
                   onClick={() => setPurse("bank")}
                   className={`flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl border text-sm font-medium ${
                     purse === "bank"
-                      ? "border-[#1e96fc] bg-[#1e96fc] text-[#FFFFFF]"
+                      ? "border-[#390099] bg-[#390099] text-[#FFFFFF]"
                       : "border-[#E5E7EB] bg-[#F8F9FA] text-[#000000]"
                   }`}
                 >

@@ -95,8 +95,6 @@ const QUANTITY_PILLS = [
   "1 Dozen",
 ];
 
-const RUN_TITLES = ["Evening Market Run", "Morning Milk & Bread", "Urgent Needed"];
-
 export function MarketTab({
   profile,
   household,
@@ -112,7 +110,7 @@ export function MarketTab({
 
   // Builder state
   const [assignedTo, setAssignedTo] = useState<string | null>(null);
-  const [runTitle, setRunTitle] = useState("Evening Market Run");
+  const runTitle = "Evening Market Run";
   const [activeCategory, setActiveCategory] = useState("Milk & Daily");
   const [pendingItemName, setPendingItemName] = useState<string | null>(null);
   const [customItemName, setCustomItemName] = useState("");
@@ -331,7 +329,7 @@ export function MarketTab({
           onClick={() => setSubView("board")}
           className={`flex min-h-[46px] items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-all ${
             subView === "board"
-              ? "bg-[#1e96fc] text-[#FFFFFF] shadow-sm"
+              ? "bg-[#390099] text-[#FFFFFF] shadow-sm"
               : "bg-transparent text-[#000000] hover:bg-[#F8F9FA]"
           }`}
         >
@@ -344,7 +342,7 @@ export function MarketTab({
           onClick={() => setSubView("build")}
           className={`flex min-h-[46px] items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-all ${
             subView === "build"
-              ? "bg-[#008000] text-[#FFFFFF] shadow-sm"
+              ? "bg-[#9e0059] text-[#FFFFFF] shadow-sm"
               : "bg-transparent text-[#000000] hover:bg-[#F8F9FA]"
           }`}
         >
@@ -354,7 +352,7 @@ export function MarketTab({
       </div>
 
       {error && (
-        <div className="rounded-xl border border-[#c00c0c]/40 bg-[#c00c0c]/5 p-3 text-sm font-medium text-[#c00c0c]">
+        <div className="rounded-xl border border-[#ff0054]/40 bg-[#ff0054]/5 p-3 text-sm font-medium text-[#ff0054]">
           {error}
         </div>
       )}
@@ -380,7 +378,7 @@ export function MarketTab({
                     onClick={() => setAssignedTo(null)}
                     className={`flex min-h-[48px] items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition-all sm:rounded-full sm:px-4 sm:text-sm ${
                       assignedTo === null
-                        ? "border-[#1e96fc] bg-[#1e96fc] text-[#FFFFFF] shadow-sm"
+                        ? "border-[#390099] bg-[#390099] text-[#FFFFFF] shadow-sm"
                         : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000]"
                     }`}
                   >
@@ -400,7 +398,7 @@ export function MarketTab({
                         onClick={() => setAssignedTo(member.id)}
                         className={`flex min-h-[48px] items-center gap-2 rounded-xl border pl-2 pr-3 text-xs font-medium transition-all sm:rounded-full sm:pr-4 sm:text-sm ${
                           selected
-                            ? "border-[#1e96fc] bg-[#1e96fc] text-[#FFFFFF] shadow-sm"
+                            ? "border-[#390099] bg-[#390099] text-[#FFFFFF] shadow-sm"
                             : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000]"
                         }`}
                       >
@@ -415,8 +413,8 @@ export function MarketTab({
                           <span
                             className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-medium sm:h-8 sm:w-8 ${
                               selected
-                                ? "bg-[#FFFFFF] text-[#1e96fc]"
-                                : "bg-[#1e96fc] text-[#FFFFFF]"
+                                ? "bg-[#FFFFFF] text-[#390099]"
+                                : "bg-[#390099] text-[#FFFFFF]"
                             }`}
                           >
                             {initial}
@@ -429,41 +427,10 @@ export function MarketTab({
                     );
                   })}
                 </div>
-
-                {/* Quick Run Title Pills */}
-                <div className="grid grid-cols-3 gap-1.5 pt-1 sm:flex sm:flex-wrap sm:gap-2">
-                  {RUN_TITLES.map((t) => {
-                    const active = runTitle === t;
-                    const isUrgent = t === "Urgent Needed";
-                    const mobileLabel =
-                      t === "Evening Market Run"
-                        ? "Evening Run"
-                        : t === "Morning Milk & Bread"
-                        ? "Morning Milk"
-                        : "Urgent";
-                    return (
-                      <button
-                        key={t}
-                        type="button"
-                        onClick={() => setRunTitle(t)}
-                        className={`min-h-[42px] rounded-xl border px-2 py-1.5 text-center text-[11px] font-medium transition-colors sm:min-h-[46px] sm:px-3.5 sm:text-xs ${
-                          active
-                            ? isUrgent
-                              ? "border-[#c00c0c] bg-[#c00c0c] text-[#FFFFFF]"
-                              : "border-[#1e96fc] bg-[#1e96fc]/10 text-[#1e96fc]"
-                            : "border-[#DFE3E8] bg-[#FFFFFF] text-[#000000]"
-                        }`}
-                      >
-                        <span className="sm:hidden">{mobileLabel}</span>
-                        <span className="hidden sm:inline">{t}</span>
-                      </button>
-                    );
-                  })}
-                </div>
               </CardContent>
             </Card>
 
-            {/* Snap-a-Handwritten-Slip (#008000 Accent) */}
+            {/* Snap-a-Handwritten-Slip (#9e0059 Accent) */}
             <Card>
               <CardContent className="px-4 pb-4 pt-4 sm:px-6 sm:pb-6 sm:pt-6">
                 <input
@@ -476,7 +443,7 @@ export function MarketTab({
                 />
                 <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#008000]/10 text-[#008000] sm:h-12 sm:w-12">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#9e0059]/10 text-[#9e0059] sm:h-12 sm:w-12">
                       <Sparkles className="h-5 w-5 sm:h-6 sm:w-6" />
                     </div>
                     <div>
@@ -502,7 +469,7 @@ export function MarketTab({
                 </div>
 
                 {slipNotice && (
-                  <p className="mt-3 rounded-xl border border-[#008000]/30 bg-[#008000]/5 px-3 py-2 text-xs font-medium text-[#008000]">
+                  <p className="mt-3 rounded-xl border border-[#9e0059]/30 bg-[#9e0059]/5 px-3 py-2 text-xs font-medium text-[#9e0059]">
                     {slipNotice}
                   </p>
                 )}
@@ -540,7 +507,7 @@ export function MarketTab({
                           }}
                           className={`min-h-[40px] rounded-full border px-2.5 text-center text-xs font-medium transition-colors sm:min-h-[44px] sm:px-4 sm:text-sm ${
                             isActiveCat
-                              ? "border-[#1e96fc] bg-[#1e96fc] text-[#FFFFFF] shadow-sm"
+                              ? "border-[#390099] bg-[#390099] text-[#FFFFFF] shadow-sm"
                               : "border-[#DFE3E8] bg-[#F4F6F8] text-[#000000] hover:bg-[#FFFFFF]"
                           }`}
                         >
@@ -596,18 +563,18 @@ export function MarketTab({
                             }
                             className={`flex min-h-[36px] items-center justify-center gap-1 rounded-lg border px-2 py-1 text-center text-xs font-medium shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all sm:min-h-[40px] sm:px-3 ${
                               isPicked
-                                ? "border-[#1e96fc] bg-[#1e96fc] text-[#FFFFFF] shadow-sm"
+                                ? "border-[#390099] bg-[#390099] text-[#FFFFFF] shadow-sm"
                                 : isAdded
-                                ? "border-[#008000]/40 bg-[#008000]/10 text-[#008000]"
-                                : "border-[#DFE3E8] bg-[#FFFFFF] text-[#000000] hover:border-[#1e96fc]"
+                                ? "border-[#9e0059]/40 bg-[#9e0059]/10 text-[#9e0059]"
+                                : "border-[#DFE3E8] bg-[#FFFFFF] text-[#000000] hover:border-[#390099]"
                             }`}
                           >
                             {isAdded && !isPicked ? (
-                              <Check className="h-3 w-3 shrink-0 text-[#008000]" />
+                              <Check className="h-3 w-3 shrink-0 text-[#9e0059]" />
                             ) : (
                               <Plus
                                 className={`h-3 w-3 shrink-0 ${
-                                  isPicked ? "text-[#FFFFFF]" : "text-[#1e96fc]"
+                                  isPicked ? "text-[#FFFFFF]" : "text-[#390099]"
                                 }`}
                               />
                             )}
@@ -622,7 +589,7 @@ export function MarketTab({
                 {pendingItemName === OTHER_SUB_ITEM && (
                   <form
                     onSubmit={handleAddCustomItem}
-                    className="flex gap-2 rounded-xl border border-[#1e96fc]/40 bg-[#1e96fc]/5 p-2.5 sm:p-3"
+                    className="flex gap-2 rounded-xl border border-[#390099]/40 bg-[#390099]/5 p-2.5 sm:p-3"
                   >
                     <Input
                       placeholder="Type the item"
@@ -640,9 +607,9 @@ export function MarketTab({
 
                 {/* Inline Quantity Pills Bar when an Item is Tapped */}
                 {pendingItemName && pendingItemName !== OTHER_SUB_ITEM && (
-                  <div className="space-y-2 rounded-xl border border-[#1e96fc]/40 bg-[#1e96fc]/5 p-2.5 sm:p-3">
+                  <div className="space-y-2 rounded-xl border border-[#390099]/40 bg-[#390099]/5 p-2.5 sm:p-3">
                     <div className="flex flex-wrap items-center justify-between gap-1.5">
-                      <p className="text-[11px] font-medium text-[#1e96fc] sm:text-xs">
+                      <p className="text-[11px] font-medium text-[#390099] sm:text-xs">
                         How much {pendingItemName}? Tap to add:
                       </p>
                       {(() => {
@@ -657,7 +624,7 @@ export function MarketTab({
                           )[0];
                         if (!match) return null;
                         return (
-                          <span className="rounded-full bg-[#008000]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#008000]">
+                          <span className="rounded-full bg-[#9e0059]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#9e0059]">
                             Best price: {formatCurrency(Number(match.unit_price))}{" "}
                             / {match.unit_label}
                             {match.store_or_note ? ` (${match.store_or_note})` : ""}
@@ -673,7 +640,7 @@ export function MarketTab({
                           onClick={() =>
                             addDraftItem(pendingItemName, qty, activeCategory)
                           }
-                          className="min-h-[34px] rounded-lg border border-[#DFE3E8] bg-[#FFFFFF] px-1.5 py-1 text-center text-[11px] font-medium text-[#000000] transition-colors hover:border-[#008000] hover:bg-[#008000] hover:text-[#FFFFFF] sm:min-h-[38px] sm:px-3 sm:text-xs"
+                          className="min-h-[34px] rounded-lg border border-[#DFE3E8] bg-[#FFFFFF] px-1.5 py-1 text-center text-[11px] font-medium text-[#000000] transition-colors hover:border-[#9e0059] hover:bg-[#9e0059] hover:text-[#FFFFFF] sm:min-h-[38px] sm:px-3 sm:text-xs"
                         >
                           {qty}
                         </button>
@@ -740,7 +707,7 @@ export function MarketTab({
                         <div className="min-w-0">
                           <p className="truncate text-sm font-medium text-[#000000]">
                             {it.item_name}{" "}
-                            <span className="ml-1 rounded-full bg-[#FFFFFF] px-2 py-0.5 text-xs font-medium text-[#1e96fc] border border-[#DFE3E8]">
+                            <span className="ml-1 rounded-full bg-[#FFFFFF] px-2 py-0.5 text-xs font-medium text-[#390099] border border-[#DFE3E8]">
                               {it.quantity_label}
                             </span>
                           </p>
@@ -756,7 +723,7 @@ export function MarketTab({
                               prev.filter((d) => d.localId !== it.localId)
                             )
                           }
-                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#c00c0c] hover:bg-[#c00c0c]/10"
+                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#ff0054] hover:bg-[#ff0054]/10"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -783,7 +750,7 @@ export function MarketTab({
           {/* Mobile Sticky Quick-Send Floating Pill */}
           {draftItems.length > 0 && (
             <div className="fixed bottom-[76px] left-4 right-4 z-30 lg:hidden">
-              <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#1e96fc]/30 bg-[#FFFFFF]/95 px-4 py-2.5 shadow-xl backdrop-blur-md">
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#390099]/30 bg-[#FFFFFF]/95 px-4 py-2.5 shadow-xl backdrop-blur-md">
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-[#000000]">
                     {draftItems.length}{" "}
@@ -820,7 +787,7 @@ export function MarketTab({
           {openRequests.length === 0 ? (
             <Card className="border-dashed border-[#DFE3E8]">
               <CardContent className="space-y-4 py-10 text-center">
-                <ShoppingBag className="mx-auto h-8 w-8 text-[#1e96fc]" />
+                <ShoppingBag className="mx-auto h-8 w-8 text-[#390099]" />
                 <div>
                   <p className="text-base font-medium text-[#000000]">
                     Nothing needed from the market right now
@@ -876,8 +843,8 @@ export function MarketTab({
                             <span
                               className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
                                 req.status === "in_progress"
-                                  ? "bg-[#008000]/10 text-[#008000]"
-                                  : "bg-[#1e96fc]/10 text-[#1e96fc]"
+                                  ? "bg-[#9e0059]/10 text-[#9e0059]"
+                                  : "bg-[#390099]/10 text-[#390099]"
                               }`}
                             >
                               {req.status === "in_progress"
@@ -885,7 +852,7 @@ export function MarketTab({
                                 : "Open"}
                             </span>
                             {isUrgent && (
-                              <span className="rounded-full bg-[#c00c0c] px-2.5 py-0.5 text-xs font-medium text-[#FFFFFF]">
+                              <span className="rounded-full bg-[#ff0054] px-2.5 py-0.5 text-xs font-medium text-[#FFFFFF]">
                                 Urgent
                               </span>
                             )}
@@ -904,7 +871,7 @@ export function MarketTab({
                             type="button"
                             aria-label="Delete market request"
                             onClick={() => handleDeleteRequest(req.id)}
-                            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#c00c0c] hover:bg-[#c00c0c]/10"
+                            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#ff0054] hover:bg-[#ff0054]/10"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
@@ -914,7 +881,7 @@ export function MarketTab({
                       {items.length > 0 && (
                         <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[#F4F6F8]">
                           <div
-                            className="h-full rounded-full bg-[#008000] transition-all duration-300"
+                            className="h-full rounded-full bg-[#9e0059] transition-all duration-300"
                             style={{ width: `${boughtPct}%` }}
                           />
                         </div>
@@ -935,7 +902,7 @@ export function MarketTab({
                                 onClick={() => handleToggleItemBought(req, it)}
                                 className={`flex min-h-[52px] w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors ${
                                   it.is_bought
-                                    ? "border-[#008000]/30 bg-[#008000]/5"
+                                    ? "border-[#9e0059]/30 bg-[#9e0059]/5"
                                     : "border-[#DFE3E8] bg-[#F8F9FA] hover:bg-[#FFFFFF]"
                                 }`}
                               >
@@ -943,7 +910,7 @@ export function MarketTab({
                                   <span
                                     className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border ${
                                       it.is_bought
-                                        ? "border-[#008000] bg-[#008000] text-[#FFFFFF]"
+                                        ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF]"
                                         : "border-[#D1D5DB] bg-[#FFFFFF]"
                                     }`}
                                   >
@@ -1007,7 +974,7 @@ export function MarketTab({
                           {formatShortDate(req.completed_at || req.created_at)}
                         </p>
                       </div>
-                      <span className="rounded-full bg-[#008000]/10 px-3 py-1 text-xs font-medium text-[#008000]">
+                      <span className="rounded-full bg-[#9e0059]/10 px-3 py-1 text-xs font-medium text-[#9e0059]">
                         Bought{" "}
                         {req.total_spent
                           ? formatCurrency(Number(req.total_spent))

@@ -47,6 +47,7 @@ import { FamilyTab } from "@/components/tabs/family-tab";
 import { ProfileView } from "@/components/profile-view";
 import { NotificationsDrawer } from "@/components/notifications-drawer";
 import { UserAvatarMenu } from "@/components/user-avatar-menu";
+import { AskSpendliPanel } from "@/components/ask-spendli-card";
 import { PWAInstallButton } from "@/components/pwa-install-button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -62,72 +63,69 @@ const DESKTOP_NAV_ITEMS: Array<{
   icon: typeof Home;
   iconBg: string;
   iconColor: string;
-  isGreenAccent?: boolean;
 }> = [
   {
     id: "home",
     label: "Home",
     icon: Home,
-    iconBg: "bg-[#1e96fc]/10",
-    iconColor: "text-[#1e96fc]",
+    iconBg: "bg-[#9e0059]/10",
+    iconColor: "text-[#9e0059]",
   },
   {
     id: "add",
     label: "Add Spend",
     icon: PlusCircle,
-    iconBg: "bg-[#2563eb]/10",
-    iconColor: "text-[#2563eb]",
+    iconBg: "bg-[#9e0059]/10",
+    iconColor: "text-[#9e0059]",
   },
   {
     id: "jars",
     label: "Monthly Budgets",
     icon: Package,
-    iconBg: "bg-[#7C3AED]/10",
-    iconColor: "text-[#7C3AED]",
+    iconBg: "bg-[#9e0059]/10",
+    iconColor: "text-[#9e0059]",
   },
   {
     id: "vendors",
     label: "Bill & Payment",
     icon: CalendarClock,
-    iconBg: "bg-[#D97706]/10",
-    iconColor: "text-[#D97706]",
+    iconBg: "bg-[#9e0059]/10",
+    iconColor: "text-[#9e0059]",
   },
   {
     id: "shopping",
     label: "Shopping List",
     icon: ShoppingCart,
-    iconBg: "bg-[#008000]/10",
-    iconColor: "text-[#008000]",
-    isGreenAccent: true,
+    iconBg: "bg-[#9e0059]/10",
+    iconColor: "text-[#9e0059]",
   },
   {
     id: "market",
     label: "Bring Home",
     icon: ShoppingBag,
-    iconBg: "bg-[#0D9488]/10",
-    iconColor: "text-[#0D9488]",
+    iconBg: "bg-[#9e0059]/10",
+    iconColor: "text-[#9e0059]",
   },
   {
     id: "reports",
     label: "Past Months",
     icon: BarChart3,
-    iconBg: "bg-[#5B4DF0]/10",
-    iconColor: "text-[#5B4DF0]",
+    iconBg: "bg-[#9e0059]/10",
+    iconColor: "text-[#9e0059]",
   },
   {
     id: "family",
     label: "Family",
     icon: Users,
-    iconBg: "bg-[#E11D48]/10",
-    iconColor: "text-[#E11D48]",
+    iconBg: "bg-[#9e0059]/10",
+    iconColor: "text-[#9e0059]",
   },
   {
     id: "forecast",
     label: "Upcoming Bills",
     icon: Sparkles,
-    iconBg: "bg-[#008000]/10",
-    iconColor: "text-[#008000]",
-    isGreenAccent: true,
+    iconBg: "bg-[#9e0059]/10",
+    iconColor: "text-[#9e0059]",
   },
 ];
 
@@ -167,6 +165,7 @@ export function SpendliApp() {
   const [activeTab, setActiveTab] = useState<AppTabId>("home");
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [askOpen, setAskOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -519,7 +518,7 @@ export function SpendliApp() {
           <p className="text-lg font-medium text-[#000000]">
             Could not open your family home
           </p>
-          <p className="mt-2 text-sm font-normal text-[#c00c0c]">{loadError}</p>
+          <p className="mt-2 text-sm font-normal text-[#ff0054]">{loadError}</p>
           <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:justify-center">
             <button
               type="button"
@@ -527,7 +526,7 @@ export function SpendliApp() {
                 setLoading(true);
                 loadWorkspace();
               }}
-              className="min-h-[48px] rounded-xl bg-[#1e96fc] px-5 py-2.5 text-sm font-medium text-[#FFFFFF] hover:bg-[#1784e0]"
+              className="min-h-[48px] rounded-xl bg-[#390099] px-5 py-2.5 text-sm font-medium text-[#FFFFFF] hover:bg-[#2a0073]"
             >
               Try Again
             </button>
@@ -582,18 +581,16 @@ export function SpendliApp() {
       const Icon = item.icon;
       const active = activeTab === item.id;
       const activeStyle = active
-        ? item.isGreenAccent
-          ? "bg-[#008000]/10 text-[#008000]"
-          : "bg-[#1e96fc]/10 text-[#1e96fc]"
+        ? "bg-[#9e0059]/10 text-[#9e0059]"
         : "text-[#000000] hover:bg-[#F4F6F8]";
 
       const badge =
         item.id === "vendors" && unpaidVendorsCount > 0
-          ? { count: unpaidVendorsCount, color: "bg-[#c00c0c] text-[#FFFFFF]" }
+          ? { count: unpaidVendorsCount, color: "bg-[#ff0054] text-[#FFFFFF]" }
           : item.id === "shopping" && toBuyCount > 0
-          ? { count: toBuyCount, color: "bg-[#1e96fc]/15 text-[#1e96fc]" }
+          ? { count: toBuyCount, color: "bg-[#390099]/15 text-[#390099]" }
           : item.id === "market" && openMarketCount > 0
-          ? { count: openMarketCount, color: "bg-[#c00c0c] text-[#FFFFFF]" }
+          ? { count: openMarketCount, color: "bg-[#ff0054] text-[#FFFFFF]" }
           : null;
 
       return (
@@ -610,9 +607,7 @@ export function SpendliApp() {
             <span
               className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-colors ${
                 active
-                  ? item.isGreenAccent
-                    ? "bg-[#008000] text-[#FFFFFF]"
-                    : "bg-[#1e96fc] text-[#FFFFFF]"
+                  ? "bg-[#9e0059]/15 text-[#9e0059]"
                   : `${item.iconBg} ${item.iconColor}`
               }`}
             >
@@ -698,7 +693,7 @@ export function SpendliApp() {
               </div>
               <div className="rounded-2xl border border-[#DFE3E8] bg-[#F4F6F8] p-3.5">
                 <div className="flex items-center gap-2 text-xs font-medium text-[#000000]">
-                  <Calendar className="h-4 w-4 text-[#1e96fc]" />
+                  <Calendar className="h-4 w-4 text-[#390099]" />
                   <span>{monthRange.label}</span>
                 </div>
                 <p className="mt-1.5 text-xs font-normal text-[#000000]">
@@ -748,7 +743,7 @@ export function SpendliApp() {
         <div className="p-4 pb-6">
           <div className="rounded-2xl border border-[#DFE3E8] bg-[#F4F6F8] p-3.5">
             <div className="flex items-center gap-2 text-xs font-medium text-[#000000]">
-              <Calendar className="h-4 w-4 text-[#1e96fc]" />
+              <Calendar className="h-4 w-4 text-[#390099]" />
               <span>{monthRange.label}</span>
             </div>
             <p className="mt-1.5 text-xs font-normal text-[#000000]">
@@ -776,7 +771,7 @@ export function SpendliApp() {
               >
                 <Menu className="h-6 w-6" />
                 {sidebarAlertCount > 0 && (
-                  <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#c00c0c]" />
+                  <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#ff0054]" />
                 )}
               </button>
             </div>
@@ -831,8 +826,8 @@ export function SpendliApp() {
             <div
               className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 shadow-sm ${
                 liveBanner.tone === "green"
-                  ? "border-[#008000] bg-[#008000] text-[#FFFFFF]"
-                  : "border-[#1e96fc] bg-[#1e96fc] text-[#FFFFFF]"
+                  ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF]"
+                  : "border-[#390099] bg-[#390099] text-[#FFFFFF]"
               }`}
             >
               <button
@@ -989,7 +984,7 @@ export function SpendliApp() {
                 <button
                   type="button"
                   onClick={() => setPrivacyOpen(true)}
-                  className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-[#1e96fc] transition-colors hover:bg-[#1e96fc]/10"
+                  className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-[#390099] transition-colors hover:bg-[#390099]/10"
                 >
                   <ShieldCheck className="h-4 w-4" />
                   Privacy Policy
@@ -1009,7 +1004,7 @@ export function SpendliApp() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5 text-[#008000]" />
+              <ShieldCheck className="h-5 w-5 text-[#9e0059]" />
               Spendli Privacy Policy
             </DialogTitle>
           </DialogHeader>
@@ -1038,17 +1033,26 @@ export function SpendliApp() {
       </Dialog>
 
       {/* Mobile Floating Dock Navigation Bar */}
+      <AskSpendliPanel
+        jars={jars}
+        tab={activeTab}
+        open={askOpen}
+        onClose={() => setAskOpen(false)}
+        onToggle={() => setAskOpen((open) => !open)}
+      />
+
       <nav
         aria-label="Mobile Navigation"
-        className="fixed bottom-3 left-3 right-3 z-40 rounded-[26px] border border-[#E6EAF0]/90 bg-[#FFFFFF]/95 px-2 py-1.5 shadow-[0_12px_32px_-8px_rgba(15,23,42,0.18)] backdrop-blur-xl md:hidden"
+        className={`fixed bottom-3 left-3 right-3 z-40 rounded-[26px] border bg-[#FFFFFF]/95 px-1.5 py-1.5 shadow-[0_12px_32px_-8px_rgba(15,23,42,0.18)] backdrop-blur-xl transition-colors md:hidden ${
+          askOpen ? "border-[#390099]/40" : "border-[#E6EAF0]/90"
+        }`}
       >
-        <div className="grid w-full grid-cols-4 gap-1">
-          {MOBILE_BOTTOM_NAV_ITEMS.map((item) => {
+        <div className="grid w-full grid-cols-5 items-end gap-0.5">
+          {MOBILE_BOTTOM_NAV_ITEMS.slice(0, 2).map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
-            const isAddButton = item.id === "add";
             const activeClass = active
-              ? "bg-[#1e96fc]/10 text-[#1e96fc]"
+              ? "bg-[#9e0059]/10 text-[#9e0059]"
               : "bg-transparent text-[#000000] hover:bg-[#F4F6F8]";
             const userInitial = (profile.full_name || "U")
               .trim()
@@ -1059,7 +1063,10 @@ export function SpendliApp() {
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setActiveTab(item.id)}
+                onClick={() => {
+                  setAskOpen(false);
+                  setActiveTab(item.id);
+                }}
                 className={`relative flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1.5 text-[11px] font-medium transition-all ${activeClass}`}
               >
                 {item.id === "profile" ? (
@@ -1069,37 +1076,103 @@ export function SpendliApp() {
                       src={profile.avatar_url}
                       alt={profile.full_name}
                       className={`h-6 w-6 rounded-full object-cover ${
-                        active ? "ring-2 ring-[#1e96fc]" : ""
+                        active ? "ring-2 ring-[#9e0059]" : ""
                       }`}
                     />
                   ) : (
                     <span
-                      className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-medium ${
-                        active
-                          ? "bg-[#1e96fc] text-[#FFFFFF]"
-                          : "bg-[#7C3AED]/15 text-[#7C3AED]"
-                      }`}
+                      className="flex h-6 w-6 items-center justify-center rounded-full bg-[#9e0059]/15 text-xs font-medium text-[#9e0059]"
                     >
                       {userInitial}
                     </span>
                   )
-                ) : isAddButton ? (
-                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-[#1e96fc] via-[#2563eb] to-[#4f46e5] text-[#FFFFFF] shadow-[0_4px_12px_rgba(30,150,252,0.4)]">
-                    <Icon className="h-4 w-4 shrink-0" />
-                  </div>
                 ) : (
                   <div className="relative">
-                    <Icon
-                      className={`h-5 w-5 shrink-0 ${
-                        active
-                          ? "text-[#1e96fc]"
-                          : item.id === "market"
-                          ? "text-[#0D9488]"
-                          : "text-[#000000]"
+                    <Icon className="h-5 w-5 shrink-0 text-[#9e0059]" />
+                    {item.id === "market" && openMarketCount > 0 && (
+                      <span className="absolute -right-1.5 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#ff0054] px-1 text-[9px] font-medium text-[#FFFFFF]">
+                        {openMarketCount}
+                      </span>
+                    )}
+                  </div>
+                )}
+                <span className="truncate leading-none">{item.label}</span>
+              </button>
+            );
+          })}
+
+          <button
+            type="button"
+            aria-label={askOpen ? "Close Ask Spendli" : "Ask Spendli"}
+            aria-expanded={askOpen}
+            onClick={() => setAskOpen((open) => !open)}
+            className="relative flex flex-col items-center justify-end pb-0.5"
+          >
+            <span
+              className={`absolute -top-6 flex h-14 w-14 items-center justify-center rounded-full text-[#FFFFFF] shadow-[0_8px_18px_-4px_rgba(57,0,153,0.75)] transition-transform ${
+                askOpen
+                  ? "rotate-90 bg-[#0f172a]"
+                  : "bg-gradient-to-br from-[#390099] via-[#9e0059] to-[#ff5400]"
+              }`}
+            >
+              {askOpen ? (
+                <X className="h-6 w-6" />
+              ) : (
+                <Sparkles className="h-6 w-6" />
+              )}
+            </span>
+            <span
+              className={`mt-8 text-[11px] font-medium leading-none ${
+                askOpen ? "text-[#390099]" : "text-[#000000]"
+              }`}
+            >
+              Ask
+            </span>
+          </button>
+
+          {MOBILE_BOTTOM_NAV_ITEMS.slice(2).map((item) => {
+            const Icon = item.icon;
+            const active = activeTab === item.id;
+            const activeClass = active
+              ? "bg-[#9e0059]/10 text-[#9e0059]"
+              : "bg-transparent text-[#000000] hover:bg-[#F4F6F8]";
+            const userInitial = (profile.full_name || "U")
+              .trim()
+              .charAt(0)
+              .toUpperCase();
+
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setAskOpen(false);
+                  setActiveTab(item.id);
+                }}
+                className={`relative flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1.5 text-[11px] font-medium transition-all ${activeClass}`}
+              >
+                {item.id === "profile" ? (
+                  profile.avatar_url ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={profile.avatar_url}
+                      alt={profile.full_name}
+                      className={`h-6 w-6 rounded-full object-cover ${
+                        active ? "ring-2 ring-[#9e0059]" : ""
                       }`}
                     />
+                  ) : (
+                    <span
+                      className="flex h-6 w-6 items-center justify-center rounded-full bg-[#9e0059]/15 text-xs font-medium text-[#9e0059]"
+                    >
+                      {userInitial}
+                    </span>
+                  )
+                ) : (
+                  <div className="relative">
+                    <Icon className="h-5 w-5 shrink-0 text-[#9e0059]" />
                     {item.id === "market" && openMarketCount > 0 && (
-                      <span className="absolute -right-1.5 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#c00c0c] px-1 text-[9px] font-medium text-[#FFFFFF]">
+                      <span className="absolute -right-1.5 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#ff0054] px-1 text-[9px] font-medium text-[#FFFFFF]">
                         {openMarketCount}
                       </span>
                     )}

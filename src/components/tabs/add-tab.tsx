@@ -329,7 +329,7 @@ export function AddTab({
           onClick={() => setEntryMode("quick")}
           className={`flex min-h-[46px] items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition-all ${
             entryMode === "quick"
-              ? "bg-gradient-to-r from-[#1e96fc] to-[#2563eb] text-[#FFFFFF] shadow-sm"
+              ? "bg-gradient-to-r from-[#390099] to-[#9e0059] text-[#FFFFFF] shadow-sm"
               : "bg-transparent text-[#000000] hover:bg-[#F4F6F8]"
           }`}
         >
@@ -341,8 +341,8 @@ export function AddTab({
           onClick={() => setEntryMode("scan")}
           className={`flex min-h-[46px] items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition-all ${
             entryMode === "scan"
-              ? "bg-[#008000] text-[#FFFFFF] shadow-sm"
-              : "bg-transparent text-[#008000] hover:bg-[#008000]/5"
+              ? "bg-[#9e0059] text-[#FFFFFF] shadow-sm"
+              : "bg-transparent text-[#9e0059] hover:bg-[#9e0059]/5"
           }`}
         >
           <Sparkles className="h-4 w-4" />
@@ -358,7 +358,7 @@ export function AddTab({
             <Card className="h-full">
               <CardHeader className="pb-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#008000] px-3 py-1 text-xs font-medium text-[#FFFFFF]">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#9e0059] px-3 py-1 text-xs font-medium text-[#FFFFFF]">
                     <Sparkles className="h-3.5 w-3.5" />
                     AI Bill Scanner
                   </span>
@@ -381,25 +381,25 @@ export function AddTab({
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={scanning}
-                  className="flex min-h-[160px] w-full flex-col items-center justify-center gap-2.5 rounded-2xl border-2 border-dashed border-[#008000]/40 bg-[#F4F6F8] p-6 text-center transition-colors hover:bg-[#008000]/5 disabled:opacity-60"
+                  className="flex min-h-[160px] w-full flex-col items-center justify-center gap-2.5 rounded-2xl border-2 border-dashed border-[#9e0059]/40 bg-[#F4F6F8] p-6 text-center transition-colors hover:bg-[#9e0059]/5 disabled:opacity-60"
                 >
                   {scanning ? (
                     <>
-                      <Sparkles className="h-8 w-8 animate-pulse text-[#008000]" />
+                      <Sparkles className="h-8 w-8 animate-pulse text-[#9e0059]" />
                       <span className="text-base font-medium text-[#000000]">
                         Reading your bill...
                       </span>
                     </>
                   ) : (
                     <>
-                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#008000] text-[#FFFFFF]">
+                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#9e0059] text-[#FFFFFF]">
                         <Camera className="h-6 w-6" />
                       </div>
                       <span className="text-base font-medium text-[#000000]">
                         Take a Photo or Upload Slip
                       </span>
                       <span className="flex items-center gap-1.5 text-sm font-normal text-[#000000]/70">
-                        <Upload className="h-4 w-4 text-[#008000]" />
+                        <Upload className="h-4 w-4 text-[#9e0059]" />
                         Grocery slip, milk card, or store receipt
                       </span>
                     </>
@@ -418,7 +418,7 @@ export function AddTab({
                 )}
 
                 {scanBanner && (
-                  <div className="rounded-xl border border-[#008000]/35 bg-[#008000]/5 p-3 text-sm font-medium text-[#008000]">
+                  <div className="rounded-xl border border-[#9e0059]/35 bg-[#9e0059]/5 p-3 text-sm font-medium text-[#9e0059]">
                     {scanBanner}
                   </div>
                 )}
@@ -491,8 +491,8 @@ export function AddTab({
                             onClick={() => handleSelectSubItem(subItem)}
                             className={`min-h-[34px] rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
                               isPicked
-                                ? "border-[#1e96fc] bg-[#1e96fc] text-[#FFFFFF] shadow-sm"
-                                : "border-[#DFE3E8] bg-[#FFFFFF] text-[#000000] hover:border-[#1e96fc]"
+                                ? "border-[#390099] bg-[#390099] text-[#FFFFFF] shadow-sm"
+                                : "border-[#DFE3E8] bg-[#FFFFFF] text-[#000000] hover:border-[#390099]"
                             }`}
                           >
                             {subItem}
@@ -510,7 +510,7 @@ export function AddTab({
                       Quantity
                     </p>
                     {unitLabel && (
-                      <span className="rounded-full bg-[#1e96fc]/10 px-2 py-0.5 text-[11px] font-medium text-[#1e96fc]">
+                      <span className="rounded-full bg-[#390099]/10 px-2 py-0.5 text-[11px] font-medium text-[#390099]">
                         {unitLabel}
                       </span>
                     )}
@@ -525,8 +525,8 @@ export function AddTab({
                           onClick={() => handleSelectQuantity(qty)}
                           className={`min-h-[32px] rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors sm:px-2.5 sm:text-xs ${
                             activeQty
-                              ? "border-[#008000] bg-[#008000] text-[#FFFFFF]"
-                              : "border-[#DFE3E8] bg-[#FFFFFF] text-[#000000] hover:border-[#008000]"
+                              ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF]"
+                              : "border-[#DFE3E8] bg-[#FFFFFF] text-[#000000] hover:border-[#9e0059]"
                           }`}
                         >
                           {qty}
@@ -550,7 +550,7 @@ export function AddTab({
               {/* Amount Input */}
               <div className="space-y-1.5">
                 <Label htmlFor="amount">How much did you pay? (₹)</Label>
-                <div className="flex min-h-[48px] items-center gap-2 rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-4 transition-colors focus-within:border-[#1e96fc] focus-within:ring-2 focus-within:ring-[#1e96fc]/20">
+                <div className="flex min-h-[48px] items-center gap-2 rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-4 transition-colors focus-within:border-[#390099] focus-within:ring-2 focus-within:ring-[#390099]/20">
                   <span className="text-lg font-medium text-[#000000]">₹</span>
                   <input
                     id="amount"
@@ -580,9 +580,9 @@ export function AddTab({
                   if (!priceMatch) return null;
                   const badgeStyle =
                     priceMatch.tone === "good"
-                      ? "bg-[#008000]/10 text-[#008000]"
+                      ? "bg-[#9e0059]/10 text-[#9e0059]"
                       : priceMatch.tone === "high"
-                        ? "bg-[#c00c0c]/10 text-[#c00c0c]"
+                        ? "bg-[#ff0054]/10 text-[#ff0054]"
                         : "bg-[#F8F9FA] text-[#000000]";
                   return (
                     <div
@@ -636,7 +636,7 @@ export function AddTab({
                     onClick={() => setPaymentMethod("cash")}
                     className={`flex min-h-[46px] items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-medium transition-all sm:min-h-[52px] sm:border sm:text-sm ${
                       paymentMethod === "cash"
-                        ? "bg-[#008000] text-[#FFFFFF] shadow-sm sm:border-[#008000]"
+                        ? "bg-[#9e0059] text-[#FFFFFF] shadow-sm sm:border-[#9e0059]"
                         : "bg-transparent text-[#000000] hover:bg-[#FFFFFF]/70 sm:border-[#919EAB]/20 sm:bg-[#F4F6F8]"
                     }`}
                   >
@@ -649,7 +649,7 @@ export function AddTab({
                     onClick={() => setPaymentMethod("bank")}
                     className={`flex min-h-[46px] items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-medium transition-all sm:min-h-[52px] sm:border sm:text-sm ${
                       paymentMethod === "bank"
-                        ? "bg-[#1e96fc] text-[#FFFFFF] shadow-sm sm:border-[#1e96fc]"
+                        ? "bg-[#390099] text-[#FFFFFF] shadow-sm sm:border-[#390099]"
                         : "bg-transparent text-[#000000] hover:bg-[#FFFFFF]/70 sm:border-[#919EAB]/20 sm:bg-[#F4F6F8]"
                     }`}
                   >
@@ -669,7 +669,7 @@ export function AddTab({
                     onClick={() => setIsPrivate(false)}
                     className={`flex min-h-[46px] items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-medium transition-all sm:min-h-[52px] sm:border sm:text-sm ${
                       !isPrivate
-                        ? "bg-[#1e96fc] text-[#FFFFFF] shadow-sm sm:border-[#1e96fc]"
+                        ? "bg-[#390099] text-[#FFFFFF] shadow-sm sm:border-[#390099]"
                         : "bg-transparent text-[#000000] hover:bg-[#FFFFFF]/70 sm:border-[#919EAB]/20 sm:bg-[#F4F6F8]"
                     }`}
                   >
@@ -701,7 +701,7 @@ export function AddTab({
               {/* Repeats Every Month Switch */}
               <div className="flex min-h-[56px] items-center justify-between gap-3 rounded-2xl border border-[#DFE3E8] bg-[#F8F9FA] px-3.5 py-3 sm:px-4">
                 <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#008000]/10 text-[#008000]">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#9e0059]/10 text-[#9e0059]">
                     <Repeat className="h-4 w-4" />
                   </div>
                   <div className="min-w-0">
@@ -719,14 +719,14 @@ export function AddTab({
               </div>
 
               {error && (
-                <div className="rounded-xl border border-[#c00c0c]/40 bg-[#c00c0c]/5 p-3 text-sm font-medium text-[#c00c0c]">
+                <div className="rounded-xl border border-[#ff0054]/40 bg-[#ff0054]/5 p-3 text-sm font-medium text-[#ff0054]">
                   {error}
                 </div>
               )}
 
               {successMessage && (
-                <div className="flex items-center gap-2 rounded-xl border border-[#008000]/40 bg-[#008000]/5 p-3 text-sm font-medium text-[#008000]">
-                  <CheckCircle2 className="h-5 w-5 text-[#008000]" />
+                <div className="flex items-center gap-2 rounded-xl border border-[#9e0059]/40 bg-[#9e0059]/5 p-3 text-sm font-medium text-[#9e0059]">
+                  <CheckCircle2 className="h-5 w-5 text-[#9e0059]" />
                   {successMessage}
                 </div>
               )}

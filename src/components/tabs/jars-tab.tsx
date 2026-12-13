@@ -178,7 +178,7 @@ export function JarsTab({
                     <div
                       className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${
                         isOver85
-                          ? "bg-[#c00c0c]/10 text-[#c00c0c]"
+                          ? "bg-[#ff0054]/10 text-[#ff0054]"
                           : `${theme.bgClass} ${theme.textClass}`
                       }`}
                     >
@@ -206,19 +206,19 @@ export function JarsTab({
 
                 <Progress
                   value={pct}
-                  indicatorColor={isOver85 ? "#c00c0c" : theme.color}
+                  indicatorColor={isOver85 ? "#ff0054" : theme.color}
                 />
 
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   {isOver85 ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#c00c0c]/10 px-2.5 py-1 text-xs font-medium text-[#c00c0c]">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ff0054]/10 px-2.5 py-1 text-xs font-medium text-[#ff0054]">
                       <AlertTriangle className="h-3.5 w-3.5" />
                       {isExceeded
                         ? `Over by ${formatCurrency(Math.abs(left))}`
                         : `Almost Full (${Math.round(pct)}%)`}
                     </span>
                   ) : (
-                    <span className="inline-flex items-center rounded-full bg-[#008000]/10 px-2.5 py-1 text-xs font-medium text-[#008000]">
+                    <span className="inline-flex items-center rounded-full bg-[#9e0059]/10 px-2.5 py-1 text-xs font-medium text-[#9e0059]">
                       {formatCurrency(Math.max(0, left))} left
                     </span>
                   )}
@@ -284,7 +284,7 @@ export function JarsTab({
                     onClick={() => setJarIcon(opt.id)}
                     className={`flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-xl border p-2 text-xs font-medium transition-colors ${
                       jarIcon === opt.id
-                        ? "border-[#1e96fc] bg-[#1e96fc] text-[#FFFFFF]"
+                        ? "border-[#390099] bg-[#390099] text-[#FFFFFF]"
                         : "border-[#919EAB]/20 bg-[#F4F6F8] text-[#000000]"
                     }`}
                   >
@@ -296,7 +296,7 @@ export function JarsTab({
             </div>
 
             {error && (
-              <p className="rounded-xl border border-[#c00c0c]/40 bg-[#c00c0c]/5 p-3 text-sm font-medium text-[#c00c0c]">
+              <p className="rounded-xl border border-[#ff0054]/40 bg-[#ff0054]/5 p-3 text-sm font-medium text-[#ff0054]">
                 {error}
               </p>
             )}

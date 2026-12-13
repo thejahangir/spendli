@@ -91,7 +91,7 @@ export function PantryRefillCard({
   return (
     <Card className="bg-[#FFFFFF]">
       <CardHeader className="flex flex-row items-center gap-2.5 px-4 pb-3 pt-4 sm:px-6 sm:pt-6">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#008000]/10 text-[#008000]">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#9e0059]/10 text-[#9e0059]">
           <PackageOpen className="h-4 w-4" />
         </div>
         <div>
@@ -129,7 +129,7 @@ export function PantryRefillCard({
                 type="button"
                 disabled={addingId === cycle.id || isAdded}
                 onClick={() => handleAddToMarketList(cycle)}
-                className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#008000] px-4 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#006b00] disabled:opacity-60"
+                className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#9e0059] px-4 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#390099] disabled:opacity-60"
               >
                 {isAdded ? (
                   <>

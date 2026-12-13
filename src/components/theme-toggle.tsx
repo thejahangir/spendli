@@ -36,7 +36,7 @@ export function ThemeToggle() {
       {theme === "light" ? (
         <Moon className="h-5 w-5" />
       ) : (
-        <Sun className="h-5 w-5 text-[#1e96fc]" />
+        <Sun className="h-5 w-5 text-[#390099]" />
       )}
     </button>
   );

@@ -42,7 +42,6 @@ import { getCategoryTheme } from "@/lib/category-theme";
 import { formatCurrency, getTodayIso } from "@/lib/utils";
 import { expensePhoneAlert, pushFamilyAlert } from "@/lib/native-notify";
 import { createClient } from "@/lib/supabase/client";
-import { AskSpendliCard } from "@/components/ask-spendli-card";
 import { MonthEndCelebrationCard } from "@/components/month-end-celebration-card";
 import { PantryRefillCard } from "@/components/pantry-refill-card";
 import { PurseBalanceCards } from "@/components/purse-balance-cards";
@@ -278,9 +277,9 @@ export function HomeTab({
 
       {/* Hero Row: Signature Luminous Gradient Monthly Overview + Quick Actions */}
       <div className="grid grid-cols-1 gap-3 md:grid-cols-12 md:items-stretch md:gap-6">
-        <div className="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#1e96fc] via-[#1c7ed6] to-[#4338ca] p-5 text-[#FFFFFF] shadow-[0_14px_34px_-10px_rgba(30,150,252,0.45)] sm:p-6 md:col-span-8">
-          <div className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-white/15 blur-xl" />
-          <div className="pointer-events-none absolute -bottom-12 left-1/3 h-32 w-32 rounded-full bg-indigo-300/20 blur-xl" />
+        <div className="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#390099] via-[#9e0059] to-[#ff0054] p-5 text-[#FFFFFF] shadow-[0_14px_34px_-10px_rgba(57,0,153,0.45)] sm:p-6 md:col-span-8">
+          <div className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-[#ff5400]/25 blur-xl" />
+          <div className="pointer-events-none absolute -bottom-12 left-1/3 h-32 w-32 rounded-full bg-[#9e0059]/30 blur-xl" />
 
           <div className="relative flex h-full flex-col justify-between space-y-4">
             <div className="flex items-start justify-between gap-2 sm:items-center sm:gap-3">
@@ -310,8 +309,8 @@ export function HomeTab({
               <span
                 className={`rounded-full px-3 py-1 text-xs font-medium backdrop-blur-sm ${
                   remaining < 0 || isBudgetHigh
-                    ? "bg-[#c00c0c] text-white"
-                    : "bg-[#008000] text-white"
+                    ? "bg-[#ff0054] text-white"
+                    : "bg-[#9e0059] text-white"
                 }`}
               >
                 {remaining >= 0
@@ -344,7 +343,7 @@ export function HomeTab({
             type="button"
             size="lg"
             onClick={() => onNavigateTab("add")}
-            className="w-full bg-gradient-to-r from-[#1e96fc] to-[#2563eb] px-3 text-sm shadow-[0_6px_16px_rgba(30,150,252,0.28)] hover:opacity-95 sm:text-base"
+            className="w-full bg-gradient-to-r from-[#ff5400] to-[#ff5400] px-3 text-sm shadow-[0_6px_16px_rgba(255,84,0,0.28)] hover:opacity-95 sm:text-base"
           >
             <Plus className="h-5 w-5 shrink-0" />
             <span>Add Spend</span>
@@ -378,7 +377,7 @@ export function HomeTab({
           <CardContent className="space-y-3 px-4 pb-3.5 pt-3.5 sm:px-6 sm:pb-5 sm:pt-5">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#1e96fc]/10 px-2.5 py-0.5 text-xs font-medium text-[#1e96fc]">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#390099]/10 px-2.5 py-0.5 text-xs font-medium text-[#390099]">
                   Today&apos;s Spend?
                 </span>
                 <h3 className="mt-1 text-sm font-medium text-[#000000] sm:mt-1.5 sm:text-base">
@@ -401,7 +400,7 @@ export function HomeTab({
                   key={opt.label}
                   type="button"
                   onClick={() => openCheckInQuickLog(opt.label)}
-                  className="min-h-[44px] rounded-xl border border-[#1e96fc]/40 bg-[#F8F9FA] px-3 py-2 text-xs font-medium text-[#000000] transition-colors hover:bg-[#1e96fc] hover:text-[#FFFFFF] sm:min-h-[48px] sm:px-4 sm:text-sm"
+                  className="min-h-[44px] rounded-xl border border-[#390099]/40 bg-[#F8F9FA] px-3 py-2 text-xs font-medium text-[#000000] transition-colors hover:bg-[#390099] hover:text-[#FFFFFF] sm:min-h-[48px] sm:px-4 sm:text-sm"
                 >
                   + {opt.label}
                 </button>
@@ -409,7 +408,7 @@ export function HomeTab({
               <button
                 type="button"
                 onClick={dismissCheckInToday}
-                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#008000]/35 bg-[#008000]/10 px-3 py-2 text-xs font-medium text-[#008000] transition-colors hover:bg-[#008000] hover:text-[#FFFFFF] sm:min-h-[48px] sm:px-4 sm:text-sm"
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#9e0059]/35 bg-[#9e0059]/10 px-3 py-2 text-xs font-medium text-[#9e0059] transition-colors hover:bg-[#9e0059] hover:text-[#FFFFFF] sm:min-h-[48px] sm:px-4 sm:text-sm"
               >
                 <CheckCircle2 className="h-4 w-4 shrink-0" />
                 <span>No Spend Today</span>
@@ -438,10 +437,10 @@ export function HomeTab({
         <Card>
           <CardContent className="flex flex-col gap-3 px-4 pb-4 pt-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-6 sm:pb-6 sm:pt-6">
             <div className="flex items-center justify-between sm:hidden">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1e96fc]/10 text-[#1e96fc]">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#390099]/10 text-[#390099]">
                 <Wallet className="h-4 w-4" />
               </div>
-              <span className="rounded-full bg-[#1e96fc]/10 px-2 py-0.5 text-[10px] font-medium text-[#1e96fc]">
+              <span className="rounded-full bg-[#390099]/10 px-2 py-0.5 text-[10px] font-medium text-[#390099]">
                 {Math.round(spentPct)}%
               </span>
             </div>
@@ -456,7 +455,7 @@ export function HomeTab({
                 out of {formatCurrency(budgetLimit)}
               </p>
             </div>
-            <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#1e96fc]/10 text-[#1e96fc] sm:flex">
+            <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#390099]/10 text-[#390099] sm:flex">
               <Wallet className="h-6 w-6" />
             </div>
           </CardContent>
@@ -468,8 +467,8 @@ export function HomeTab({
               <div
                 className={`flex h-9 w-9 items-center justify-center rounded-xl ${
                   remaining < 0 || isBudgetHigh
-                    ? "bg-[#c00c0c]/10 text-[#c00c0c]"
-                    : "bg-[#008000]/10 text-[#008000]"
+                    ? "bg-[#ff0054]/10 text-[#ff0054]"
+                    : "bg-[#9e0059]/10 text-[#9e0059]"
                 }`}
               >
                 <TrendingUp className="h-4 w-4" />
@@ -477,8 +476,8 @@ export function HomeTab({
               <span
                 className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
                   remaining < 0 || isBudgetHigh
-                    ? "bg-[#c00c0c]/10 text-[#c00c0c]"
-                    : "bg-[#008000]/10 text-[#008000]"
+                    ? "bg-[#ff0054]/10 text-[#ff0054]"
+                    : "bg-[#9e0059]/10 text-[#9e0059]"
                 }`}
               >
                 {remaining >= 0 ? "Left" : "Over"}
@@ -491,8 +490,8 @@ export function HomeTab({
               <p
                 className={`mt-1 text-xl font-medium tracking-tight tabular-nums sm:mt-1.5 sm:text-2xl ${
                   remaining < 0 || isBudgetHigh
-                    ? "text-[#c00c0c]"
-                    : "text-[#008000]"
+                    ? "text-[#ff0054]"
+                    : "text-[#9e0059]"
                 }`}
               >
                 {formatCurrency(Math.abs(remaining))}
@@ -504,8 +503,8 @@ export function HomeTab({
             <div
               className={`hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl sm:flex ${
                 remaining < 0 || isBudgetHigh
-                  ? "bg-[#c00c0c]/10 text-[#c00c0c]"
-                  : "bg-[#008000]/10 text-[#008000]"
+                  ? "bg-[#ff0054]/10 text-[#ff0054]"
+                  : "bg-[#9e0059]/10 text-[#9e0059]"
               }`}
             >
               <TrendingUp className="h-6 w-6" />
@@ -524,8 +523,8 @@ export function HomeTab({
                 <div
                   className={`flex h-9 w-9 items-center justify-center rounded-xl ${
                     warningJarsCount > 0
-                      ? "bg-[#c00c0c]/10 text-[#c00c0c]"
-                      : "bg-[#7C3AED]/10 text-[#7C3AED]"
+                      ? "bg-[#ff0054]/10 text-[#ff0054]"
+                      : "bg-[#9e0059]/10 text-[#9e0059]"
                   }`}
                 >
                   <Package className="h-4 w-4" />
@@ -541,7 +540,7 @@ export function HomeTab({
                 </p>
                 <p
                   className={`mt-0.5 text-[11px] font-medium sm:mt-1 sm:text-xs ${
-                    warningJarsCount > 0 ? "text-[#c00c0c]" : "text-[#008000]"
+                    warningJarsCount > 0 ? "text-[#ff0054]" : "text-[#9e0059]"
                   }`}
                 >
                   {warningJarsCount > 0
@@ -552,8 +551,8 @@ export function HomeTab({
               <div
                 className={`hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl sm:flex ${
                   warningJarsCount > 0
-                    ? "bg-[#c00c0c]/10 text-[#c00c0c]"
-                    : "bg-[#7C3AED]/10 text-[#7C3AED]"
+                    ? "bg-[#ff0054]/10 text-[#ff0054]"
+                    : "bg-[#9e0059]/10 text-[#9e0059]"
                 }`}
               >
                 <Package className="h-6 w-6" />
@@ -570,7 +569,7 @@ export function HomeTab({
           <Card className="h-full transition-shadow hover:shadow-md">
             <CardContent className="flex h-full flex-col justify-between gap-3 px-4 pb-4 pt-4 sm:flex-row sm:items-center sm:gap-4 sm:px-6 sm:pb-6 sm:pt-6">
               <div className="flex items-center justify-between sm:hidden">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#D97706]/10 text-[#D97706]">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#ff5400]/10 text-[#ff5400]">
                   <Sparkles className="h-4 w-4" />
                 </div>
                 <ArrowUpRight className="h-4 w-4 text-[#919EAB]" />
@@ -585,8 +584,8 @@ export function HomeTab({
                 <p
                   className={`mt-0.5 text-[11px] font-medium sm:mt-1 sm:text-xs ${
                     overdueBillsCount > 0
-                      ? "text-[#c00c0c]"
-                      : "text-[#008000]"
+                      ? "text-[#ff0054]"
+                      : "text-[#9e0059]"
                   }`}
                 >
                   {overdueBillsCount > 0
@@ -596,7 +595,7 @@ export function HomeTab({
                     : "Tap to see bills"}
                 </p>
               </div>
-              <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#D97706]/10 text-[#D97706] sm:flex">
+              <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#ff5400]/10 text-[#ff5400] sm:flex">
                 <Sparkles className="h-6 w-6" />
               </div>
             </CardContent>
@@ -627,7 +626,7 @@ export function HomeTab({
           <Card className="h-full transition-shadow hover:shadow-md">
             <CardContent className="flex h-full items-center justify-between gap-3 px-4 pb-3.5 pt-3.5 sm:px-6 sm:pb-5 sm:pt-5">
               <div className="flex min-w-0 items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0D9488]/10 text-[#0D9488] sm:h-11 sm:w-11">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#ff5400]/10 text-[#ff5400] sm:h-11 sm:w-11">
                   <ShoppingBag className="h-5 w-5" />
                 </div>
                 <div className="min-w-0">
@@ -642,8 +641,8 @@ export function HomeTab({
               <span
                 className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium ${
                   openMarketRequests.length > 0
-                    ? "bg-[#c00c0c] text-[#FFFFFF]"
-                    : "bg-[#1e96fc]/10 text-[#1e96fc]"
+                    ? "bg-[#ff0054] text-[#FFFFFF]"
+                    : "bg-[#390099]/10 text-[#390099]"
                 }`}
               >
                 {openMarketRequests.length > 0
@@ -662,7 +661,7 @@ export function HomeTab({
           <Card className="h-full transition-shadow hover:shadow-md">
             <CardContent className="flex h-full items-center justify-between gap-3 px-4 pb-3.5 pt-3.5 sm:px-6 sm:pb-5 sm:pt-5">
               <div className="flex min-w-0 items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#7C3AED]/10 text-[#7C3AED] sm:h-11 sm:w-11">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#9e0059]/10 text-[#9e0059] sm:h-11 sm:w-11">
                   <CalendarClock className="h-5 w-5" />
                 </div>
                 <div className="min-w-0">
@@ -677,8 +676,8 @@ export function HomeTab({
               <span
                 className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium ${
                   unpaidVendorsCount > 0
-                    ? "bg-[#c00c0c] text-[#FFFFFF]"
-                    : "bg-[#008000]/10 text-[#008000]"
+                    ? "bg-[#ff0054] text-[#FFFFFF]"
+                    : "bg-[#9e0059]/10 text-[#9e0059]"
                 }`}
               >
                 {unpaidVendorsCount > 0
@@ -699,7 +698,7 @@ export function HomeTab({
           <Card className="h-full transition-shadow hover:shadow-md">
             <CardContent className="flex h-full items-center justify-between gap-3 px-4 pb-3.5 pt-3.5 sm:px-6 sm:pb-5 sm:pt-5">
               <div className="flex min-w-0 items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#D97706]/10 text-[#D97706] sm:h-11 sm:w-11">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#ff5400]/10 text-[#ff5400] sm:h-11 sm:w-11">
                   <ShoppingCart className="h-5 w-5" />
                 </div>
                 <div className="min-w-0">
@@ -711,7 +710,7 @@ export function HomeTab({
                   </p>
                 </div>
               </div>
-              <span className="shrink-0 rounded-full bg-[#1e96fc]/10 px-3 py-1 text-xs font-medium text-[#1e96fc]">
+              <span className="shrink-0 rounded-full bg-[#390099]/10 px-3 py-1 text-xs font-medium text-[#390099]">
                 {toBuyCount} to buy
               </span>
             </CardContent>
@@ -742,7 +741,7 @@ export function HomeTab({
           {(warningJarsCount > 0 || overdueBillsCount > 0) && (
             <Card>
               <CardHeader className="pb-2">
-                <CardTitle className="flex items-center gap-2 text-[#c00c0c]">
+                <CardTitle className="flex items-center gap-2 text-[#ff0054]">
                   <AlertTriangle className="h-5 w-5" />
                   Important Alerts
                 </CardTitle>
@@ -752,7 +751,7 @@ export function HomeTab({
                   <button
                     type="button"
                     onClick={() => onNavigateTab("jars")}
-                    className="flex min-h-[48px] w-full items-center justify-between rounded-xl bg-[#c00c0c]/5 px-3.5 py-2.5 text-left text-sm font-medium text-[#c00c0c] hover:bg-[#c00c0c]/10"
+                    className="flex min-h-[48px] w-full items-center justify-between rounded-xl bg-[#ff0054]/5 px-3.5 py-2.5 text-left text-sm font-medium text-[#ff0054] hover:bg-[#ff0054]/10"
                   >
                     <span>
                       {warningJarsCount}{" "}
@@ -765,7 +764,7 @@ export function HomeTab({
                   <button
                     type="button"
                     onClick={() => onNavigateTab("forecast")}
-                    className="flex min-h-[48px] w-full items-center justify-between rounded-xl bg-[#c00c0c]/5 px-3.5 py-2.5 text-left text-sm font-medium text-[#c00c0c] hover:bg-[#c00c0c]/10"
+                    className="flex min-h-[48px] w-full items-center justify-between rounded-xl bg-[#ff0054]/5 px-3.5 py-2.5 text-left text-sm font-medium text-[#ff0054] hover:bg-[#ff0054]/10"
                   >
                     <span>
                       {overdueBillsCount}{" "}
@@ -784,7 +783,7 @@ export function HomeTab({
               <button
                 type="button"
                 onClick={() => onNavigateTab("jars")}
-                className="text-xs font-medium text-[#1e96fc] hover:underline"
+                className="text-xs font-medium text-[#390099] hover:underline"
               >
                 View all
               </button>
@@ -805,19 +804,19 @@ export function HomeTab({
                       <span className="flex items-center gap-2 truncate text-[#000000]">
                         <span
                           className="h-2.5 w-2.5 shrink-0 rounded-full"
-                          style={{ backgroundColor: isHigh ? "#c00c0c" : theme.color }}
+                          style={{ backgroundColor: isHigh ? "#ff0054" : theme.color }}
                         />
                         <span className="truncate">{jar.name}</span>
                       </span>
                       <span
-                        className={isHigh ? "text-[#c00c0c]" : "text-[#000000]"}
+                        className={isHigh ? "text-[#ff0054]" : "text-[#000000]"}
                       >
                         {formatCurrency(spent)} / {formatCurrency(limit)}
                       </span>
                     </div>
                     <Progress
                       value={pct}
-                      indicatorColor={isHigh ? "#c00c0c" : theme.color}
+                      indicatorColor={isHigh ? "#ff0054" : theme.color}
                     />
                   </div>
                 );
@@ -826,7 +825,7 @@ export function HomeTab({
               {myPrivateTotal > 0 && (
                 <div className="flex items-center justify-between rounded-xl border border-dashed border-[#919EAB]/30 bg-[#F8F9FA] px-3.5 py-2.5 text-xs">
                   <span className="flex items-center gap-1.5 font-medium text-[#000000]">
-                    <Lock className="h-3.5 w-3.5 text-[#1e96fc]" />
+                    <Lock className="h-3.5 w-3.5 text-[#390099]" />
                     Your Private Pocket
                   </span>
                   <span className="font-medium text-[#000000]">
@@ -838,9 +837,6 @@ export function HomeTab({
           </Card>
         </div>
       </div>
-
-      {/* Ask Spendli: Plain-English Spending Chat */}
-      <AskSpendliCard jars={jars} />
 
       {/* Zero-Typing Daily Check-In Quick Amount Modal */}
       <Dialog
@@ -861,7 +857,7 @@ export function HomeTab({
                   onClick={() => setCheckInAmount(String(preset))}
                   className={`min-h-[48px] rounded-xl border text-sm font-medium ${
                     Number(checkInAmount) === preset
-                      ? "border-[#1e96fc] bg-[#1e96fc] text-[#FFFFFF]"
+                      ? "border-[#390099] bg-[#390099] text-[#FFFFFF]"
                       : "border-[#E5E7EB] bg-[#F8F9FA] text-[#000000]"
                   }`}
                 >
@@ -890,7 +886,7 @@ export function HomeTab({
                 onClick={() => setCheckInPurse("cash")}
                 className={`flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl border text-sm font-medium ${
                   checkInPurse === "cash"
-                    ? "border-[#1e96fc] bg-[#1e96fc] text-[#FFFFFF]"
+                    ? "border-[#390099] bg-[#390099] text-[#FFFFFF]"
                     : "border-[#E5E7EB] bg-[#F8F9FA] text-[#000000]"
                 }`}
               >
@@ -902,7 +898,7 @@ export function HomeTab({
                 onClick={() => setCheckInPurse("bank")}
                 className={`flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl border text-sm font-medium ${
                   checkInPurse === "bank"
-                    ? "border-[#1e96fc] bg-[#1e96fc] text-[#FFFFFF]"
+                    ? "border-[#390099] bg-[#390099] text-[#FFFFFF]"
                     : "border-[#E5E7EB] bg-[#F8F9FA] text-[#000000]"
                 }`}
               >

@@ -365,15 +365,15 @@ export function VendorsTab({
       </div>
 
       {error && (
-        <div className="rounded-xl border border-[#c00c0c]/40 bg-[#c00c0c]/5 p-3 text-sm font-medium text-[#c00c0c]">
+        <div className="rounded-xl border border-[#ff0054]/40 bg-[#ff0054]/5 p-3 text-sm font-medium text-[#ff0054]">
           {error}
         </div>
       )}
 
       {vendors.length === 0 ? (
-        <Card className="border-dashed border-[#1e96fc]/40">
+        <Card className="border-dashed border-[#390099]/40">
           <CardContent className="space-y-4 py-10 text-center">
-            <CalendarClock className="mx-auto h-8 w-8 text-[#1e96fc]" />
+            <CalendarClock className="mx-auto h-8 w-8 text-[#390099]" />
             <div>
               <p className="text-base font-medium text-[#000000]">
                 Keep track of your Maid, Milkman, Newspaper & Cable in one place
@@ -436,8 +436,8 @@ export function VendorsTab({
                         <span
                           className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${
                             isPaid
-                              ? "bg-[#008000]/10 text-[#008000]"
-                              : "bg-[#c00c0c]/10 text-[#c00c0c]"
+                              ? "bg-[#9e0059]/10 text-[#9e0059]"
+                              : "bg-[#ff0054]/10 text-[#ff0054]"
                           }`}
                         >
                           {isPaid ? "Paid" : "Unpaid"}
@@ -464,7 +464,7 @@ export function VendorsTab({
                         aria-label={`Remove ${vendor.name}`}
                         onClick={() => handleDeleteVendor(vendor.id)}
                         disabled={isPaid || busyVendorId === vendor.id}
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-[#c00c0c] transition-colors hover:bg-[#c00c0c]/10 disabled:cursor-not-allowed disabled:opacity-40 sm:h-10 sm:w-10"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-[#ff0054] transition-colors hover:bg-[#ff0054]/10 disabled:cursor-not-allowed disabled:opacity-40 sm:h-10 sm:w-10"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -519,7 +519,7 @@ export function VendorsTab({
                         }
                         className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors sm:h-7 sm:gap-1 ${
                           purse === "cash"
-                            ? "bg-[#1e96fc] text-[#FFFFFF]"
+                            ? "bg-[#390099] text-[#FFFFFF]"
                             : "text-[#000000] hover:bg-[#F8F9FA]"
                         }`}
                       >
@@ -537,7 +537,7 @@ export function VendorsTab({
                         }
                         className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors sm:h-7 sm:gap-1 ${
                           purse === "bank"
-                            ? "bg-[#1e96fc] text-[#FFFFFF]"
+                            ? "bg-[#390099] text-[#FFFFFF]"
                             : "text-[#000000] hover:bg-[#F8F9FA]"
                         }`}
                       >
@@ -580,7 +580,7 @@ export function VendorsTab({
                         type="button"
                         disabled={busyVendorId === vendor.id}
                         onClick={() => handleMarkPaid(vendor)}
-                        className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-[#008000] px-4 text-sm font-medium text-[#FFFFFF] shadow-sm transition-colors hover:bg-[#006b00] disabled:opacity-50"
+                        className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-[#9e0059] px-4 text-sm font-medium text-[#FFFFFF] shadow-sm transition-colors hover:bg-[#390099] disabled:opacity-50"
                       >
                         <Check className="h-4 w-4" />
                         {busyVendorId === vendor.id ? "Saving..." : "Mark Paid"}
@@ -616,7 +616,7 @@ export function VendorsTab({
                   <Label className="text-xs font-medium text-[#000000]">
                     Quick Pick — Tap to Auto-Fill
                   </Label>
-                  <span className="text-[11px] font-normal text-[#008000]">
+                  <span className="text-[11px] font-normal text-[#9e0059]">
                     1-tap fill
                   </span>
                 </div>
@@ -633,14 +633,14 @@ export function VendorsTab({
                         onClick={() => applySuggestionPreset(preset)}
                         className={`inline-flex h-8 items-center gap-1 rounded-full border px-2.5 text-xs font-medium transition-colors ${
                           isSelected
-                            ? "border-[#1e96fc] bg-[#1e96fc] text-[#FFFFFF]"
-                            : "border-[#D1D5DB] bg-[#FFFFFF] text-[#000000] hover:border-[#1e96fc]"
+                            ? "border-[#390099] bg-[#390099] text-[#FFFFFF]"
+                            : "border-[#D1D5DB] bg-[#FFFFFF] text-[#000000] hover:border-[#390099]"
                         }`}
                       >
                         {alreadyAdded && (
                           <Check
                             className={`h-3 w-3 shrink-0 ${
-                              isSelected ? "text-[#FFFFFF]" : "text-[#008000]"
+                              isSelected ? "text-[#FFFFFF]" : "text-[#9e0059]"
                             }`}
                           />
                         )}

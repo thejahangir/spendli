@@ -72,7 +72,7 @@ export function ChangePasswordModal({
       <DialogContent>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Lock className="h-5 w-5 text-[#1e96fc]" />
+            <Lock className="h-5 w-5 text-[#390099]" />
             Change Password
           </DialogTitle>
         </DialogHeader>
@@ -105,14 +105,14 @@ export function ChangePasswordModal({
           </div>
 
           {error && (
-            <div className="rounded-xl border border-[#c00c0c]/40 bg-[#c00c0c]/5 p-3 text-sm font-medium text-[#c00c0c]">
+            <div className="rounded-xl border border-[#ff0054]/40 bg-[#ff0054]/5 p-3 text-sm font-medium text-[#ff0054]">
               {error}
             </div>
           )}
 
           {success && (
-            <div className="flex items-center gap-2 rounded-xl border border-[#008000]/40 bg-[#008000]/5 p-3 text-sm font-medium text-[#008000]">
-              <CheckCircle2 className="h-5 w-5 text-[#008000]" />
+            <div className="flex items-center gap-2 rounded-xl border border-[#9e0059]/40 bg-[#9e0059]/5 p-3 text-sm font-medium text-[#9e0059]">
+              <CheckCircle2 className="h-5 w-5 text-[#9e0059]" />
               Password updated!
             </div>
           )}

@@ -19,13 +19,13 @@ export default function Error({
         <p className="text-lg font-medium text-[#000000]">
           Something went wrong
         </p>
-        <p className="mt-2 text-sm font-normal text-[#c00c0c]">
+        <p className="mt-2 text-sm font-normal text-[#ff0054]">
           {error.message || "Please refresh the page and try again."}
         </p>
         <button
           type="button"
           onClick={() => reset()}
-          className="mt-5 min-h-[48px] rounded-xl bg-[#1e96fc] px-5 py-2.5 text-sm font-medium text-[#FFFFFF] hover:bg-[#1784e0]"
+          className="mt-5 min-h-[48px] rounded-xl bg-[#390099] px-5 py-2.5 text-sm font-medium text-[#FFFFFF] hover:bg-[#2a0073]"
         >
           Try Again
         </button>

@@ -106,11 +106,11 @@ export function MonthEndCelebrationCard({
 
   if (!expanded && completedThisMonth) {
     return (
-      <div className="flex items-center gap-3 rounded-[22px] border border-[#008000]/25 bg-[#008000]/10 px-3.5 py-3 md:justify-end md:border-0 md:bg-transparent md:px-0 md:py-0">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#008000] text-[#FFFFFF] md:hidden">
+      <div className="flex items-center gap-3 rounded-[22px] border border-[#9e0059]/25 bg-[#9e0059]/10 px-3.5 py-3 md:justify-end md:border-0 md:bg-transparent md:px-0 md:py-0">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#9e0059] text-[#FFFFFF] md:hidden">
           <PartyPopper className="h-4 w-4" />
         </span>
-        <p className="min-w-0 flex-1 text-sm font-medium text-[#008000] md:flex-none">
+        <p className="min-w-0 flex-1 text-sm font-medium text-[#9e0059] md:flex-none">
           {monthLabel} is closed. {formatCurrency(leftover)} moved into savings.
         </p>
       </div>
@@ -118,14 +118,14 @@ export function MonthEndCelebrationCard({
   }
 
   const splitBody = completedThisMonth ? (
-    <div className="rounded-xl border border-[#008000]/30 bg-[#008000]/10 p-3.5 text-sm font-medium text-[#008000]">
+    <div className="rounded-xl border border-[#9e0059]/30 bg-[#9e0059]/10 p-3.5 text-sm font-medium text-[#9e0059]">
       Savings moved to Emergency Savings and Family Treat / Dinner Out!
     </div>
   ) : (
     <div className="space-y-3 rounded-2xl border border-[#DFE3E8] bg-[#F8F9FA] p-3.5 sm:p-4">
       <div className="flex flex-col gap-1 text-xs font-medium text-[#000000] sm:flex-row sm:items-center sm:justify-between sm:gap-3">
         <span>Drag to choose the split</span>
-        <span className="tabular-nums text-[#008000]">
+        <span className="tabular-nums text-[#9e0059]">
           {rainyPct}% savings · {100 - rainyPct}% treat
         </span>
       </div>
@@ -138,15 +138,15 @@ export function MonthEndCelebrationCard({
         value={rainyPct}
         onChange={(e) => setRainyPct(Number(e.target.value))}
         aria-label="Savings split slider"
-        className="h-2 w-full cursor-pointer accent-[#008000]"
+        className="h-2 w-full cursor-pointer accent-[#9e0059]"
       />
 
       <div className="grid grid-cols-2 gap-2.5">
         <div className="rounded-xl border border-[#DFE3E8] bg-[#FFFFFF] p-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#008000]/10 text-[#008000]">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#9e0059]/10 text-[#9e0059]">
             <PiggyBank className="h-4 w-4" />
           </div>
-          <p className="mt-2 text-[11px] font-medium leading-tight text-[#008000]">
+          <p className="mt-2 text-[11px] font-medium leading-tight text-[#9e0059]">
             Emergency savings
           </p>
           <p className="mt-1 text-base font-medium tabular-nums text-[#000000]">
@@ -154,10 +154,10 @@ export function MonthEndCelebrationCard({
           </p>
         </div>
         <div className="rounded-xl border border-[#DFE3E8] bg-[#FFFFFF] p-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#1e96fc]/10 text-[#1e96fc]">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#390099]/10 text-[#390099]">
             <Utensils className="h-4 w-4" />
           </div>
-          <p className="mt-2 text-[11px] font-medium leading-tight text-[#1e96fc]">
+          <p className="mt-2 text-[11px] font-medium leading-tight text-[#390099]">
             Family treat
           </p>
           <p className="mt-1 text-base font-medium tabular-nums text-[#000000]">
@@ -170,7 +170,7 @@ export function MonthEndCelebrationCard({
         type="button"
         disabled={saving}
         onClick={handleSplitSavings}
-        className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#008000] px-4 text-sm font-medium text-[#FFFFFF] shadow-[0_8px_16px_-8px_rgba(0,128,0,0.8)] transition-colors hover:bg-[#006b00] disabled:opacity-50"
+        className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#9e0059] px-4 text-sm font-medium text-[#FFFFFF] shadow-[0_8px_16px_-8px_rgba(158,0,89,0.8)] transition-colors hover:bg-[#390099] disabled:opacity-50"
       >
         <PartyPopper className="h-4 w-4" />
         {saving ? "Splitting savings..." : "Split and celebrate"}
@@ -185,18 +185,18 @@ export function MonthEndCelebrationCard({
 
   return (
     <>
-      <div className="overflow-hidden rounded-[22px] border border-[#E6EAF0] bg-[#FFFFFF] shadow-[0_8px_24px_-12px_rgba(0,128,0,0.45)] md:hidden">
+      <div className="overflow-hidden rounded-[22px] border border-[#E6EAF0] bg-[#FFFFFF] shadow-[0_8px_24px_-12px_rgba(158,0,89,0.45)] md:hidden">
         <button
           type="button"
           onClick={toggleExpanded}
           aria-expanded={expanded}
           className="flex w-full items-center gap-3 px-3.5 py-3 text-left"
         >
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#22c55e] to-[#008000] text-[#FFFFFF] shadow-[0_8px_16px_-6px_rgba(0,128,0,0.65)]">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#ff5400] to-[#9e0059] text-[#FFFFFF] shadow-[0_8px_16px_-6px_rgba(158,0,89,0.65)]">
             <PartyPopper className="h-5 w-5" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[11px] font-medium text-[#008000]">
+            <span className="block text-[11px] font-medium text-[#9e0059]">
               {monthLabel} reward
             </span>
             <span className="mt-0.5 block text-[15px] font-medium leading-tight tabular-nums text-[#000000]">
@@ -209,7 +209,7 @@ export function MonthEndCelebrationCard({
           {!isLastThreeDays && (
             <span
               aria-hidden="true"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#008000] text-[#FFFFFF]"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#9e0059] text-[#FFFFFF]"
             >
               <ChevronRight
                 className={cn(
@@ -251,7 +251,7 @@ export function MonthEndCelebrationCard({
               <button
                 type="button"
                 onClick={() => setManualOpen(true)}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#008000]/35 bg-[#FFFFFF] px-4 text-xs font-medium text-[#008000] transition-colors hover:bg-[#008000]/10"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#9e0059]/35 bg-[#FFFFFF] px-4 text-xs font-medium text-[#9e0059] transition-colors hover:bg-[#9e0059]/10"
               >
                 <PartyPopper className="h-4 w-4" />
                 Close Month &amp; Celebrate ({formatCurrency(leftover)} saved)
@@ -268,15 +268,15 @@ export function MonthEndCelebrationCard({
             )}
             inert={!expanded}
           >
-            <Card className="border-[#008000]/30 bg-[#FFFFFF]">
+            <Card className="border-[#9e0059]/30 bg-[#FFFFFF]">
               <CardContent className="space-y-4 px-4 pb-4 pt-4 sm:px-6 sm:pb-6 sm:pt-6">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#008000] text-[#FFFFFF]">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#9e0059] text-[#FFFFFF]">
                       <PartyPopper className="h-5 w-5" />
                     </div>
                     <div>
-                      <span className="inline-flex items-center rounded-full bg-[#008000]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#008000]">
+                      <span className="inline-flex items-center rounded-full bg-[#9e0059]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#9e0059]">
                         {monthLabel} Savings Reward
                       </span>
                       <h3 className="mt-1 text-base font-medium text-[#000000] sm:text-lg">

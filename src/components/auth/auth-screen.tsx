@@ -112,9 +112,9 @@ export function AuthScreen({ onAuthSuccess }: { onAuthSuccess: () => void }) {
         </div>
 
         {!configured && (
-          <div className="mb-5 rounded-2xl border border-[#c00c0c]/40 bg-[#FFFFFF] p-4 text-[#000000] shadow-sm">
+          <div className="mb-5 rounded-2xl border border-[#ff0054]/40 bg-[#FFFFFF] p-4 text-[#000000] shadow-sm">
             <div className="flex items-start gap-3">
-              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#c00c0c]" />
+              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#ff0054]" />
               <div className="text-sm leading-relaxed text-[#000000]">
                 <p className="font-medium">Setup Needed</p>
                 <p className="mt-1 font-normal text-[#000000]/80">
@@ -146,7 +146,7 @@ export function AuthScreen({ onAuthSuccess }: { onAuthSuccess: () => void }) {
                   <div className="space-y-1.5">
                     <Label htmlFor="fullName">Your Name</Label>
                     <div className="relative">
-                      <User className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-[#1e96fc]" />
+                      <User className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-[#390099]" />
                       <Input
                         id="fullName"
                         type="text"
@@ -162,7 +162,7 @@ export function AuthScreen({ onAuthSuccess }: { onAuthSuccess: () => void }) {
                   <div className="space-y-1.5">
                     <Label htmlFor="phoneNumber">WhatsApp Phone Number</Label>
                     <div className="relative">
-                      <Phone className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-[#008000]" />
+                      <Phone className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-[#9e0059]" />
                       <Input
                         id="phoneNumber"
                         type="tel"
@@ -184,7 +184,7 @@ export function AuthScreen({ onAuthSuccess }: { onAuthSuccess: () => void }) {
               <div className="space-y-1.5">
                 <Label htmlFor="email">Email Address</Label>
                 <div className="relative">
-                  <Mail className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-[#1e96fc]" />
+                  <Mail className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-[#390099]" />
                   <Input
                     id="email"
                     name="spendli-email"
@@ -205,7 +205,7 @@ export function AuthScreen({ onAuthSuccess }: { onAuthSuccess: () => void }) {
               <div className="space-y-1.5">
                 <Label htmlFor="password">Password</Label>
                 <div className="relative">
-                  <Lock className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-[#1e96fc]" />
+                  <Lock className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-[#390099]" />
                   <Input
                     id="password"
                     type={showPassword ? "text" : "password"}
@@ -233,13 +233,13 @@ export function AuthScreen({ onAuthSuccess }: { onAuthSuccess: () => void }) {
               </div>
 
               {error && (
-                <div className="rounded-xl border border-[#c00c0c]/40 bg-[#c00c0c]/5 p-3 text-sm font-medium text-[#c00c0c]">
+                <div className="rounded-xl border border-[#ff0054]/40 bg-[#ff0054]/5 p-3 text-sm font-medium text-[#ff0054]">
                   {error}
                 </div>
               )}
 
               {infoMessage && (
-                <div className="rounded-xl border border-[#008000]/30 bg-[#008000]/5 p-3 text-sm font-medium text-[#008000]">
+                <div className="rounded-xl border border-[#9e0059]/30 bg-[#9e0059]/5 p-3 text-sm font-medium text-[#9e0059]">
                   {infoMessage}
                 </div>
               )}

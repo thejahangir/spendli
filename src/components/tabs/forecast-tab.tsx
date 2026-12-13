@@ -28,7 +28,6 @@ import {
 import { formatCurrency, formatShortDate, getTodayIso } from "@/lib/utils";
 import { expensePhoneAlert, pushFamilyAlert } from "@/lib/native-notify";
 import { createClient } from "@/lib/supabase/client";
-import { AskSpendliCard } from "@/components/ask-spendli-card";
 import { UpcomingSubscriptionsCard } from "@/components/upcoming-subscriptions-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -244,10 +243,10 @@ export function ForecastTab({
                 <div
                   className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
                     isPositive
-                      ? "bg-[#008000]/10 text-[#008000]"
+                      ? "bg-[#9e0059]/10 text-[#9e0059]"
                       : isWarning
-                      ? "bg-[#c00c0c]/10 text-[#c00c0c]"
-                      : "bg-[#1e96fc]/10 text-[#1e96fc]"
+                      ? "bg-[#ff0054]/10 text-[#ff0054]"
+                      : "bg-[#390099]/10 text-[#390099]"
                   }`}
                 >
                   {isPositive ? (
@@ -274,7 +273,7 @@ export function ForecastTab({
           <div className="flex items-center justify-between gap-3 sm:hidden">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#008000]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#008000]">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#9e0059]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#9e0059]">
                   <Sparkles className="h-3 w-3" />
                   Pending ({pendingItems.length})
                 </span>
@@ -291,7 +290,7 @@ export function ForecastTab({
               type="button"
               onClick={handleGenerateChecklist}
               disabled={generating}
-              className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl bg-[#008000] px-4 text-xs font-medium text-[#FFFFFF] shadow-sm transition-colors hover:bg-[#006b00] disabled:opacity-50"
+              className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl bg-[#9e0059] px-4 text-xs font-medium text-[#FFFFFF] shadow-sm transition-colors hover:bg-[#390099] disabled:opacity-50"
             >
               <RefreshCw
                 className={`h-4 w-4 ${generating ? "animate-spin" : ""}`}
@@ -307,7 +306,7 @@ export function ForecastTab({
           {/* Desktop / Tablet (sm+) Full Banner */}
           <div className="hidden flex-col justify-between gap-4 sm:flex md:flex-row md:items-center">
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#008000] px-3 py-1 text-xs font-medium text-[#FFFFFF]">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#9e0059] px-3 py-1 text-xs font-medium text-[#FFFFFF]">
                 <Sparkles className="h-3.5 w-3.5" />
                 Upcoming Bills
               </span>
@@ -351,16 +350,16 @@ export function ForecastTab({
       </Card>
 
       {error && (
-        <div className="rounded-xl border border-[#c00c0c]/40 bg-[#c00c0c]/5 p-3 text-sm font-medium text-[#c00c0c]">
+        <div className="rounded-xl border border-[#ff0054]/40 bg-[#ff0054]/5 p-3 text-sm font-medium text-[#ff0054]">
           {error}
         </div>
       )}
 
       {/* Fluid Checklist Grid */}
       {pendingItems.length === 0 ? (
-        <Card className="border-dashed border-[#008000]/35">
+        <Card className="border-dashed border-[#9e0059]/35">
           <CardContent className="py-12 text-center">
-            <Sparkles className="mx-auto mb-2 h-7 w-7 text-[#008000]" />
+            <Sparkles className="mx-auto mb-2 h-7 w-7 text-[#9e0059]" />
             <p className="text-base font-medium text-[#000000]">
               No pending bills on your checklist
             </p>
@@ -386,11 +385,11 @@ export function ForecastTab({
                     {/* Top Status & Date Row */}
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="inline-flex items-center rounded-full bg-[#008000]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#008000]">
+                        <span className="inline-flex items-center rounded-full bg-[#9e0059]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#9e0059]">
                           Monthly Bill
                         </span>
                         {isDue && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#c00c0c]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#c00c0c]">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#ff0054]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#ff0054]">
                             <AlertTriangle className="h-3 w-3" />
                             Due Now
                           </span>
@@ -436,7 +435,7 @@ export function ForecastTab({
                     <button
                       type="button"
                       onClick={() => openMarkPaidModal(item)}
-                      className="col-span-7 inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[#1e96fc] px-4 text-sm font-medium text-[#FFFFFF] shadow-sm transition-colors hover:bg-[#1784e0]"
+                      className="col-span-7 inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[#390099] px-4 text-sm font-medium text-[#FFFFFF] shadow-sm transition-colors hover:bg-[#2a0073]"
                     >
                       <Check className="h-4 w-4" />
                       Mark Paid
@@ -465,7 +464,7 @@ export function ForecastTab({
                 <span
                   className={`rounded-full px-3 py-1 text-xs font-medium ${
                     item.status === "paid"
-                      ? "bg-[#008000]/10 text-[#008000]"
+                      ? "bg-[#9e0059]/10 text-[#9e0059]"
                       : "bg-[#F8F9FA] text-[#000000]"
                   }`}
                 >
@@ -483,9 +482,6 @@ export function ForecastTab({
         onRefresh={onRefresh}
         variant="full"
       />
-
-      {/* Plain-English "Ask Spendli" Spending Chat */}
-      <AskSpendliCard jars={jars} />
 
       {/* Mark Paid Confirmation Dialog */}
       <Dialog
@@ -521,7 +517,7 @@ export function ForecastTab({
                   onClick={() => setPaidPurse("cash")}
                   className={`flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl border text-sm font-medium ${
                     paidPurse === "cash"
-                      ? "border-[#008000] bg-[#008000] text-[#FFFFFF]"
+                      ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF]"
                       : "border-[#E5E7EB] bg-[#F8F9FA] text-[#000000]"
                   }`}
                 >
@@ -533,7 +529,7 @@ export function ForecastTab({
                   onClick={() => setPaidPurse("bank")}
                   className={`flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl border text-sm font-medium ${
                     paidPurse === "bank"
-                      ? "border-[#1e96fc] bg-[#1e96fc] text-[#FFFFFF]"
+                      ? "border-[#390099] bg-[#390099] text-[#FFFFFF]"
                       : "border-[#E5E7EB] bg-[#F8F9FA] text-[#000000]"
                   }`}
                 >
@@ -553,7 +549,7 @@ export function ForecastTab({
                         onClick={() => setPaidJarId(jar.id)}
                         className={`min-h-[48px] rounded-xl border px-3 py-2 text-sm font-medium ${
                           paidJarId === jar.id
-                            ? "border-[#1e96fc] bg-[#1e96fc] text-[#FFFFFF]"
+                            ? "border-[#390099] bg-[#390099] text-[#FFFFFF]"
                             : "border-[#919EAB]/20 bg-[#F8F9FA] text-[#000000]"
                         }`}
                       >

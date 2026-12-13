@@ -116,7 +116,7 @@ export function PurseBalanceCards({
             <button
               type="button"
               onClick={() => openMoveWithDirection("bank_to_cash")}
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#1e96fc] px-3 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#1784e0] sm:h-10 sm:px-3.5"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#390099] px-3 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#2a0073] sm:h-10 sm:px-3.5"
             >
               <ArrowLeftRight className="h-3.5 w-3.5" />
               Move Money
@@ -134,7 +134,7 @@ export function PurseBalanceCards({
             <CardContent className="flex h-full flex-col justify-between gap-3 px-4 pb-4 pt-4 sm:gap-4 sm:px-6 sm:pb-6 sm:pt-6">
               {/* Mobile top icon + edit row */}
               <div className="flex items-center justify-between sm:hidden">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#008000]/10 text-[#008000]">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#9e0059]/10 text-[#9e0059]">
                   <Banknote className="h-4 w-4" />
                 </div>
                 <button
@@ -153,13 +153,13 @@ export function PurseBalanceCards({
                     <p className="text-xs font-medium text-[#000000]">
                       Cash in Hand
                     </p>
-                    <span className="hidden items-center rounded-full bg-[#008000]/10 px-2 py-0.5 text-[11px] font-medium text-[#008000] sm:inline-flex">
+                    <span className="hidden items-center rounded-full bg-[#9e0059]/10 px-2 py-0.5 text-[11px] font-medium text-[#9e0059] sm:inline-flex">
                       Purse
                     </span>
                   </div>
                   <p
                     className={`mt-1 truncate text-xl font-medium tracking-tight tabular-nums sm:mt-1.5 sm:text-2xl ${
-                      cashBalance < 0 ? "text-[#c00c0c]" : "text-[#000000]"
+                      cashBalance < 0 ? "text-[#ff0054]" : "text-[#000000]"
                     }`}
                   >
                     {formatCurrency(cashBalance)}
@@ -168,7 +168,7 @@ export function PurseBalanceCards({
                     Purse &amp; cash box
                   </p>
                 </div>
-                <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#008000]/10 text-[#008000] sm:flex">
+                <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#9e0059]/10 text-[#9e0059] sm:flex">
                   <Banknote className="h-5 w-5" />
                 </div>
               </div>
@@ -177,7 +177,7 @@ export function PurseBalanceCards({
               <button
                 type="button"
                 onClick={() => openMoveWithDirection("cash_to_bank")}
-                className="inline-flex h-9 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#F8F9FA] px-2.5 text-xs font-medium text-[#1e96fc] transition-colors hover:bg-[#1e96fc]/10 sm:hidden"
+                className="inline-flex h-9 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#F8F9FA] px-2.5 text-xs font-medium text-[#390099] transition-colors hover:bg-[#390099]/10 sm:hidden"
               >
                 <ArrowLeftRight className="h-3.5 w-3.5 shrink-0" />
                 Move to Bank
@@ -196,7 +196,7 @@ export function PurseBalanceCards({
                 <button
                   type="button"
                   onClick={() => openMoveWithDirection("cash_to_bank")}
-                  className="inline-flex h-9 items-center gap-1 rounded-xl bg-[#F8F9FA] px-3 text-xs font-medium text-[#1e96fc] hover:bg-[#1e96fc]/10"
+                  className="inline-flex h-9 items-center gap-1 rounded-xl bg-[#F8F9FA] px-3 text-xs font-medium text-[#390099] hover:bg-[#390099]/10"
                 >
                   <ArrowLeftRight className="h-3.5 w-3.5" />
                   Move to Bank
@@ -210,7 +210,7 @@ export function PurseBalanceCards({
             <CardContent className="flex h-full flex-col justify-between gap-3 px-4 pb-4 pt-4 sm:gap-4 sm:px-6 sm:pb-6 sm:pt-6">
               {/* Mobile top icon + edit row */}
               <div className="flex items-center justify-between sm:hidden">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#5B4DF0]/10 text-[#5B4DF0]">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#ff0054]/10 text-[#ff0054]">
                   <Landmark className="h-4 w-4" />
                 </div>
                 <button
@@ -229,13 +229,13 @@ export function PurseBalanceCards({
                     <p className="text-xs font-medium text-[#000000]">
                       Bank &amp; Online
                     </p>
-                    <span className="hidden items-center rounded-full bg-[#5B4DF0]/10 px-2 py-0.5 text-[11px] font-medium text-[#5B4DF0] sm:inline-flex">
+                    <span className="hidden items-center rounded-full bg-[#ff0054]/10 px-2 py-0.5 text-[11px] font-medium text-[#ff0054] sm:inline-flex">
                       UPI / Card
                     </span>
                   </div>
                   <p
                     className={`mt-1 truncate text-xl font-medium tracking-tight tabular-nums sm:mt-1.5 sm:text-2xl ${
-                      bankBalance < 0 ? "text-[#c00c0c]" : "text-[#000000]"
+                      bankBalance < 0 ? "text-[#ff0054]" : "text-[#000000]"
                     }`}
                   >
                     {formatCurrency(bankBalance)}
@@ -244,7 +244,7 @@ export function PurseBalanceCards({
                     Account &amp; UPI
                   </p>
                 </div>
-                <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#5B4DF0]/10 text-[#5B4DF0] sm:flex">
+                <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#ff0054]/10 text-[#ff0054] sm:flex">
                   <Landmark className="h-5 w-5" />
                 </div>
               </div>
@@ -253,7 +253,7 @@ export function PurseBalanceCards({
               <button
                 type="button"
                 onClick={() => openMoveWithDirection("bank_to_cash")}
-                className="inline-flex h-9 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#F8F9FA] px-2.5 text-xs font-medium text-[#1e96fc] transition-colors hover:bg-[#1e96fc]/10 sm:hidden"
+                className="inline-flex h-9 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#F8F9FA] px-2.5 text-xs font-medium text-[#390099] transition-colors hover:bg-[#390099]/10 sm:hidden"
               >
                 <ArrowLeftRight className="h-3.5 w-3.5 shrink-0" />
                 Move to Cash
@@ -272,7 +272,7 @@ export function PurseBalanceCards({
                 <button
                   type="button"
                   onClick={() => openMoveWithDirection("bank_to_cash")}
-                  className="inline-flex h-9 items-center gap-1 rounded-xl bg-[#F8F9FA] px-3 text-xs font-medium text-[#1e96fc] hover:bg-[#1e96fc]/10"
+                  className="inline-flex h-9 items-center gap-1 rounded-xl bg-[#F8F9FA] px-3 text-xs font-medium text-[#390099] hover:bg-[#390099]/10"
                 >
                   <ArrowLeftRight className="h-3.5 w-3.5" />
                   Move to Cash
@@ -302,7 +302,7 @@ export function PurseBalanceCards({
                 onClick={() => setDirection("bank_to_cash")}
                 className={`min-h-[54px] rounded-xl border px-3 py-2 text-sm font-medium ${
                   direction === "bank_to_cash"
-                    ? "border-[#1e96fc] bg-[#1e96fc] text-[#FFFFFF]"
+                    ? "border-[#390099] bg-[#390099] text-[#FFFFFF]"
                     : "border-[#E5E7EB] bg-[#F8F9FA] text-[#000000]"
                 }`}
               >
@@ -316,7 +316,7 @@ export function PurseBalanceCards({
                 onClick={() => setDirection("cash_to_bank")}
                 className={`min-h-[54px] rounded-xl border px-3 py-2 text-sm font-medium ${
                   direction === "cash_to_bank"
-                    ? "border-[#1e96fc] bg-[#1e96fc] text-[#FFFFFF]"
+                    ? "border-[#390099] bg-[#390099] text-[#FFFFFF]"
                     : "border-[#E5E7EB] bg-[#F8F9FA] text-[#000000]"
                 }`}
               >

@@ -63,7 +63,7 @@ export function RainyDayCard({
             {/* Mobile (< md) 2-Tier Wallet Card Layout */}
             <div className="flex items-center justify-between gap-3 md:hidden">
               <div className="flex min-w-0 items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#008000]/10 text-[#008000]">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#9e0059]/10 text-[#9e0059]">
                   <PiggyBank className="h-5 w-5" />
                 </div>
                 <div className="min-w-0">
@@ -75,19 +75,19 @@ export function RainyDayCard({
                   </p>
                 </div>
               </div>
-              <span className="inline-flex shrink-0 items-center rounded-full bg-[#008000]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#008000]">
+              <span className="inline-flex shrink-0 items-center rounded-full bg-[#9e0059]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#9e0059]">
                 Saved
               </span>
             </div>
 
             <div className="flex items-center justify-between gap-3 border-t border-dashed border-[#DFE3E8] pt-3 md:hidden">
-              <p className="text-2xl font-medium tracking-tight tabular-nums text-[#008000]">
+              <p className="text-2xl font-medium tracking-tight tabular-nums text-[#9e0059]">
                 {formatCurrency(savedAmount)}
               </p>
               <button
                 type="button"
                 onClick={() => setOpen(true)}
-                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[#008000] px-4 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#006b00]"
+                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[#9e0059] px-4 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#390099]"
               >
                 <Plus className="h-4 w-4" />
                 Save Money
@@ -101,18 +101,18 @@ export function RainyDayCard({
                   <p className="text-xs font-medium text-[#000000]">
                     Emergency Savings
                   </p>
-                  <span className="inline-flex items-center rounded-full bg-[#008000]/10 px-2 py-0.5 text-[11px] font-medium text-[#008000]">
+                  <span className="inline-flex items-center rounded-full bg-[#9e0059]/10 px-2 py-0.5 text-[11px] font-medium text-[#9e0059]">
                     Saved
                   </span>
                 </div>
-                <p className="mt-1.5 text-2xl font-medium tracking-tight tabular-nums text-[#008000]">
+                <p className="mt-1.5 text-2xl font-medium tracking-tight tabular-nums text-[#9e0059]">
                   {formatCurrency(savedAmount)}
                 </p>
                 <p className="mt-0.5 text-xs font-normal text-[#000000]">
                   Extra money saved for later
                 </p>
               </div>
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#008000]/10 text-[#008000]">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#9e0059]/10 text-[#9e0059]">
                 <PiggyBank className="h-5 w-5" />
               </div>
             </div>
@@ -124,7 +124,7 @@ export function RainyDayCard({
               <button
                 type="button"
                 onClick={() => setOpen(true)}
-                className="inline-flex h-9 items-center gap-1 rounded-xl bg-[#008000] px-3 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#006b00]"
+                className="inline-flex h-9 items-center gap-1 rounded-xl bg-[#9e0059] px-3 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#390099]"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Save Money
@@ -136,17 +136,17 @@ export function RainyDayCard({
         <Card className="bg-[#FFFFFF]">
           <CardContent className="flex flex-col justify-between gap-4 pt-5 sm:flex-row sm:items-center sm:pt-6">
             <div className="flex items-center gap-3.5">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#008000]/10 text-[#008000]">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#9e0059]/10 text-[#9e0059]">
                 <PiggyBank className="h-6 w-6" />
               </div>
               <div>
-                <span className="inline-flex items-center rounded-full bg-[#008000]/10 px-2.5 py-0.5 text-xs font-medium text-[#008000]">
+                <span className="inline-flex items-center rounded-full bg-[#9e0059]/10 px-2.5 py-0.5 text-xs font-medium text-[#9e0059]">
                   Emergency Savings
                 </span>
                 <h3 className="mt-1 text-base font-medium text-[#000000]">
                   Emergency Savings
                 </h3>
-                <p className="text-2xl font-medium tracking-tight text-[#008000]">
+                <p className="text-2xl font-medium tracking-tight text-[#9e0059]">
                   {formatCurrency(savedAmount)}
                 </p>
               </div>
@@ -183,7 +183,7 @@ export function RainyDayCard({
                     onClick={() => setAmount(String(preset))}
                     className={`min-h-[48px] rounded-xl border text-sm font-medium transition-colors ${
                       Number(amount) === preset
-                        ? "border-[#008000] bg-[#008000] text-[#FFFFFF]"
+                        ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF]"
                         : "border-[#E5E7EB] bg-[#F8F9FA] text-[#000000]"
                     }`}
                   >
@@ -214,7 +214,7 @@ export function RainyDayCard({
                   onClick={() => setSource("cash")}
                   className={`min-h-[48px] rounded-xl border px-2 text-xs sm:text-sm font-medium ${
                     source === "cash"
-                      ? "border-[#1e96fc] bg-[#1e96fc] text-[#FFFFFF]"
+                      ? "border-[#390099] bg-[#390099] text-[#FFFFFF]"
                       : "border-[#E5E7EB] bg-[#F8F9FA] text-[#000000]"
                   }`}
                 >
@@ -225,7 +225,7 @@ export function RainyDayCard({
                   onClick={() => setSource("bank")}
                   className={`min-h-[48px] rounded-xl border px-2 text-xs sm:text-sm font-medium ${
                     source === "bank"
-                      ? "border-[#1e96fc] bg-[#1e96fc] text-[#FFFFFF]"
+                      ? "border-[#390099] bg-[#390099] text-[#FFFFFF]"
                       : "border-[#E5E7EB] bg-[#F8F9FA] text-[#000000]"
                   }`}
                 >
@@ -236,7 +236,7 @@ export function RainyDayCard({
                   onClick={() => setSource("none")}
                   className={`min-h-[48px] rounded-xl border px-2 text-xs sm:text-sm font-medium ${
                     source === "none"
-                      ? "border-[#008000] bg-[#008000] text-[#FFFFFF]"
+                      ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF]"
                       : "border-[#E5E7EB] bg-[#F8F9FA] text-[#000000]"
                   }`}
                 >
