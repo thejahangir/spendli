@@ -82,17 +82,18 @@ export function NotificationsDrawer({
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [liveEvents, setLiveEvents] = useState<AppNotification[]>([]);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
   const [phonePermission, setPhonePermission] = useState<
     NotificationPermission | "unsupported" | "unknown"
   >("unknown");
   const [readIds, setReadIds] = useState<Record<string, boolean>>({});
   const [dismissedIds, setDismissedIds] = useState<Record<string, boolean>>({});
   const marketRequestsRef = useRef(marketRequests);
+  const seenPhoneAlerts = useRef<Set<string> | null>(null);
   marketRequestsRef.current = marketRequests;
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // Load persisted read & dismissed notification IDs
   useEffect(() => {
@@ -439,7 +440,6 @@ export function NotificationsDrawer({
   ]);
 
   const unreadCount = notifications.filter((n) => !readIds[n.id]).length;
-  const seenPhoneAlerts = useRef<Set<string> | null>(null);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
