@@ -290,7 +290,7 @@ export function ForecastTab({
               type="button"
               onClick={handleGenerateChecklist}
               disabled={generating}
-              className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl bg-[#9e0059] px-4 text-xs font-medium text-[#FFFFFF] shadow-sm transition-colors hover:bg-[#390099] disabled:opacity-50"
+              className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl bg-[#390099] px-4 text-xs font-medium text-[#FFFFFF] shadow-sm transition-colors hover:bg-[#2a0073] disabled:opacity-50"
             >
               <RefreshCw
                 className={`h-4 w-4 ${generating ? "animate-spin" : ""}`}
@@ -515,9 +515,9 @@ export function ForecastTab({
                 <button
                   type="button"
                   onClick={() => setPaidPurse("cash")}
-                  className={`flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl border text-sm font-medium ${
+                  className={`flex h-10 items-center justify-center gap-1.5 rounded-xl border text-xs font-medium sm:text-sm ${
                     paidPurse === "cash"
-                      ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF]"
+                      ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
                       : "border-[#E5E7EB] bg-[#F8F9FA] text-[#000000]"
                   }`}
                 >
@@ -527,9 +527,9 @@ export function ForecastTab({
                 <button
                   type="button"
                   onClick={() => setPaidPurse("bank")}
-                  className={`flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl border text-sm font-medium ${
+                  className={`flex h-10 items-center justify-center gap-1.5 rounded-xl border text-xs font-medium sm:text-sm ${
                     paidPurse === "bank"
-                      ? "border-[#390099] bg-[#390099] text-[#FFFFFF]"
+                      ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
                       : "border-[#E5E7EB] bg-[#F8F9FA] text-[#000000]"
                   }`}
                 >
@@ -547,9 +547,9 @@ export function ForecastTab({
                         key={jar.id}
                         type="button"
                         onClick={() => setPaidJarId(jar.id)}
-                        className={`min-h-[48px] rounded-xl border px-3 py-2 text-sm font-medium ${
+                        className={`h-8 rounded-full border px-3 text-xs font-medium transition-colors ${
                           paidJarId === jar.id
-                            ? "border-[#390099] bg-[#390099] text-[#FFFFFF]"
+                            ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
                             : "border-[#919EAB]/20 bg-[#F8F9FA] text-[#000000]"
                         }`}
                       >

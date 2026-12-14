@@ -512,9 +512,9 @@ export function ShoppingTab({
                 <button
                   type="button"
                   onClick={() => setPurse("cash")}
-                  className={`flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl border text-sm font-medium ${
+                  className={`flex h-10 items-center justify-center gap-1.5 rounded-xl border text-xs font-medium sm:text-sm ${
                     purse === "cash"
-                      ? "border-[#390099] bg-[#390099] text-[#FFFFFF]"
+                      ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
                       : "border-[#E5E7EB] bg-[#F8F9FA] text-[#000000]"
                   }`}
                 >
@@ -524,9 +524,9 @@ export function ShoppingTab({
                 <button
                   type="button"
                   onClick={() => setPurse("bank")}
-                  className={`flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl border text-sm font-medium ${
+                  className={`flex h-10 items-center justify-center gap-1.5 rounded-xl border text-xs font-medium sm:text-sm ${
                     purse === "bank"
-                      ? "border-[#390099] bg-[#390099] text-[#FFFFFF]"
+                      ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
                       : "border-[#E5E7EB] bg-[#F8F9FA] text-[#000000]"
                   }`}
                 >

@@ -584,11 +584,11 @@ export function AddTab({
                             key={subItem}
                             type="button"
                             onClick={() => handleSelectSubItem(subItem)}
-                            className={`min-h-[34px] rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
-                              isPicked
-                                ? "border-[#390099] bg-[#390099] text-[#FFFFFF] shadow-sm"
-                                : "border-[#DFE3E8] bg-[#FFFFFF] text-[#000000] hover:border-[#390099]"
-                            }`}
+                            className={`min-h-[28px] rounded-lg border px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                            isPicked
+                              ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
+                              : "border-[#DFE3E8] bg-[#FFFFFF] text-[#000000] hover:border-[#9e0059]"
+                          }`}
                           >
                             {subItem}
                           </button>
@@ -618,7 +618,7 @@ export function AddTab({
                           key={qty}
                           type="button"
                           onClick={() => handleSelectQuantity(qty)}
-                          className={`min-h-[32px] rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors sm:px-2.5 sm:text-xs ${
+                          className={`min-h-[28px] rounded-lg border px-2 py-0.5 text-[11px] font-medium transition-colors ${
                             activeQty
                               ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF]"
                               : "border-[#DFE3E8] bg-[#FFFFFF] text-[#000000] hover:border-[#9e0059]"
@@ -717,10 +717,10 @@ export function AddTab({
                         key={chip.label}
                         type="button"
                         onClick={() => handleApplyQuickChip(chip)}
-                        className={`inline-flex min-h-[44px] shrink-0 items-center rounded-full border px-3.5 text-xs font-medium transition-colors ${
+                        className={`inline-flex h-8 shrink-0 items-center rounded-full border px-3 text-xs font-medium transition-colors ${
                           active
-                            ? "border-[#1e96fc] bg-[#1e96fc] text-[#FFFFFF]"
-                            : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000] hover:border-[#1e96fc]"
+                            ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
+                            : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000] hover:border-[#9e0059]"
                         }`}
                       >
                         {chip.label}
@@ -803,7 +803,7 @@ export function AddTab({
                           <button
                             type="button"
                             onClick={() => setPaymentMethod("cash")}
-                            className={`flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-medium transition-all sm:text-sm ${
+                            className={`flex min-h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-xs font-medium transition-all sm:text-sm ${
                               paymentMethod === "cash"
                                 ? "bg-[#9e0059] text-[#FFFFFF] shadow-sm"
                                 : "bg-transparent text-[#000000] hover:bg-[#F8F9FA]"
@@ -815,9 +815,9 @@ export function AddTab({
                           <button
                             type="button"
                             onClick={() => setPaymentMethod("bank")}
-                            className={`flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-medium transition-all sm:text-sm ${
+                            className={`flex min-h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-xs font-medium transition-all sm:text-sm ${
                               paymentMethod === "bank"
-                                ? "bg-[#390099] text-[#FFFFFF] shadow-sm"
+                                ? "bg-[#9e0059] text-[#FFFFFF] shadow-sm"
                                 : "bg-transparent text-[#000000] hover:bg-[#F8F9FA]"
                             }`}
                           >
@@ -836,9 +836,9 @@ export function AddTab({
                           <button
                             type="button"
                             onClick={() => setIsPrivate(false)}
-                            className={`flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-medium transition-all sm:text-sm ${
+                            className={`flex min-h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-xs font-medium transition-all sm:text-sm ${
                               !isPrivate
-                                ? "bg-[#390099] text-[#FFFFFF] shadow-sm"
+                                ? "bg-[#9e0059] text-[#FFFFFF] shadow-sm"
                                 : "bg-transparent text-[#000000] hover:bg-[#F8F9FA]"
                             }`}
                           >
@@ -848,9 +848,9 @@ export function AddTab({
                           <button
                             type="button"
                             onClick={() => setIsPrivate(true)}
-                            className={`flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-medium transition-all sm:text-sm ${
+                            className={`flex min-h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-xs font-medium transition-all sm:text-sm ${
                               isPrivate
-                                ? "bg-[#000000] text-[#FFFFFF] shadow-sm"
+                                ? "bg-[#9e0059] text-[#FFFFFF] shadow-sm"
                                 : "bg-transparent text-[#000000] hover:bg-[#F8F9FA]"
                             }`}
                           >

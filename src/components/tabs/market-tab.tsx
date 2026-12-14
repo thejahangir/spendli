@@ -624,19 +624,25 @@ export function MarketTab({
                               chip.category
                             )
                           }
-                          className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition-colors ${
+                          className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-full border px-2.5 text-xs font-medium transition-colors ${
                             alreadyAdded
-                              ? "border-[#008000] bg-[#008000]/10 text-[#008000]"
-                              : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000] hover:border-[#1e96fc]"
+                              ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
+                              : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000] hover:border-[#9e0059]"
                           }`}
                         >
                           {alreadyAdded ? (
-                            <Check className="h-3.5 w-3.5 text-[#008000]" />
+                            <Check className="h-3.5 w-3.5 text-[#FFFFFF]" />
                           ) : (
-                            <Plus className="h-3.5 w-3.5 text-[#1e96fc]" />
+                            <Plus className="h-3.5 w-3.5 text-[#390099]" />
                           )}
                           <span>{chip.item_name}</span>
-                          <span className="text-[10px] text-[#000000]/60">
+                          <span
+                            className={`text-[10px] ${
+                              alreadyAdded
+                                ? "text-[#FFFFFF]/85"
+                                : "text-[#000000]/60"
+                            }`}
+                          >
                             {chip.quantity_label}
                           </span>
                         </button>
@@ -668,10 +674,10 @@ export function MarketTab({
                             setPendingItemName(null);
                             setCustomItemName("");
                           }}
-                          className={`min-h-[44px] rounded-full border px-2.5 text-center text-xs font-medium transition-colors sm:px-4 sm:text-sm ${
+                          className={`h-8 rounded-full border px-2.5 text-center text-xs font-medium transition-colors sm:px-3.5 ${
                             isActiveCat
-                              ? "border-[#390099] bg-[#390099] text-[#FFFFFF] shadow-sm"
-                              : "border-[#DFE3E8] bg-[#F4F6F8] text-[#000000] hover:bg-[#FFFFFF]"
+                              ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
+                              : "border-[#DFE3E8] bg-[#F4F6F8] text-[#000000] hover:border-[#9e0059] hover:bg-[#FFFFFF]"
                           }`}
                         >
                           <span className="truncate sm:hidden">{mobileCat}</span>
@@ -724,12 +730,12 @@ export function MarketTab({
                             onClick={() =>
                               setPendingItemName(isPicked ? null : item)
                             }
-                            className={`flex min-h-[36px] items-center justify-center gap-1 rounded-lg border px-2 py-1 text-center text-xs font-medium shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all sm:min-h-[40px] sm:px-3 ${
+                            className={`flex min-h-[30px] items-center justify-center gap-1 rounded-lg border px-2 py-0.5 text-center text-[11px] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all sm:min-h-[32px] sm:px-2.5 sm:text-xs ${
                               isPicked
-                                ? "border-[#390099] bg-[#390099] text-[#FFFFFF] shadow-sm"
+                                ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
                                 : isAdded
                                 ? "border-[#9e0059]/40 bg-[#9e0059]/10 text-[#9e0059]"
-                                : "border-[#DFE3E8] bg-[#FFFFFF] text-[#000000] hover:border-[#390099]"
+                                : "border-[#DFE3E8] bg-[#FFFFFF] text-[#000000] hover:border-[#9e0059]"
                             }`}
                           >
                             {isAdded && !isPicked ? (
@@ -803,7 +809,7 @@ export function MarketTab({
                           onClick={() =>
                             addDraftItem(pendingItemName, qty, activeCategory)
                           }
-                          className="min-h-[34px] rounded-lg border border-[#DFE3E8] bg-[#FFFFFF] px-1.5 py-1 text-center text-[11px] font-medium text-[#000000] transition-colors hover:border-[#9e0059] hover:bg-[#9e0059] hover:text-[#FFFFFF] sm:min-h-[38px] sm:px-3 sm:text-xs"
+                          className="min-h-[28px] rounded-lg border border-[#DFE3E8] bg-[#FFFFFF] px-1.5 py-0.5 text-center text-[11px] font-medium text-[#000000] transition-colors hover:border-[#9e0059] hover:bg-[#9e0059] hover:text-[#FFFFFF] sm:min-h-[32px] sm:px-2.5 sm:text-xs"
                         >
                           {qty}
                         </button>
@@ -878,10 +884,10 @@ export function MarketTab({
                             <button
                               type="button"
                               onClick={() => setAssignedTo(null)}
-                              className={`flex min-h-[44px] items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition-all sm:rounded-full sm:px-4 sm:text-sm ${
+                              className={`flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-all ${
                                 assignedTo === null
-                                  ? "border-[#1e96fc] bg-[#1e96fc] text-[#FFFFFF] shadow-sm"
-                                  : "border-[#DFE3E8] bg-[#FFFFFF] text-[#000000]"
+                                  ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
+                                  : "border-[#DFE3E8] bg-[#FFFFFF] text-[#000000] hover:border-[#9e0059]"
                               }`}
                             >
                               <Users className="h-4 w-4 shrink-0" />
@@ -895,10 +901,10 @@ export function MarketTab({
                                   key={member.id}
                                   type="button"
                                   onClick={() => setAssignedTo(member.id)}
-                                  className={`flex min-h-[44px] items-center gap-2 rounded-xl border pl-2 pr-3 text-xs font-medium transition-all sm:rounded-full sm:pr-4 sm:text-sm ${
+                                  className={`flex h-9 items-center gap-1.5 rounded-full border pl-1.5 pr-3 text-xs font-medium transition-all ${
                                     selected
-                                      ? "border-[#1e96fc] bg-[#1e96fc] text-[#FFFFFF] shadow-sm"
-                                      : "border-[#DFE3E8] bg-[#FFFFFF] text-[#000000]"
+                                      ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
+                                      : "border-[#DFE3E8] bg-[#FFFFFF] text-[#000000] hover:border-[#9e0059]"
                                   }`}
                                 >
                                   <MemberAvatar
@@ -1109,10 +1115,10 @@ export function MarketTab({
                         );
                         setBoardMemberId(null);
                       }}
-                      className={`inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full border px-3.5 text-xs font-medium transition-colors ${
+                      className={`inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border px-3 text-xs font-medium transition-colors ${
                         active
-                          ? "border-[#1e96fc] bg-[#1e96fc] text-[#FFFFFF] shadow-sm"
-                          : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000] hover:bg-[#FFFFFF]"
+                          ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
+                          : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000] hover:border-[#9e0059] hover:bg-[#FFFFFF]"
                       }`}
                     >
                       {chip.label}
@@ -1137,10 +1143,10 @@ export function MarketTab({
                           );
                           setBoardFilter("all");
                         }}
-                        className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border pl-2 pr-3 text-xs font-medium transition-colors ${
+                        className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border pl-1.5 pr-2.5 text-xs font-medium transition-colors ${
                           selected
-                            ? "border-[#008000] bg-[#008000] text-[#FFFFFF] shadow-sm"
-                            : "border-[#DFE3E8] bg-[#FFFFFF] text-[#000000] hover:border-[#1e96fc]"
+                            ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
+                            : "border-[#DFE3E8] bg-[#FFFFFF] text-[#000000] hover:border-[#9e0059]"
                         }`}
                       >
                         <MemberAvatar

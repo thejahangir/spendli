@@ -188,7 +188,7 @@ export function RecentActivityCard({
           <button
             type="button"
             onClick={onAddClick}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#1e96fc] px-4 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#1784e0] sm:text-sm"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#390099] px-4 text-xs font-medium text-[#FFFFFF] shadow-sm transition-colors hover:bg-[#2a0073] sm:text-sm"
           >
             <Plus className="h-4 w-4" />
             Add Spend
@@ -230,10 +230,10 @@ export function RecentActivityCard({
                       setMemberFilterId(null);
                       setVisibleLimit(8);
                     }}
-                    className={`inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full border px-3.5 text-xs font-medium transition-colors ${
+                    className={`inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border px-3 text-xs font-medium transition-colors ${
                       active
-                        ? "border-[#1e96fc] bg-[#1e96fc] text-[#FFFFFF] shadow-sm"
-                        : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000] hover:bg-[#FFFFFF]"
+                        ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
+                        : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000] hover:border-[#9e0059] hover:bg-[#FFFFFF]"
                     }`}
                   >
                     {chip.label}
@@ -259,10 +259,10 @@ export function RecentActivityCard({
                         setFilter("all");
                         setVisibleLimit(8);
                       }}
-                      className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border pl-2 pr-3 text-xs font-medium transition-colors ${
+                      className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border pl-1.5 pr-2.5 text-xs font-medium transition-colors ${
                         selected
-                          ? "border-[#008000] bg-[#008000] text-[#FFFFFF] shadow-sm"
-                          : "border-[#DFE3E8] bg-[#FFFFFF] text-[#000000] hover:border-[#1e96fc]"
+                          ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
+                          : "border-[#DFE3E8] bg-[#FFFFFF] text-[#000000] hover:border-[#9e0059]"
                       }`}
                     >
                       <MemberAvatar

@@ -300,9 +300,9 @@ export function PurseBalanceCards({
               <button
                 type="button"
                 onClick={() => setDirection("bank_to_cash")}
-                className={`min-h-[54px] rounded-xl border px-3 py-2 text-sm font-medium ${
+                className={`min-h-[44px] rounded-xl border px-3 py-1.5 text-xs font-medium sm:text-sm ${
                   direction === "bank_to_cash"
-                    ? "border-[#390099] bg-[#390099] text-[#FFFFFF]"
+                    ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
                     : "border-[#E5E7EB] bg-[#F8F9FA] text-[#000000]"
                 }`}
               >
@@ -314,9 +314,9 @@ export function PurseBalanceCards({
               <button
                 type="button"
                 onClick={() => setDirection("cash_to_bank")}
-                className={`min-h-[54px] rounded-xl border px-3 py-2 text-sm font-medium ${
+                className={`min-h-[44px] rounded-xl border px-3 py-1.5 text-xs font-medium sm:text-sm ${
                   direction === "cash_to_bank"
-                    ? "border-[#390099] bg-[#390099] text-[#FFFFFF]"
+                    ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
                     : "border-[#E5E7EB] bg-[#F8F9FA] text-[#000000]"
                 }`}
               >

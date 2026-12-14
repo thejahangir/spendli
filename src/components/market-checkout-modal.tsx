@@ -270,9 +270,9 @@ export function MarketCheckoutModal({
                 <button
                   type="button"
                   onClick={() => setSplitMode("single")}
-                  className={`min-h-[48px] rounded-xl border px-3 text-xs sm:text-sm font-medium transition-colors ${
+                  className={`h-10 rounded-xl border px-3 text-xs font-medium transition-colors sm:text-sm ${
                     splitMode === "single"
-                      ? "border-[#390099] bg-[#390099] text-[#FFFFFF]"
+                      ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
                       : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000]"
                   }`}
                 >
@@ -281,9 +281,9 @@ export function MarketCheckoutModal({
                 <button
                   type="button"
                   onClick={() => setSplitMode("split")}
-                  className={`min-h-[48px] rounded-xl border px-3 text-xs sm:text-sm font-medium transition-colors ${
+                  className={`h-10 rounded-xl border px-3 text-xs font-medium transition-colors sm:text-sm ${
                     splitMode === "split"
-                      ? "border-[#390099] bg-[#390099] text-[#FFFFFF]"
+                      ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
                       : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000]"
                   }`}
                 >
@@ -366,9 +366,9 @@ export function MarketCheckoutModal({
                 <button
                   type="button"
                   onClick={() => setPaymentMethod("cash")}
-                  className={`flex min-h-[50px] items-center justify-center gap-2 rounded-xl border text-sm font-medium transition-colors ${
+                  className={`flex h-10 items-center justify-center gap-2 rounded-xl border text-xs font-medium transition-colors sm:text-sm ${
                     paymentMethod === "cash"
-                      ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF]"
+                      ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
                       : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000]"
                   }`}
                 >
@@ -378,9 +378,9 @@ export function MarketCheckoutModal({
                 <button
                   type="button"
                   onClick={() => setPaymentMethod("bank")}
-                  className={`flex min-h-[50px] items-center justify-center gap-2 rounded-xl border text-sm font-medium transition-colors ${
+                  className={`flex h-10 items-center justify-center gap-2 rounded-xl border text-xs font-medium transition-colors sm:text-sm ${
                     paymentMethod === "bank"
-                      ? "border-[#390099] bg-[#390099] text-[#FFFFFF]"
+                      ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
                       : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000]"
                   }`}
                 >

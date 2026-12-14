@@ -448,7 +448,7 @@ export function WeeklyBriefCard({
                   setDetailsOpen(false);
                   setTimeout(() => setHistoryOpen(true), 120);
                 }}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#1e96fc] px-4 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#1784e0] sm:text-sm"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#390099] px-4 text-xs font-medium text-[#FFFFFF] shadow-sm transition-colors hover:bg-[#2a0073] sm:text-sm"
               >
                 <History className="h-4 w-4" />
                 Past Briefs ({pastBriefs.length})

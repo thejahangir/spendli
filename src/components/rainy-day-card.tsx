@@ -87,7 +87,7 @@ export function RainyDayCard({
               <button
                 type="button"
                 onClick={() => setOpen(true)}
-                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[#9e0059] px-4 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#390099]"
+                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[#390099] px-4 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#2a0073]"
               >
                 <Plus className="h-4 w-4" />
                 Save Money
@@ -124,7 +124,7 @@ export function RainyDayCard({
               <button
                 type="button"
                 onClick={() => setOpen(true)}
-                className="inline-flex h-9 items-center gap-1 rounded-xl bg-[#9e0059] px-3 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#390099]"
+                className="inline-flex h-9 items-center gap-1 rounded-xl bg-[#390099] px-3 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#2a0073]"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Save Money
@@ -181,9 +181,9 @@ export function RainyDayCard({
                     key={preset}
                     type="button"
                     onClick={() => setAmount(String(preset))}
-                    className={`min-h-[48px] rounded-xl border text-sm font-medium transition-colors ${
+                    className={`h-9 rounded-full border text-xs font-medium transition-colors ${
                       Number(amount) === preset
-                        ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF]"
+                        ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
                         : "border-[#E5E7EB] bg-[#F8F9FA] text-[#000000]"
                     }`}
                   >
@@ -212,9 +212,9 @@ export function RainyDayCard({
                 <button
                   type="button"
                   onClick={() => setSource("cash")}
-                  className={`min-h-[48px] rounded-xl border px-2 text-xs sm:text-sm font-medium ${
+                  className={`h-10 rounded-xl border px-2 text-xs font-medium sm:text-sm ${
                     source === "cash"
-                      ? "border-[#390099] bg-[#390099] text-[#FFFFFF]"
+                      ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
                       : "border-[#E5E7EB] bg-[#F8F9FA] text-[#000000]"
                   }`}
                 >
@@ -223,9 +223,9 @@ export function RainyDayCard({
                 <button
                   type="button"
                   onClick={() => setSource("bank")}
-                  className={`min-h-[48px] rounded-xl border px-2 text-xs sm:text-sm font-medium ${
+                  className={`h-10 rounded-xl border px-2 text-xs font-medium sm:text-sm ${
                     source === "bank"
-                      ? "border-[#390099] bg-[#390099] text-[#FFFFFF]"
+                      ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
                       : "border-[#E5E7EB] bg-[#F8F9FA] text-[#000000]"
                   }`}
                 >
@@ -234,9 +234,9 @@ export function RainyDayCard({
                 <button
                   type="button"
                   onClick={() => setSource("none")}
-                  className={`min-h-[48px] rounded-xl border px-2 text-xs sm:text-sm font-medium ${
+                  className={`h-10 rounded-xl border px-2 text-xs font-medium sm:text-sm ${
                     source === "none"
-                      ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF]"
+                      ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
                       : "border-[#E5E7EB] bg-[#F8F9FA] text-[#000000]"
                   }`}
                 >

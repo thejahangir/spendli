@@ -382,10 +382,10 @@ export function ProfileView({
                         key={preset.value}
                         type="button"
                         onClick={() => setSundayBriefTime(preset.value)}
-                        className={`min-h-[36px] rounded-xl border px-1.5 text-[11px] font-medium transition-colors ${
+                        className={`h-8 rounded-full border px-2 text-[11px] font-medium transition-colors ${
                           active
-                            ? "border-[#1e96fc] bg-[#1e96fc] text-[#FFFFFF]"
-                            : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000] hover:border-[#1e96fc]"
+                            ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
+                            : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000] hover:border-[#9e0059]"
                         }`}
                       >
                         {preset.label}

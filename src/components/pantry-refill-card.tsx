@@ -129,7 +129,7 @@ export function PantryRefillCard({
                 type="button"
                 disabled={addingId === cycle.id || isAdded}
                 onClick={() => handleAddToMarketList(cycle)}
-                className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#9e0059] px-4 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#390099] disabled:opacity-60"
+                className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#390099] px-4 text-xs font-medium text-[#FFFFFF] shadow-sm transition-colors hover:bg-[#2a0073] disabled:opacity-60"
               >
                 {isAdded ? (
                   <>

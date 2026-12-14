@@ -422,7 +422,7 @@ export function HomeTab({
             type="button"
             size="lg"
             onClick={() => onNavigateTab("add")}
-            className="w-full bg-gradient-to-r from-[#ff5400] to-[#ff5400] px-3 text-sm shadow-[0_6px_16px_rgba(255,84,0,0.28)] hover:opacity-95 sm:text-base"
+            className="w-full px-3 text-sm sm:text-base"
           >
             <Plus className="h-5 w-5 shrink-0" />
             <span>Add Spend</span>
@@ -479,7 +479,7 @@ export function HomeTab({
                   key={opt.label}
                   type="button"
                   onClick={() => openCheckInQuickLog(opt.label)}
-                  className="min-h-[44px] rounded-xl border border-[#390099]/40 bg-[#F8F9FA] px-3 py-2 text-xs font-medium text-[#000000] transition-colors hover:bg-[#390099] hover:text-[#FFFFFF] sm:min-h-[48px] sm:px-4 sm:text-sm"
+                  className="h-9 rounded-full border border-[#390099]/40 bg-[#F8F9FA] px-3 text-xs font-medium text-[#000000] transition-colors hover:bg-[#390099] hover:text-[#FFFFFF]"
                 >
                   + {opt.label}
                 </button>
@@ -487,7 +487,7 @@ export function HomeTab({
               <button
                 type="button"
                 onClick={dismissCheckInToday}
-                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#9e0059]/35 bg-[#9e0059]/10 px-3 py-2 text-xs font-medium text-[#9e0059] transition-colors hover:bg-[#9e0059] hover:text-[#FFFFFF] sm:min-h-[48px] sm:px-4 sm:text-sm"
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-[#9e0059]/35 bg-[#9e0059]/10 px-3 text-xs font-medium text-[#9e0059] transition-colors hover:bg-[#9e0059] hover:text-[#FFFFFF]"
               >
                 <CheckCircle2 className="h-4 w-4 shrink-0" />
                 <span>No Spend Today</span>
@@ -936,9 +936,9 @@ export function HomeTab({
                   key={preset}
                   type="button"
                   onClick={() => setCheckInAmount(String(preset))}
-                  className={`min-h-[48px] rounded-xl border text-sm font-medium ${
+                  className={`h-9 rounded-xl border text-xs font-medium sm:text-sm ${
                     Number(checkInAmount) === preset
-                      ? "border-[#390099] bg-[#390099] text-[#FFFFFF]"
+                      ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
                       : "border-[#E5E7EB] bg-[#F8F9FA] text-[#000000]"
                   }`}
                 >
@@ -965,9 +965,9 @@ export function HomeTab({
               <button
                 type="button"
                 onClick={() => setCheckInPurse("cash")}
-                className={`flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl border text-sm font-medium ${
+                className={`flex h-10 items-center justify-center gap-1.5 rounded-xl border text-xs font-medium sm:text-sm ${
                   checkInPurse === "cash"
-                    ? "border-[#390099] bg-[#390099] text-[#FFFFFF]"
+                    ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
                     : "border-[#E5E7EB] bg-[#F8F9FA] text-[#000000]"
                 }`}
               >
@@ -977,9 +977,9 @@ export function HomeTab({
               <button
                 type="button"
                 onClick={() => setCheckInPurse("bank")}
-                className={`flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl border text-sm font-medium ${
+                className={`flex h-10 items-center justify-center gap-1.5 rounded-xl border text-xs font-medium sm:text-sm ${
                   checkInPurse === "bank"
-                    ? "border-[#390099] bg-[#390099] text-[#FFFFFF]"
+                    ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
                     : "border-[#E5E7EB] bg-[#F8F9FA] text-[#000000]"
                 }`}
               >

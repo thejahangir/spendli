@@ -343,9 +343,9 @@ export function GoalJarsSection({
                   key={preset}
                   type="button"
                   onClick={() => setAddAmount(String(preset))}
-                  className={`min-h-[48px] rounded-xl border text-sm font-medium ${
+                  className={`h-9 rounded-full border text-xs font-medium ${
                     Number(addAmount) === preset
-                      ? "border-[#390099] bg-[#390099] text-[#FFFFFF]"
+                      ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
                       : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000]"
                   }`}
                 >
@@ -370,9 +370,9 @@ export function GoalJarsSection({
               <button
                 type="button"
                 onClick={() => setAddPurse("cash")}
-                className={`flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl border text-sm font-medium ${
+                className={`flex h-10 items-center justify-center gap-1.5 rounded-xl border text-xs font-medium sm:text-sm ${
                   addPurse === "cash"
-                    ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF]"
+                    ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
                     : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000]"
                 }`}
               >
@@ -382,9 +382,9 @@ export function GoalJarsSection({
               <button
                 type="button"
                 onClick={() => setAddPurse("bank")}
-                className={`flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl border text-sm font-medium ${
+                className={`flex h-10 items-center justify-center gap-1.5 rounded-xl border text-xs font-medium sm:text-sm ${
                   addPurse === "bank"
-                    ? "border-[#390099] bg-[#390099] text-[#FFFFFF]"
+                    ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
                     : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000]"
                 }`}
               >

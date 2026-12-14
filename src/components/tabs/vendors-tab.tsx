@@ -580,7 +580,7 @@ export function VendorsTab({
                         type="button"
                         disabled={busyVendorId === vendor.id}
                         onClick={() => handleMarkPaid(vendor)}
-                        className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-[#9e0059] px-4 text-sm font-medium text-[#FFFFFF] shadow-sm transition-colors hover:bg-[#390099] disabled:opacity-50"
+                        className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-[#390099] px-4 text-sm font-medium text-[#FFFFFF] shadow-sm transition-colors hover:bg-[#2a0073] disabled:opacity-50"
                       >
                         <Check className="h-4 w-4" />
                         {busyVendorId === vendor.id ? "Saving..." : "Mark Paid"}
@@ -631,10 +631,10 @@ export function VendorsTab({
                         key={preset.label}
                         type="button"
                         onClick={() => applySuggestionPreset(preset)}
-                        className={`inline-flex h-8 items-center gap-1 rounded-full border px-2.5 text-xs font-medium transition-colors ${
+                        className={`inline-flex h-7 items-center gap-1 rounded-full border px-2 text-[11px] font-medium transition-colors ${
                           isSelected
-                            ? "border-[#390099] bg-[#390099] text-[#FFFFFF]"
-                            : "border-[#D1D5DB] bg-[#FFFFFF] text-[#000000] hover:border-[#390099]"
+                            ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
+                            : "border-[#D1D5DB] bg-[#FFFFFF] text-[#000000] hover:border-[#9e0059]"
                         }`}
                       >
                         {alreadyAdded && (

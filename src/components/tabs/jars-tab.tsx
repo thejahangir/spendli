@@ -284,7 +284,7 @@ export function JarsTab({
                     onClick={() => setJarIcon(opt.id)}
                     className={`flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-xl border p-2 text-xs font-medium transition-colors ${
                       jarIcon === opt.id
-                        ? "border-[#390099] bg-[#390099] text-[#FFFFFF]"
+                        ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
                         : "border-[#919EAB]/20 bg-[#F4F6F8] text-[#000000]"
                     }`}
                   >

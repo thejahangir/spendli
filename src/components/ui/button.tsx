@@ -11,7 +11,7 @@ const buttonVariants = cva(
         default:
           "bg-[#390099] text-[#FFFFFF] shadow-sm hover:bg-[#2a0073]",
         green:
-          "bg-[#9e0059] text-[#FFFFFF] shadow-sm hover:bg-[#390099]",
+          "bg-[#390099] text-[#FFFFFF] shadow-sm hover:bg-[#2a0073]",
         danger:
           "bg-[#ff0054] text-[#FFFFFF] shadow-sm hover:bg-[#9e0059]",
         outline:
