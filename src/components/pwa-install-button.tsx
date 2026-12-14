@@ -113,7 +113,7 @@ export function PWAInstallButton() {
               <span className="font-medium">Add to Home Screen</span>.
             </li>
             <li>
-              Tap <span className="font-medium">Add</span> — Spendli will open
+              Tap <span className="font-medium">Add</span> - Spendli will open
               like a native app!
             </li>
           </ol>

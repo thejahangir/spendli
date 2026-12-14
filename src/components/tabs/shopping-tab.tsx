@@ -227,7 +227,7 @@ export function ShoppingTab({
       setOptimisticItems(prev);
       setUndoToast({
         id: `uncheck-err-${id}`,
-        message: "Could not restore item — rolled back.",
+        message: "Could not restore item - rolled back.",
         tone: "error",
       });
     }
@@ -252,7 +252,7 @@ export function ShoppingTab({
         setOptimisticItems((cur) => [target, ...cur]);
         setUndoToast({
           id: `del-err-${id}`,
-          message: "Could not delete item — restored.",
+          message: "Could not delete item - restored.",
           tone: "error",
         });
       }
@@ -302,7 +302,7 @@ export function ShoppingTab({
             Family Shopping List
           </CardTitle>
           <p className="text-sm font-normal text-[#000000]">
-            Add items anyone at home can pick up — checking an item logs it
+            Add items anyone at home can pick up - checking an item logs it
             straight to {kitchenJarName}.
           </p>
         </CardHeader>
@@ -512,11 +512,10 @@ export function ShoppingTab({
                 <button
                   type="button"
                   onClick={() => setPurse("cash")}
-                  className={`flex h-10 items-center justify-center gap-1.5 rounded-xl border text-xs font-medium sm:text-sm ${
-                    purse === "cash"
+                  className={`flex h-10 items-center justify-center gap-1.5 rounded-xl border text-xs font-medium sm:text-sm ${purse === "cash"
                       ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
                       : "border-[#E5E7EB] bg-[#F8F9FA] text-[#000000]"
-                  }`}
+                    }`}
                 >
                   <Banknote className="h-4 w-4" />
                   Cash in Hand
@@ -524,11 +523,10 @@ export function ShoppingTab({
                 <button
                   type="button"
                   onClick={() => setPurse("bank")}
-                  className={`flex h-10 items-center justify-center gap-1.5 rounded-xl border text-xs font-medium sm:text-sm ${
-                    purse === "bank"
+                  className={`flex h-10 items-center justify-center gap-1.5 rounded-xl border text-xs font-medium sm:text-sm ${purse === "bank"
                       ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
                       : "border-[#E5E7EB] bg-[#F8F9FA] text-[#000000]"
-                  }`}
+                    }`}
                 >
                   <Landmark className="h-4 w-4" />
                   Bank & Online

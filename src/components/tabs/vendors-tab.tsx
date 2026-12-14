@@ -239,9 +239,8 @@ export function VendorsTab({
         const jarId = findVendorJarId(jars, vendor.name);
         const noteText =
           absentDays > 0
-            ? `${vendor.name} (${absentDays} absent day${
-                absentDays === 1 ? "" : "s"
-              } deducted)`
+            ? `${vendor.name} (${absentDays} absent day${absentDays === 1 ? "" : "s"
+            } deducted)`
             : vendor.name;
 
         const { error: expErr } = await supabase.from("expenses").insert({
@@ -354,9 +353,8 @@ export function VendorsTab({
             type="button"
             size="default"
             onClick={openAddModal}
-            className={`h-11 w-full whitespace-nowrap px-3 text-xs sm:h-10 sm:w-auto sm:px-4 sm:text-sm ${
-              paidCount === 0 ? "col-span-2 sm:col-span-1" : ""
-            }`}
+            className={`h-11 w-full whitespace-nowrap px-3 text-xs sm:h-10 sm:w-auto sm:px-4 sm:text-sm ${paidCount === 0 ? "col-span-2 sm:col-span-1" : ""
+              }`}
           >
             <Plus className="h-4 w-4 shrink-0" />
             Add Payment
@@ -434,11 +432,10 @@ export function VendorsTab({
                           {vendor.name}
                         </h3>
                         <span
-                          className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                            isPaid
+                          className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${isPaid
                               ? "bg-[#9e0059]/10 text-[#9e0059]"
                               : "bg-[#ff0054]/10 text-[#ff0054]"
-                          }`}
+                            }`}
                         >
                           {isPaid ? "Paid" : "Unpaid"}
                         </span>
@@ -473,9 +470,8 @@ export function VendorsTab({
 
                   {/* Balanced Mobile 2-Row / Desktop 1-Row Controls */}
                   <div
-                    className={`flex flex-col gap-2.5 rounded-xl bg-[#F8F9FA] p-2.5 transition-opacity sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-3 sm:py-2 ${
-                      isPaid ? "pointer-events-none opacity-55" : ""
-                    }`}
+                    className={`flex flex-col gap-2.5 rounded-xl bg-[#F8F9FA] p-2.5 transition-opacity sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-3 sm:py-2 ${isPaid ? "pointer-events-none opacity-55" : ""
+                      }`}
                   >
                     <div className="flex items-center justify-between gap-2 sm:justify-start">
                       <span className="text-xs font-medium text-[#000000]">
@@ -517,11 +513,10 @@ export function VendorsTab({
                             [vendor.id]: "cash",
                           }))
                         }
-                        className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors sm:h-7 sm:gap-1 ${
-                          purse === "cash"
+                        className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors sm:h-7 sm:gap-1 ${purse === "cash"
                             ? "bg-[#390099] text-[#FFFFFF]"
                             : "text-[#000000] hover:bg-[#F8F9FA]"
-                        }`}
+                          }`}
                       >
                         <Banknote className="h-3.5 w-3.5" />
                         Cash
@@ -535,11 +530,10 @@ export function VendorsTab({
                             [vendor.id]: "bank",
                           }))
                         }
-                        className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors sm:h-7 sm:gap-1 ${
-                          purse === "bank"
+                        className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors sm:h-7 sm:gap-1 ${purse === "bank"
                             ? "bg-[#390099] text-[#FFFFFF]"
                             : "text-[#000000] hover:bg-[#F8F9FA]"
-                        }`}
+                          }`}
                       >
                         <Landmark className="h-3.5 w-3.5" />
                         Bank
@@ -614,7 +608,7 @@ export function VendorsTab({
               <div className="space-y-2 rounded-xl border border-[#E5E7EB] bg-[#F8F9FA] p-2.5">
                 <div className="flex items-center justify-between">
                   <Label className="text-xs font-medium text-[#000000]">
-                    Quick Pick — Tap to Auto-Fill
+                    Quick Pick - Tap to Auto-Fill
                   </Label>
                   <span className="text-[11px] font-normal text-[#9e0059]">
                     1-tap fill
@@ -631,17 +625,15 @@ export function VendorsTab({
                         key={preset.label}
                         type="button"
                         onClick={() => applySuggestionPreset(preset)}
-                        className={`inline-flex h-7 items-center gap-1 rounded-full border px-2 text-[11px] font-medium transition-colors ${
-                          isSelected
+                        className={`inline-flex h-7 items-center gap-1 rounded-full border px-2 text-[11px] font-medium transition-colors ${isSelected
                             ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
                             : "border-[#D1D5DB] bg-[#FFFFFF] text-[#000000] hover:border-[#9e0059]"
-                        }`}
+                          }`}
                       >
                         {alreadyAdded && (
                           <Check
-                            className={`h-3 w-3 shrink-0 ${
-                              isSelected ? "text-[#FFFFFF]" : "text-[#9e0059]"
-                            }`}
+                            className={`h-3 w-3 shrink-0 ${isSelected ? "text-[#FFFFFF]" : "text-[#9e0059]"
+                              }`}
                           />
                         )}
                         <span>{preset.shortLabel}</span>
@@ -701,8 +693,8 @@ export function VendorsTab({
               {savingNew
                 ? "Saving..."
                 : editingVendor
-                ? "Save Changes"
-                : "Save Payment"}
+                  ? "Save Changes"
+                  : "Save Payment"}
             </Button>
           </form>
         </DialogContent>

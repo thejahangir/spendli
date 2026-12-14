@@ -189,8 +189,8 @@ async function buildAndSaveBrief(
     previousWeekSpent > 0
       ? Math.round(((totalSpent - previousWeekSpent) / previousWeekSpent) * 100)
       : totalSpent > 0
-      ? 100
-      : 0;
+        ? 100
+        : 0;
 
   // Per-category spending drift (Cur 7 days vs Prior 7 days)
   const categoryStats = new Map<string, { cur: number; prev: number }>();
@@ -226,8 +226,8 @@ async function buildAndSaveBrief(
     driftPrev > 0
       ? Math.round(((driftCur - driftPrev) / driftPrev) * 100)
       : driftCur > 0
-      ? 100
-      : 0;
+        ? 100
+        : 0;
 
   // Errands & Bring Home Snapshot
   const curWindowStartTs = new Date(`${window.curStartIso}T00:00:00`).getTime();
@@ -267,34 +267,33 @@ async function buildAndSaveBrief(
     totalSpent === 0
       ? "A quiet spending week at home with zero shared expenses logged."
       : percentChange <= -5
-      ? `Your family spent ${formatInr(totalSpent)} this week — ${Math.abs(
+        ? `Your family spent ${formatInr(totalSpent)} this week - ${Math.abs(
           percentChange
         )}% lighter than last week.`
-      : percentChange >= 5
-      ? `Your household spent ${formatInr(totalSpent)} over the last 7 days, slightly above last week's pace.`
-      : `Steady week! Your family spent ${formatInr(
-          totalSpent
-        )}, staying very close to last week's rhythm.`;
+        : percentChange >= 5
+          ? `Your household spent ${formatInr(totalSpent)} over the last 7 days, slightly above last week's pace.`
+          : `Steady week! Your family spent ${formatInr(
+            totalSpent
+          )}, staying very close to last week's rhythm.`;
 
   const fallbackDriftInsight =
     driftCur === 0 && driftPrev === 0
       ? "No category spikes showed up over the past two weeks."
       : driftDeltaPct > 0
-      ? `${driftCategory} saw the biggest shift at ${formatInr(
+        ? `${driftCategory} saw the biggest shift at ${formatInr(
           driftCur
         )} (${driftDeltaPct}% more than the prior week).`
-      : `${driftCategory} came down nicely to ${formatInr(
+        : `${driftCategory} came down nicely to ${formatInr(
           driftCur
         )} (${Math.abs(driftDeltaPct)}% lower than last week).`;
 
   const fallbackTip =
     pendingCount > 0
-      ? `Tick off your ${pendingCount} pending ${
-          pendingCount === 1 ? "item" : "items"
-        } (${topPendingItems[0]}) in one combined trip to avoid extra rush buys.`
+      ? `Tick off your ${pendingCount} pending ${pendingCount === 1 ? "item" : "items"
+      } (${topPendingItems[0]}) in one combined trip to avoid extra rush buys.`
       : driftDeltaPct > 15 && driftCur > 0
-      ? `Try keeping a quick check on ${driftCategory} early this week so it stays comfortable within your monthly plan.`
-      : `Log cash and UPI spends as you go this week to keep your Sunday brief crisp and effortless.`;
+        ? `Try keeping a quick check on ${driftCategory} early this week so it stays comfortable within your monthly plan.`
+        : `Log cash and UPI spends as you go this week to keep your Sunday brief crisp and effortless.`;
 
   let headline = fallbackHeadline;
   let driftInsight = fallbackDriftInsight;

@@ -140,7 +140,7 @@ export function computePriceTrendInsights(allExpenses: Expense[]): TrendInsight[
         id: "starter-insight",
         tone: "info",
         message:
-          "Keep logging this month — next month Spendli will compare your bills and grocery prices automatically!",
+          "Keep logging this month - next month Spendli will compare your bills and grocery prices automatically!",
       },
     ];
   }

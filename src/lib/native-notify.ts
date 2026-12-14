@@ -12,7 +12,7 @@ export function expensePhoneAlert(
 ) {
   return {
     title: `${actorName} logged ${formatCurrency(amount)}`,
-    body: `${category}${note ? ` — ${note}` : ""}`,
+    body: `${category}${note ? `  ${note}` : ""}`,
   };
 }
 
@@ -119,5 +119,5 @@ export function pushFamilyAlert(input: {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ ...input, tag }),
-  }).catch(() => {});
+  }).catch(() => { });
 }

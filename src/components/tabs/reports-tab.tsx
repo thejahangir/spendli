@@ -195,9 +195,8 @@ export function ReportsTab({
                 {diff >= 0 ? "Under Budget" : "Over Budget"}
               </p>
               <p
-                className={`mt-1 text-2xl font-medium ${
-                  diff >= 0 ? "text-[#9e0059]" : "text-[#ff0054]"
-                }`}
+                className={`mt-1 text-2xl font-medium ${diff >= 0 ? "text-[#9e0059]" : "text-[#ff0054]"
+                  }`}
               >
                 {formatCurrency(Math.abs(diff))}
               </p>
@@ -206,11 +205,10 @@ export function ReportsTab({
               </p>
             </div>
             <div
-              className={`flex h-11 w-11 items-center justify-center rounded-xl ${
-                diff >= 0
+              className={`flex h-11 w-11 items-center justify-center rounded-xl ${diff >= 0
                   ? "bg-[#9e0059]/10 text-[#9e0059]"
                   : "bg-[#ff0054]/10 text-[#ff0054]"
-              }`}
+                }`}
             >
               <TrendingUp className="h-5 w-5" />
             </div>
@@ -262,7 +260,7 @@ export function ReportsTab({
         <div className="space-y-6 lg:col-span-5">
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle>Monthly Budgets — {range.label}</CardTitle>
+              <CardTitle>Monthly Budgets - {range.label}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               {jars.map((jar) => {
@@ -339,7 +337,7 @@ export function ReportsTab({
         {/* Right 7 Cols: Full Month Expense Details */}
         <Card className="lg:col-span-7">
           <CardHeader className="pb-3">
-            <CardTitle>All Expenses — {range.label}</CardTitle>
+            <CardTitle>All Expenses - {range.label}</CardTitle>
           </CardHeader>
           <CardContent>
             {loading ? (
@@ -380,7 +378,7 @@ export function ReportsTab({
                           <div className="flex flex-wrap items-center gap-2">
                             <p className="truncate text-sm font-medium text-[#000000]">
                               {jar?.name || expense.category}
-                              {expense.note ? ` — ${expense.note}` : ""}
+                              {expense.note ? ` - ${expense.note}` : ""}
                             </p>
                             {expense.is_private && (
                               <span className="inline-flex items-center gap-1 rounded-full bg-[#F8F9FA] px-2 py-0.5 text-[11px] font-medium text-[#000000]">

@@ -69,6 +69,7 @@ export function RecentActivityCard({
   const [memberFilterId, setMemberFilterId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [visibleLimit, setVisibleLimit] = useState(8);
+  const [showAllFilters, setShowAllFilters] = useState(false);
 
   const todayIso = getTodayIso();
   const yesterdayIso = useMemo(() => addDaysToIso(todayIso, -1), [todayIso]);
@@ -105,9 +106,8 @@ export function RecentActivityCard({
             ? "you"
             : memberMap.get(exp.user_id)?.full_name || "";
         const haystack =
-          `${exp.category} ${exp.note || ""} ${jarName} ${authorName} ${
-            exp.amount
-          }`.toLowerCase();
+          `${exp.category} ${exp.note || ""} ${jarName} ${authorName} ${exp.amount
+            }`.toLowerCase();
         if (!haystack.includes(q)) return false;
       }
       return true;
@@ -149,10 +149,10 @@ export function RecentActivityCard({
         dateIso === todayIso
           ? "Today"
           : dateIso === yesterdayIso
-          ? "Yesterday"
-          : dateIso >= weekStartIso
-          ? `Earlier This Week • ${formatShortDate(dateIso)}`
-          : formatShortDate(dateIso);
+            ? "Yesterday"
+            : dateIso >= weekStartIso
+              ? `Earlier This Week • ${formatShortDate(dateIso)}`
+              : formatShortDate(dateIso);
       const dayTotal = items.reduce(
         (sum, e) => sum + Number(e.amount || 0),
         0
@@ -163,15 +163,30 @@ export function RecentActivityCard({
     return groups;
   }, [todayIso, visibleExpenses, weekStartIso, yesterdayIso]);
 
-  const filterChips: Array<{ id: ActivityFilter; label: string }> = [
+  const primaryFilterChips: Array<{ id: ActivityFilter; label: string }> = [
     { id: "all", label: "All" },
     { id: "week", label: "This Week" },
     { id: "today", label: "Today" },
+  ];
+
+  const secondaryFilterChips: Array<{ id: ActivityFilter; label: string }> = [
     { id: "mine", label: "My Entries" },
     { id: "shared", label: "Shared" },
     { id: "cash", label: "Cash" },
     { id: "bank", label: "Bank" },
   ];
+
+  const secondaryCount =
+    secondaryFilterChips.length + (members.length > 1 ? members.length : 0);
+
+  const activeSecondaryLabel = useMemo(() => {
+    if (memberFilterId) {
+      if (memberFilterId === profile.id) return "Me";
+      return (memberMap.get(memberFilterId)?.full_name || "Member").split(" ")[0];
+    }
+    const found = secondaryFilterChips.find((c) => c.id === filter);
+    return found ? found.label : null;
+  }, [filter, memberFilterId, memberMap, profile.id]);
 
   return (
     <Card className={`flex flex-col ${className ?? ""}`}>
@@ -218,63 +233,118 @@ export function RecentActivityCard({
               )}
             </div>
 
-            <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1">
-              {filterChips.map((chip) => {
-                const active = filter === chip.id && !memberFilterId;
-                return (
-                  <button
-                    key={chip.id}
-                    type="button"
-                    onClick={() => {
-                      setFilter(chip.id);
-                      setMemberFilterId(null);
-                      setVisibleLimit(8);
-                    }}
-                    className={`inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border px-3 text-xs font-medium transition-colors ${
-                      active
-                        ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
-                        : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000] hover:border-[#9e0059] hover:bg-[#FFFFFF]"
-                    }`}
-                  >
-                    {chip.label}
-                  </button>
-                );
-              })}
-
-              {members.length > 1 &&
-                members.map((m, idx) => {
-                  const selected = memberFilterId === m.id;
-                  const shortName =
-                    m.id === profile.id
-                      ? "Me"
-                      : (m.full_name || "Member").split(" ")[0];
+            {/* Primary Pills + Expandable "+N more" Drawer (Zero Hidden Scroll) */}
+            <div className="space-y-0">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {primaryFilterChips.map((chip) => {
+                  const active = filter === chip.id && !memberFilterId;
                   return (
                     <button
-                      key={m.id}
+                      key={chip.id}
                       type="button"
                       onClick={() => {
-                        setMemberFilterId((prev) =>
-                          prev === m.id ? null : m.id
-                        );
-                        setFilter("all");
+                        setFilter(chip.id);
+                        setMemberFilterId(null);
                         setVisibleLimit(8);
                       }}
-                      className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border pl-1.5 pr-2.5 text-xs font-medium transition-colors ${
-                        selected
+                      className={`inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border px-3 text-xs font-medium transition-colors ${active
                           ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
-                          : "border-[#DFE3E8] bg-[#FFFFFF] text-[#000000] hover:border-[#9e0059]"
-                      }`}
+                          : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000] hover:border-[#9e0059] hover:bg-[#FFFFFF]"
+                        }`}
                     >
-                      <MemberAvatar
-                        member={m}
-                        colorIndex={idx}
-                        size="xs"
-                        isCurrentUser={false}
-                      />
-                      <span>{shortName}</span>
+                      {chip.label}
                     </button>
                   );
                 })}
+
+                <button
+                  type="button"
+                  aria-expanded={showAllFilters}
+                  onClick={() => setShowAllFilters((prev) => !prev)}
+                  className={`inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 text-xs font-medium transition-colors ${!showAllFilters && activeSecondaryLabel
+                      ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
+                      : "border-[#9e0059]/30 bg-[#9e0059]/10 text-[#9e0059] hover:bg-[#9e0059]/15"
+                    }`}
+                >
+                  <span>
+                    {showAllFilters
+                      ? "Less"
+                      : activeSecondaryLabel
+                        ? `${activeSecondaryLabel} • +${secondaryCount - 1}`
+                        : `+${secondaryCount} more`}
+                  </span>
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 transition-transform duration-200 ${showAllFilters ? "rotate-180" : ""
+                      }`}
+                  />
+                </button>
+              </div>
+
+              <div
+                className={`grid transition-all duration-200 ease-out ${showAllFilters
+                    ? "grid-rows-[1fr] opacity-100"
+                    : "grid-rows-[0fr] opacity-0"
+                  }`}
+              >
+                <div className="overflow-hidden">
+                  <div className="flex flex-wrap items-center gap-1.5 pt-2">
+                    {secondaryFilterChips.map((chip) => {
+                      const active = filter === chip.id && !memberFilterId;
+                      return (
+                        <button
+                          key={chip.id}
+                          type="button"
+                          onClick={() => {
+                            setFilter(chip.id);
+                            setMemberFilterId(null);
+                            setVisibleLimit(8);
+                          }}
+                          className={`inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border px-3 text-xs font-medium transition-colors ${active
+                              ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
+                              : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000] hover:border-[#9e0059] hover:bg-[#FFFFFF]"
+                            }`}
+                        >
+                          {chip.label}
+                        </button>
+                      );
+                    })}
+
+                    {members.length > 1 &&
+                      members.map((m, idx) => {
+                        const selected = memberFilterId === m.id;
+                        const shortName =
+                          m.id === profile.id
+                            ? "Me"
+                            : (m.full_name || "Member").split(" ")[0];
+                        return (
+                          <button
+                            key={m.id}
+                            type="button"
+                            onClick={() => {
+                              setMemberFilterId((prev) =>
+                                prev === m.id ? null : m.id
+                              );
+                              setFilter("all");
+                              setVisibleLimit(8);
+                            }}
+                            className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border pl-1.5 pr-2.5 text-xs font-medium transition-colors ${selected
+                                ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
+                                : "border-[#DFE3E8] bg-[#FFFFFF] text-[#000000] hover:border-[#9e0059]"
+                              }`}
+                          >
+                            <MemberAvatar
+                              member={m}
+                              colorIndex={idx}
+                              size="xs"
+                              isCurrentUser={false}
+                            />
+                            <span>{shortName}</span>
+                          </button>
+                        );
+                      })}
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         )}
@@ -285,7 +355,7 @@ export function RecentActivityCard({
           <EmptyState
             icon={Receipt}
             title="No expenses logged this month yet"
-            description="Keep your family budget crystal clear — tap below to log your first grocery, milk, or bill spend in 3 seconds."
+            description="Keep your family budget crystal clear - tap below to log your first grocery, milk, or bill spend in 3 seconds."
             actionLabel="Log your first expense"
             onAction={onAddClick}
           />
@@ -340,7 +410,7 @@ export function RecentActivityCard({
                             <div className="min-w-0">
                               <p className="truncate text-sm font-medium text-[#000000]">
                                 {jarLabel}
-                                {expense.note ? ` — ${expense.note}` : ""}
+                                {expense.note ? ` - ${expense.note}` : ""}
                               </p>
                               <div className="mt-1 flex flex-wrap items-center gap-2 text-xs font-normal text-[#000000]">
                                 <MemberAvatar

@@ -26,6 +26,7 @@ import type {
 import { pushFamilyAlert } from "@/lib/native-notify";
 import { createClient } from "@/lib/supabase/client";
 import { formatCurrency, formatShortDate, getTodayIso } from "@/lib/utils";
+import { CategoryIcon } from "@/components/category-icon";
 import { MarketCheckoutModal } from "@/components/market-checkout-modal";
 import { PriceMemoryCard } from "@/components/price-memory-card";
 import { Button } from "@/components/ui/button";
@@ -55,40 +56,83 @@ interface DraftItem {
 
 const MARKET_CATEGORIES: Array<{
   category: string;
+  shortLabel: string;
+  icon: string;
   items: string[];
 }> = [
-  {
-    category: "Milk & Daily",
-    items: ["Milk", "Curd", "Bread", "Eggs", "Paneer", "Butter"],
-  },
-  {
-    category: "Vegetables & Fruits",
-    items: [
-      "Onions",
-      "Tomatoes",
-      "Potatoes",
-      "Coriander",
-      "Green Chillies",
-      "Bananas",
-    ],
-  },
-  {
-    category: "Groceries",
-    items: ["Rice", "Atta", "Cooking Oil", "Sugar", "Tea", "Dal"],
-  },
-  {
-    category: "Medical",
-    items: ["Fever Tablets", "Bandages", "Cough Syrup", "Pain Balm"],
-  },
-  {
-    category: "Home Needs",
-    items: ["Dishwash", "Detergent", "Soap", "Trash Bags"],
-  },
-  {
-    category: "Others",
-    items: [],
-  },
-];
+    {
+      category: "Milk & Daily",
+      shortLabel: "Milk",
+      icon: "milk",
+      items: ["Milk", "Curd", "Bread", "Eggs", "Paneer", "Butter"],
+    },
+    {
+      category: "Vegetables & Fruits",
+      shortLabel: "Veggies",
+      icon: "shopping-basket",
+      items: [
+        "Onions",
+        "Tomatoes",
+        "Potatoes",
+        "Coriander",
+        "Green Chillies",
+        "Bananas",
+      ],
+    },
+    {
+      category: "Groceries",
+      shortLabel: "Grocery",
+      icon: "utensils",
+      items: ["Rice", "Atta", "Cooking Oil", "Sugar", "Tea", "Dal"],
+    },
+    {
+      category: "Medical",
+      shortLabel: "Medical",
+      icon: "heart-pulse",
+      items: ["Fever Tablets", "Bandages", "Cough Syrup", "Pain Balm"],
+    },
+    {
+      category: "Home Needs",
+      shortLabel: "Home",
+      icon: "home",
+      items: ["Dishwash", "Detergent", "Soap", "Trash Bags"],
+    },
+    {
+      category: "Others",
+      shortLabel: "Others",
+      icon: "sparkles",
+      items: [],
+    },
+  ];
+
+const DEFAULT_ITEM_QTY: Record<string, string> = {
+  Milk: "1 L",
+  Curd: "500g",
+  Bread: "1 Pack",
+  Eggs: "1 Dozen",
+  Paneer: "250g",
+  Butter: "1 Pack",
+  Onions: "1 kg",
+  Tomatoes: "1 kg",
+  Potatoes: "1 kg",
+  Coriander: "1 Pack",
+  "Green Chillies": "250g",
+  Bananas: "1 Dozen",
+  Rice: "1 kg",
+  Atta: "1 kg",
+  "Cooking Oil": "1 L",
+  Sugar: "1 kg",
+  Tea: "250g",
+  Dal: "1 kg",
+  "Fever Tablets": "1 Pack",
+  Bandages: "1 Pack",
+  "Cough Syrup": "1 Pack",
+  "Pain Balm": "1 Pack",
+  Dishwash: "1 Pack",
+  Detergent: "1 kg",
+  Soap: "2 Packs",
+  "Trash Bags": "1 Pack",
+};
 
 const OTHER_SUB_ITEM = "Others";
 
@@ -143,6 +187,7 @@ export function MarketTab({
   const [customItemName, setCustomItemName] = useState("");
   const [customQty, setCustomQty] = useState("1 Pack");
   const [draftItems, setDraftItems] = useState<DraftItem[]>([]);
+  const [editingDraftId, setEditingDraftId] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [builderMoreOpen, setBuilderMoreOpen] = useState(false);
 
@@ -152,6 +197,7 @@ export function MarketTab({
     "all" | "week" | "mine" | "shared"
   >("all");
   const [boardMemberId, setBoardMemberId] = useState<string | null>(null);
+  const [showAllBoardFilters, setShowAllBoardFilters] = useState(false);
 
   // Slip OCR state
   const slipInputRef = useRef<HTMLInputElement | null>(null);
@@ -275,10 +321,10 @@ export function MarketTab({
         dateIso === todayIso
           ? "Today"
           : dateIso === yesterdayIso
-          ? "Yesterday"
-          : dateIso >= weekStartIso
-          ? `Earlier This Week • ${formatShortDate(dateIso)}`
-          : formatShortDate(dateIso);
+            ? "Yesterday"
+            : dateIso >= weekStartIso
+              ? `Earlier This Week • ${formatShortDate(dateIso)}`
+              : formatShortDate(dateIso);
       const totalSpent = list.reduce(
         (s, r) => s + Number(r.total_spent || 0),
         0
@@ -302,6 +348,29 @@ export function MarketTab({
         category,
       },
     ]);
+    setPendingItemName(null);
+  }
+
+  function updateOrAddDraftQty(name: string, qty: string, category: string) {
+    setDraftItems((prev) => {
+      const idx = prev.findLastIndex(
+        (d) => d.item_name === name && d.category === category
+      );
+      if (idx === -1) {
+        return [
+          ...prev,
+          {
+            localId: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            item_name: name,
+            quantity_label: qty,
+            category,
+          },
+        ];
+      }
+      return prev.map((d, i) =>
+        i === idx ? { ...d, quantity_label: qty } : d
+      );
+    });
     setPendingItemName(null);
   }
 
@@ -339,10 +408,10 @@ export function MarketTab({
 
       const extracted = Array.isArray(data.items)
         ? (data.items as Array<{
-            item_name: string;
-            quantity_label: string;
-            category: string;
-          }>)
+          item_name: string;
+          quantity_label: string;
+          category: string;
+        }>)
         : [];
 
       if (extracted.length === 0) {
@@ -362,9 +431,8 @@ export function MarketTab({
 
       setSlipNotice(
         data.message ||
-          `Added ${extracted.length} item${
-            extracted.length === 1 ? "" : "s"
-          } from your handwritten slip!`
+        `Added ${extracted.length} item${extracted.length === 1 ? "" : "s"
+        } from your handwritten slip!`
       );
     } catch (err) {
       setError(
@@ -401,7 +469,7 @@ export function MarketTab({
       if (reqErr || !reqRow) {
         setError(
           reqErr?.message ||
-            "Could not send request. Make sure migration 006_market_requests.sql has been run."
+          "Could not send request. Make sure migration 006_market_requests.sql has been run."
         );
         return;
       }
@@ -493,7 +561,7 @@ export function MarketTab({
       setOptimisticRequests(prevSnapshot);
       setUndoToast({
         id: `toggle-err-${item.id}`,
-        message: "Could not update item — rolled back.",
+        message: "Could not update item - rolled back.",
         tone: "error",
       });
     }
@@ -519,7 +587,7 @@ export function MarketTab({
         setOptimisticRequests((prev) => [target, ...prev]);
         setUndoToast({
           id: `del-err-${requestId}`,
-          message: "Could not delete errand — restored.",
+          message: "Could not delete errand - restored.",
           tone: "error",
         });
       }
@@ -556,11 +624,10 @@ export function MarketTab({
         <button
           type="button"
           onClick={() => setSubView("board")}
-          className={`flex min-h-[46px] items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-all ${
-            subView === "board"
+          className={`flex min-h-[46px] items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-all ${subView === "board"
               ? "bg-[#390099] text-[#FFFFFF] shadow-sm"
               : "bg-transparent text-[#000000] hover:bg-[#F8F9FA]"
-          }`}
+            }`}
         >
           <ShoppingBag className="h-4 w-4 shrink-0" />
           <span>To Buy ({openRequests.length})</span>
@@ -569,11 +636,10 @@ export function MarketTab({
         <button
           type="button"
           onClick={() => setSubView("build")}
-          className={`flex min-h-[46px] items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-all ${
-            subView === "build"
+          className={`flex min-h-[46px] items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-all ${subView === "build"
               ? "bg-[#9e0059] text-[#FFFFFF] shadow-sm"
               : "bg-transparent text-[#000000] hover:bg-[#F8F9FA]"
-          }`}
+            }`}
         >
           <Send className="h-4 w-4 shrink-0" />
           <span>Send List</span>
@@ -589,9 +655,8 @@ export function MarketTab({
       {/* VIEW 1: ZERO-TYPING SEND LIST BUILDER */}
       {subView === "build" && (
         <div
-          className={`grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-12 ${
-            draftItems.length > 0 ? "pb-16 lg:pb-0" : ""
-          }`}
+          className={`grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-12 ${draftItems.length > 0 ? "pb-16 lg:pb-0" : ""
+            }`}
         >
           {/* Left 7 Cols: Primary Items & Quick-Picks + Collapsible More Details */}
           <div className="space-y-4 sm:space-y-5 lg:col-span-7">
@@ -601,12 +666,12 @@ export function MarketTab({
                 <CardTitle>1. What do we need?</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4 px-4 pb-4 pt-0 sm:px-6 sm:pb-6">
-                {/* Horizontal Scrollable Quick-Pick Chips */}
+                {/* Compact Quick-Pick Usuals Pills */}
                 <div className="space-y-1.5">
                   <p className="text-[11px] font-medium uppercase tracking-wider text-[#000000]/60">
                     One-Tap Usuals
                   </p>
-                  <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     {quickPickMarketChips.map((chip) => {
                       const alreadyAdded = draftItems.some(
                         (d) =>
@@ -624,24 +689,22 @@ export function MarketTab({
                               chip.category
                             )
                           }
-                          className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-full border px-2.5 text-xs font-medium transition-colors ${
-                            alreadyAdded
+                          className={`inline-flex h-7 shrink-0 items-center gap-1 rounded-full border px-2 text-[11px] font-medium transition-colors ${alreadyAdded
                               ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
                               : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000] hover:border-[#9e0059]"
-                          }`}
+                            }`}
                         >
                           {alreadyAdded ? (
-                            <Check className="h-3.5 w-3.5 text-[#FFFFFF]" />
+                            <Check className="h-3 w-3 shrink-0 text-[#FFFFFF]" />
                           ) : (
-                            <Plus className="h-3.5 w-3.5 text-[#390099]" />
+                            <Plus className="h-3 w-3 shrink-0 text-[#390099]" />
                           )}
                           <span>{chip.item_name}</span>
                           <span
-                            className={`text-[10px] ${
-                              alreadyAdded
+                            className={`text-[10px] ${alreadyAdded
                                 ? "text-[#FFFFFF]/85"
                                 : "text-[#000000]/60"
-                            }`}
+                              }`}
                           >
                             {chip.quantity_label}
                           </span>
@@ -651,200 +714,307 @@ export function MarketTab({
                   </div>
                 </div>
 
-                {/* Main Categories (Rounded Pill Tabs) */}
-                <div className="space-y-2">
-                  <p className="text-[11px] font-medium uppercase tracking-wider text-[#000000]/60">
-                    Category
-                  </p>
-                  <div className="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:gap-2">
-                    {MARKET_CATEGORIES.map((cat) => {
-                      const mobileCat =
-                        cat.category === "Vegetables & Fruits"
-                          ? "Veggies"
-                          : cat.category === "Home Needs"
-                          ? "Home"
-                          : cat.category;
-                      const isActiveCat = activeCategory === cat.category;
-                      return (
-                        <button
-                          key={cat.category}
-                          type="button"
-                          onClick={() => {
-                            setActiveCategory(cat.category);
-                            setPendingItemName(null);
-                            setCustomItemName("");
-                          }}
-                          className={`h-8 rounded-full border px-2.5 text-center text-xs font-medium transition-colors sm:px-3.5 ${
-                            isActiveCat
-                              ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
-                              : "border-[#DFE3E8] bg-[#F4F6F8] text-[#000000] hover:border-[#9e0059] hover:bg-[#FFFFFF]"
-                          }`}
-                        >
-                          <span className="truncate sm:hidden">{mobileCat}</span>
-                          <span className="hidden sm:inline">{cat.category}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Sub-Items Tray (Compact white tactile chips inside soft container) */}
-                <div className="space-y-2 rounded-xl border border-[#DFE3E8] bg-[#F8F9FA] p-2.5 sm:p-3">
+                {/* Option A + B Combined: Connected Icon Category Tabs + 1-Tap Items & Inline Qty Switcher */}
+                <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-[11px] font-medium text-[#000000] sm:text-xs">
-                      {activeCategory} items
+                    <p className="text-[11px] font-medium uppercase tracking-wider text-[#000000]/60">
+                      Pick Category &amp; Items
                     </p>
-                    <span className="text-[11px] font-normal text-[#000000]/65">
+                    <span className="text-[11px] font-normal text-[#000000]/55">
                       {activeCategory === "Others"
-                        ? "Type the item"
-                        : "Tap to pick quantity"}
+                        ? "Type custom item"
+                        : "Tap to add • Tap qty to change"}
                     </span>
                   </div>
 
-                  {activeCategory === "Others" ? (
-                    <form onSubmit={handleAddCustomItem} className="flex gap-2">
-                      <Input
-                        placeholder="Type the item"
-                        value={customItemName}
-                        onChange={(e) => setCustomItemName(e.target.value)}
-                        aria-label="Type the item"
-                        className="min-h-[44px] bg-[#FFFFFF]"
-                      />
-                      <Button type="submit" className="shrink-0 px-4">
-                        <Plus className="h-4 w-4" />
-                        Add
-                      </Button>
-                    </form>
-                  ) : (
-                    <div className="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap">
-                      {[...currentCatObj.items, OTHER_SUB_ITEM].map((item) => {
-                        const isOther = item === OTHER_SUB_ITEM;
-                        const isPicked = pendingItemName === item;
-                        const isAdded =
-                          !isOther &&
-                          draftItems.some((d) => d.item_name === item);
+                  <div className="overflow-hidden rounded-2xl border border-[#DFE3E8] bg-[#FFFFFF]">
+                    {/* Connected 6-column Icon + Short Label Category Strip */}
+                    <div
+                      role="tablist"
+                      aria-label="Market item categories"
+                      className="grid grid-cols-6 border-b border-[#DFE3E8] bg-[#F8F9FA]"
+                    >
+                      {MARKET_CATEGORIES.map((cat) => {
+                        const isActiveCat = activeCategory === cat.category;
+                        const catDraftCount = draftItems.filter(
+                          (d) => d.category === cat.category
+                        ).length;
                         return (
                           <button
-                            key={item}
+                            key={cat.category}
                             type="button"
-                            onClick={() =>
-                              setPendingItemName(isPicked ? null : item)
-                            }
-                            className={`flex min-h-[30px] items-center justify-center gap-1 rounded-lg border px-2 py-0.5 text-center text-[11px] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all sm:min-h-[32px] sm:px-2.5 sm:text-xs ${
-                              isPicked
-                                ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
-                                : isAdded
-                                ? "border-[#9e0059]/40 bg-[#9e0059]/10 text-[#9e0059]"
-                                : "border-[#DFE3E8] bg-[#FFFFFF] text-[#000000] hover:border-[#9e0059]"
-                            }`}
+                            role="tab"
+                            aria-selected={isActiveCat}
+                            onClick={() => {
+                              setActiveCategory(cat.category);
+                              setPendingItemName(null);
+                              setCustomItemName("");
+                            }}
+                            className={`relative flex min-h-[52px] flex-col items-center justify-center gap-1 px-1 py-1.5 text-center transition-colors ${isActiveCat
+                                ? "bg-[#FFFFFF] text-[#9e0059] shadow-[inset_0_-2px_0_0_#9e0059]"
+                                : "text-[#000000]/70 hover:bg-[#FFFFFF]/70 hover:text-[#390099]"
+                              }`}
                           >
-                            {isAdded && !isPicked ? (
-                              <Check className="h-3 w-3 shrink-0 text-[#9e0059]" />
-                            ) : (
-                              <Plus
-                                className={`h-3 w-3 shrink-0 ${
-                                  isPicked ? "text-[#FFFFFF]" : "text-[#390099]"
-                                }`}
-                              />
+                            {catDraftCount > 0 && (
+                              <span className="absolute right-1 top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#9e0059] px-1 text-[9px] font-semibold leading-none text-[#FFFFFF]">
+                                {catDraftCount}
+                              </span>
                             )}
-                            <span className="truncate">{item}</span>
+                            <CategoryIcon
+                              name={cat.icon}
+                              className={`h-4 w-4 shrink-0 ${isActiveCat
+                                  ? "text-[#9e0059]"
+                                  : "text-[#390099]/75"
+                                }`}
+                            />
+                            <span className="max-w-full truncate text-[10px] font-medium leading-none sm:text-[11px]">
+                              {cat.shortLabel}
+                            </span>
                           </button>
                         );
                       })}
                     </div>
-                  )}
-                </div>
 
-                {pendingItemName === OTHER_SUB_ITEM && (
-                  <form
-                    onSubmit={handleAddCustomItem}
-                    className="flex gap-2 rounded-xl border border-[#390099]/40 bg-[#390099]/5 p-2.5 sm:p-3"
-                  >
-                    <Input
-                      placeholder="Type the item"
-                      value={customItemName}
-                      onChange={(e) => setCustomItemName(e.target.value)}
-                      aria-label="Type the item"
-                      className="min-h-[44px] bg-[#FFFFFF]"
-                    />
-                    <Button type="submit" className="shrink-0 px-4">
-                      <Plus className="h-4 w-4" />
-                      Add
-                    </Button>
-                  </form>
-                )}
+                    {/* Seamless Connected Items Tray */}
+                    <div className="space-y-2.5 bg-[#FFFFFF] p-2.5 sm:p-3">
+                      {activeCategory === "Others" ? (
+                        <form onSubmit={handleAddCustomItem} className="flex gap-2">
+                          <Input
+                            placeholder="Type the item"
+                            value={customItemName}
+                            onChange={(e) => setCustomItemName(e.target.value)}
+                            aria-label="Type the item"
+                            className="min-h-[44px] bg-[#F8F9FA]"
+                          />
+                          <Button type="submit" className="shrink-0 px-4">
+                            <Plus className="h-4 w-4" />
+                            Add
+                          </Button>
+                        </form>
+                      ) : (
+                        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-2">
+                          {currentCatObj.items.map((item) => {
+                            const existingDraft = [...draftItems]
+                              .reverse()
+                              .find(
+                                (d) =>
+                                  d.item_name === item &&
+                                  d.category === activeCategory
+                              );
+                            const defaultQty =
+                              DEFAULT_ITEM_QTY[item] ?? "1 Pack";
+                            const activeQty =
+                              existingDraft?.quantity_label || defaultQty;
+                            const isQtyOpen = pendingItemName === item;
 
-                {/* Inline Quantity Pills Bar when an Item is Tapped */}
-                {pendingItemName && pendingItemName !== OTHER_SUB_ITEM && (
-                  <div className="space-y-2 rounded-xl border border-[#390099]/40 bg-[#390099]/5 p-2.5 sm:p-3">
-                    <div className="flex flex-wrap items-center justify-between gap-1.5">
-                      <p className="text-[11px] font-medium text-[#390099] sm:text-xs">
-                        How much {pendingItemName}? Tap to add:
-                      </p>
-                      {(() => {
-                        const match = priceBookEntries
-                          .filter(
-                            (e) =>
-                              e.item_name.toLowerCase() ===
-                              pendingItemName.trim().toLowerCase()
-                          )
-                          .sort(
-                            (a, b) => Number(a.unit_price) - Number(b.unit_price)
-                          )[0];
-                        if (!match) return null;
-                        return (
-                          <span className="rounded-full bg-[#9e0059]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#9e0059]">
-                            Best price: {formatCurrency(Number(match.unit_price))}{" "}
-                            / {match.unit_label}
-                            {match.store_or_note ? ` (${match.store_or_note})` : ""}
-                          </span>
-                        );
-                      })()}
-                    </div>
-                    <div className="grid grid-cols-4 gap-1.5 sm:flex sm:flex-wrap">
-                      {QUANTITY_PILLS.map((qty) => (
-                        <button
-                          key={qty}
-                          type="button"
-                          onClick={() =>
-                            addDraftItem(pendingItemName, qty, activeCategory)
-                          }
-                          className="min-h-[28px] rounded-lg border border-[#DFE3E8] bg-[#FFFFFF] px-1.5 py-0.5 text-center text-[11px] font-medium text-[#000000] transition-colors hover:border-[#9e0059] hover:bg-[#9e0059] hover:text-[#FFFFFF] sm:min-h-[32px] sm:px-2.5 sm:text-xs"
-                        >
-                          {qty}
-                        </button>
-                      ))}
+                            return (
+                              <div
+                                key={item}
+                                className={`flex items-center justify-between gap-1 rounded-xl border px-2 py-1.5 transition-colors ${existingDraft || isQtyOpen
+                                    ? "border-[#9e0059]/45 bg-[#9e0059]/[0.06]"
+                                    : "border-[#DFE3E8] bg-[#F8F9FA] hover:border-[#390099]/40 hover:bg-[#390099]/[0.04]"
+                                  }`}
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (existingDraft) {
+                                      setDraftItems((prev) =>
+                                        prev.filter(
+                                          (d) =>
+                                            !(
+                                              d.item_name === item &&
+                                              d.category === activeCategory
+                                            )
+                                        )
+                                      );
+                                      if (isQtyOpen) setPendingItemName(null);
+                                    } else {
+                                      addDraftItem(
+                                        item,
+                                        defaultQty,
+                                        activeCategory
+                                      );
+                                    }
+                                  }}
+                                  className="flex min-h-[28px] min-w-0 flex-1 items-center gap-1.5 text-left"
+                                >
+                                  {existingDraft ? (
+                                    <Check className="h-3.5 w-3.5 shrink-0 text-[#9e0059]" />
+                                  ) : (
+                                    <Plus className="h-3.5 w-3.5 shrink-0 text-[#390099]" />
+                                  )}
+                                  <span
+                                    className={`truncate text-xs font-medium ${existingDraft
+                                        ? "text-[#9e0059]"
+                                        : "text-[#000000]"
+                                      }`}
+                                  >
+                                    {item}
+                                  </span>
+                                </button>
+
+                                <button
+                                  type="button"
+                                  aria-label={`Change quantity for ${item}`}
+                                  onClick={() =>
+                                    setPendingItemName(isQtyOpen ? null : item)
+                                  }
+                                  className={`inline-flex shrink-0 items-center gap-0.5 rounded-md border px-1.5 py-0.5 text-[10px] font-medium transition-colors ${isQtyOpen
+                                      ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF]"
+                                      : existingDraft
+                                        ? "border-[#9e0059]/40 bg-[#FFFFFF] text-[#9e0059] hover:border-[#9e0059]"
+                                        : "border-[#DFE3E8] bg-[#FFFFFF] text-[#000000]/70 hover:border-[#390099] hover:text-[#390099]"
+                                    }`}
+                                >
+                                  <span>{activeQty}</span>
+                                  <ChevronDown
+                                    className={`h-2.5 w-2.5 transition-transform ${isQtyOpen ? "rotate-180" : ""
+                                      }`}
+                                  />
+                                </button>
+                              </div>
+                            );
+                          })}
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPendingItemName(
+                                pendingItemName === OTHER_SUB_ITEM
+                                  ? null
+                                  : OTHER_SUB_ITEM
+                              )
+                            }
+                            className={`flex min-h-[42px] items-center gap-1.5 rounded-xl border border-dashed px-2.5 py-1.5 text-left text-xs font-medium transition-colors ${pendingItemName === OTHER_SUB_ITEM
+                                ? "border-[#9e0059] bg-[#9e0059]/[0.06] text-[#9e0059]"
+                                : "border-[#DFE3E8] bg-[#FFFFFF] text-[#000000]/75 hover:border-[#390099]/50 hover:text-[#390099]"
+                              }`}
+                          >
+                            <Plus className="h-3.5 w-3.5 shrink-0 text-[#390099]" />
+                            <span className="truncate">Other item</span>
+                          </button>
+                        </div>
+                      )}
+
+                      {pendingItemName === OTHER_SUB_ITEM &&
+                        activeCategory !== "Others" && (
+                          <form
+                            onSubmit={handleAddCustomItem}
+                            className="flex gap-2 border-t border-[#DFE3E8] pt-2.5"
+                          >
+                            <Input
+                              placeholder={`Add custom ${activeCategory.toLowerCase()} item`}
+                              value={customItemName}
+                              onChange={(e) => setCustomItemName(e.target.value)}
+                              aria-label="Type the item"
+                              className="min-h-[44px] bg-[#F8F9FA]"
+                            />
+                            <Button type="submit" className="shrink-0 px-4">
+                              <Plus className="h-4 w-4" />
+                              Add
+                            </Button>
+                          </form>
+                        )}
+
+                      {/* Compact Inline Quantity Switcher inside the same connected card */}
+                      {pendingItemName &&
+                        pendingItemName !== OTHER_SUB_ITEM &&
+                        activeCategory !== "Others" && (
+                          <div className="space-y-2 border-t border-[#DFE3E8] pt-2.5">
+                            <div className="flex flex-wrap items-center justify-between gap-1.5">
+                              <p className="text-[11px] font-medium text-[#390099] sm:text-xs">
+                                Select quantity for {pendingItemName}:
+                              </p>
+                              {(() => {
+                                const match = priceBookEntries
+                                  .filter(
+                                    (e) =>
+                                      e.item_name.toLowerCase() ===
+                                      pendingItemName.trim().toLowerCase()
+                                  )
+                                  .sort(
+                                    (a, b) =>
+                                      Number(a.unit_price) -
+                                      Number(b.unit_price)
+                                  )[0];
+                                if (!match) return null;
+                                return (
+                                  <span className="rounded-full bg-[#9e0059]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#9e0059]">
+                                    Best price:{" "}
+                                    {formatCurrency(Number(match.unit_price))} /{" "}
+                                    {match.unit_label}
+                                    {match.store_or_note
+                                      ? ` (${match.store_or_note})`
+                                      : ""}
+                                  </span>
+                                );
+                              })()}
+                            </div>
+                            <div className="grid grid-cols-4 gap-1.5 sm:flex sm:flex-wrap">
+                              {QUANTITY_PILLS.map((qty) => {
+                                const currentSelected =
+                                  [...draftItems]
+                                    .reverse()
+                                    .find(
+                                      (d) =>
+                                        d.item_name === pendingItemName &&
+                                        d.category === activeCategory
+                                    )?.quantity_label === qty;
+                                return (
+                                  <button
+                                    key={qty}
+                                    type="button"
+                                    onClick={() =>
+                                      updateOrAddDraftQty(
+                                        pendingItemName,
+                                        qty,
+                                        activeCategory
+                                      )
+                                    }
+                                    className={`min-h-[28px] rounded-lg border px-1.5 py-0.5 text-center text-[11px] font-medium transition-colors sm:min-h-[30px] sm:px-2.5 sm:text-xs ${currentSelected
+                                        ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF]"
+                                        : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000] hover:border-[#9e0059] hover:bg-[#9e0059] hover:text-[#FFFFFF]"
+                                      }`}
+                                  >
+                                    {qty}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
                     </div>
                   </div>
-                )}
+                </div>
 
                 {/* Optional Custom Item Fallback */}
                 {activeCategory !== "Others" && pendingItemName !== OTHER_SUB_ITEM && (
-                <form
-                  onSubmit={handleAddCustomItem}
-                  className="grid grid-cols-12 gap-2 border-t border-dashed border-[#919EAB]/25 pt-4"
-                >
-                  <div className="col-span-12 sm:col-span-6">
-                    <Input
-                      placeholder="Other item (optional)"
-                      value={customItemName}
-                      onChange={(e) => setCustomItemName(e.target.value)}
-                    />
-                  </div>
-                  <div className="col-span-7 sm:col-span-3">
-                    <Input
-                      placeholder="Qty (e.g. 500g)"
-                      value={customQty}
-                      onChange={(e) => setCustomQty(e.target.value)}
-                    />
-                  </div>
-                  <div className="col-span-5 sm:col-span-3">
-                    <Button type="submit" variant="outline" className="w-full min-h-[44px]">
-                      <Plus className="h-4 w-4" />
-                      Add
-                    </Button>
-                  </div>
-                </form>
+                  <form
+                    onSubmit={handleAddCustomItem}
+                    className="grid grid-cols-12 gap-2 border-t border-dashed border-[#919EAB]/25 pt-4"
+                  >
+                    <div className="col-span-12 sm:col-span-6">
+                      <Input
+                        placeholder="Other item (optional)"
+                        value={customItemName}
+                        onChange={(e) => setCustomItemName(e.target.value)}
+                      />
+                    </div>
+                    <div className="col-span-7 sm:col-span-3">
+                      <Input
+                        placeholder="Qty (e.g. 500g)"
+                        value={customQty}
+                        onChange={(e) => setCustomQty(e.target.value)}
+                      />
+                    </div>
+                    <div className="col-span-5 sm:col-span-3">
+                      <Button type="submit" variant="outline" className="w-full min-h-[44px]">
+                        <Plus className="h-4 w-4" />
+                        Add
+                      </Button>
+                    </div>
+                  </form>
                 )}
 
                 {/* Progressive Disclosure: Secondary Errand Options (Recipient + Paper List OCR) */}
@@ -860,18 +1030,16 @@ export function MarketTab({
                       More details (Assign member / Scan paper list)
                     </span>
                     <ChevronDown
-                      className={`h-4 w-4 transition-transform duration-200 ${
-                        builderMoreOpen ? "rotate-180" : ""
-                      }`}
+                      className={`h-4 w-4 transition-transform duration-200 ${builderMoreOpen ? "rotate-180" : ""
+                        }`}
                     />
                   </button>
 
                   <div
-                    className={`grid transition-all duration-200 ease-out ${
-                      builderMoreOpen
+                    className={`grid transition-all duration-200 ease-out ${builderMoreOpen
                         ? "grid-rows-[1fr] opacity-100"
                         : "grid-rows-[0fr] opacity-0"
-                    }`}
+                      }`}
                   >
                     <div className="overflow-hidden">
                       <div className="space-y-4 border-t border-dashed border-[#DFE3E8] px-4 pb-4 pt-3.5">
@@ -884,11 +1052,10 @@ export function MarketTab({
                             <button
                               type="button"
                               onClick={() => setAssignedTo(null)}
-                              className={`flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-all ${
-                                assignedTo === null
+                              className={`flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-all ${assignedTo === null
                                   ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
                                   : "border-[#DFE3E8] bg-[#FFFFFF] text-[#000000] hover:border-[#9e0059]"
-                              }`}
+                                }`}
                             >
                               <Users className="h-4 w-4 shrink-0" />
                               <span className="truncate">Anyone Outside</span>
@@ -901,11 +1068,10 @@ export function MarketTab({
                                   key={member.id}
                                   type="button"
                                   onClick={() => setAssignedTo(member.id)}
-                                  className={`flex h-9 items-center gap-1.5 rounded-full border pl-1.5 pr-3 text-xs font-medium transition-all ${
-                                    selected
+                                  className={`flex h-9 items-center gap-1.5 rounded-full border pl-1.5 pr-3 text-xs font-medium transition-all ${selected
                                       ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
                                       : "border-[#DFE3E8] bg-[#FFFFFF] text-[#000000] hover:border-[#9e0059]"
-                                  }`}
+                                    }`}
                                 >
                                   <MemberAvatar
                                     member={member}
@@ -941,7 +1107,7 @@ export function MarketTab({
                                   Have a paper list?
                                 </p>
                                 <p className="text-[11px] font-normal text-[#000000]/75">
-                                  Snap a photo — AI reads items &amp; quantities
+                                  Snap a photo - AI reads items &amp; quantities
                                 </p>
                               </div>
                             </div>
@@ -989,36 +1155,84 @@ export function MarketTab({
                   </div>
                 ) : (
                   <div className="max-h-80 space-y-2 overflow-y-auto pr-1">
-                    {draftItems.map((it) => (
-                      <div
-                        key={it.localId}
-                        className="flex items-center justify-between gap-2 rounded-xl border border-[#DFE3E8] bg-[#F8F9FA] px-3 py-2"
-                      >
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-medium text-[#000000]">
-                            {it.item_name}{" "}
-                            <span className="ml-1 rounded-full bg-[#FFFFFF] px-2 py-0.5 text-xs font-medium text-[#390099] border border-[#DFE3E8]">
-                              {it.quantity_label}
-                            </span>
-                          </p>
-                          <p className="text-xs font-normal text-[#000000]">
-                            {it.category}
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          aria-label={`Remove ${it.item_name}`}
-                          onClick={() =>
-                            setDraftItems((prev) =>
-                              prev.filter((d) => d.localId !== it.localId)
-                            )
-                          }
-                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#ff0054] hover:bg-[#ff0054]/10"
+                    {draftItems.map((it) => {
+                      const isEditingQty = editingDraftId === it.localId;
+                      return (
+                        <div
+                          key={it.localId}
+                          className="space-y-2 rounded-xl border border-[#DFE3E8] bg-[#F8F9FA] px-3 py-2"
                         >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                    ))}
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-[#000000]">
+                                <span className="truncate">{it.item_name}</span>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setEditingDraftId(
+                                      isEditingQty ? null : it.localId
+                                    )
+                                  }
+                                  className={`inline-flex items-center gap-0.5 rounded-full border px-2 py-0.5 text-xs font-medium transition-colors ${isEditingQty
+                                      ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF]"
+                                      : "border-[#DFE3E8] bg-[#FFFFFF] text-[#390099] hover:border-[#9e0059]"
+                                    }`}
+                                >
+                                  <span>{it.quantity_label}</span>
+                                  <ChevronDown
+                                    className={`h-3 w-3 transition-transform ${isEditingQty ? "rotate-180" : ""
+                                      }`}
+                                  />
+                                </button>
+                              </p>
+                              <p className="text-xs font-normal text-[#000000]/65">
+                                {it.category}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              aria-label={`Remove ${it.item_name}`}
+                              onClick={() => {
+                                setDraftItems((prev) =>
+                                  prev.filter((d) => d.localId !== it.localId)
+                                );
+                                if (isEditingQty) setEditingDraftId(null);
+                              }}
+                              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#ff0054] hover:bg-[#ff0054]/10"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+
+                          {isEditingQty && (
+                            <div className="grid grid-cols-4 gap-1 border-t border-[#DFE3E8] pt-2">
+                              {QUANTITY_PILLS.map((qty) => (
+                                <button
+                                  key={qty}
+                                  type="button"
+                                  onClick={() => {
+                                    setDraftItems((prev) =>
+                                      prev.map((d) =>
+                                        d.localId === it.localId
+                                          ? { ...d, quantity_label: qty }
+                                          : d
+                                      )
+                                    );
+                                    setEditingDraftId(null);
+                                  }}
+                                  className={`min-h-[26px] rounded-lg border px-1 py-0.5 text-center text-[11px] font-medium transition-colors ${it.quantity_label === qty
+                                      ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF]"
+                                      : "border-[#DFE3E8] bg-[#FFFFFF] text-[#000000] hover:border-[#9e0059]"
+                                    }`}
+                                >
+                                  {qty}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
 
@@ -1049,9 +1263,9 @@ export function MarketTab({
                   <p className="truncate text-[11px] font-normal text-[#000000]">
                     {assignedTo
                       ? `For ${(
-                          members.find((m) => m.id === assignedTo)?.full_name ||
-                          "Family"
-                        ).split(" ")[0]}`
+                        members.find((m) => m.id === assignedTo)?.full_name ||
+                        "Family"
+                      ).split(" ")[0]}`
                       : "For anyone outside"}
                   </p>
                 </div>
@@ -1097,69 +1311,131 @@ export function MarketTab({
                 )}
               </div>
 
-              <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1">
-                {[
-                  { id: "all", label: "All" },
-                  { id: "week", label: "This Week" },
-                  { id: "mine", label: "My Entries" },
-                  { id: "shared", label: "Shared" },
-                ].map((chip) => {
-                  const active = boardFilter === chip.id && !boardMemberId;
-                  return (
-                    <button
-                      key={chip.id}
-                      type="button"
-                      onClick={() => {
-                        setBoardFilter(
-                          chip.id as "all" | "week" | "mine" | "shared"
-                        );
-                        setBoardMemberId(null);
-                      }}
-                      className={`inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border px-3 text-xs font-medium transition-colors ${
-                        active
-                          ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
-                          : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000] hover:border-[#9e0059] hover:bg-[#FFFFFF]"
-                      }`}
-                    >
-                      {chip.label}
-                    </button>
-                  );
-                })}
+              {/* Primary Pills + Expandable "+N more" Drawer (Zero Hidden Scroll) */}
+              {(() => {
+                const secondaryCount = 1 + (members.length > 1 ? members.length : 0);
+                const activeSecondaryLabel = boardMemberId
+                  ? boardMemberId === profile.id
+                    ? "Me"
+                    : (memberMap.get(boardMemberId)?.full_name || "Member").split(" ")[0]
+                  : boardFilter === "shared"
+                    ? "Shared"
+                    : null;
 
-                {members.length > 1 &&
-                  members.map((m, idx) => {
-                    const selected = boardMemberId === m.id;
-                    const shortName =
-                      m.id === profile.id
-                        ? "Me"
-                        : (m.full_name || "Member").split(" ")[0];
-                    return (
+                return (
+                  <div className="space-y-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {[
+                        { id: "all", label: "All" },
+                        { id: "week", label: "This Week" },
+                        { id: "mine", label: "My Entries" },
+                      ].map((chip) => {
+                        const active = boardFilter === chip.id && !boardMemberId;
+                        return (
+                          <button
+                            key={chip.id}
+                            type="button"
+                            onClick={() => {
+                              setBoardFilter(
+                                chip.id as "all" | "week" | "mine" | "shared"
+                              );
+                              setBoardMemberId(null);
+                            }}
+                            className={`inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border px-3 text-xs font-medium transition-colors ${active
+                                ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
+                                : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000] hover:border-[#9e0059] hover:bg-[#FFFFFF]"
+                              }`}
+                          >
+                            {chip.label}
+                          </button>
+                        );
+                      })}
+
                       <button
-                        key={m.id}
                         type="button"
-                        onClick={() => {
-                          setBoardMemberId((prev) =>
-                            prev === m.id ? null : m.id
-                          );
-                          setBoardFilter("all");
-                        }}
-                        className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border pl-1.5 pr-2.5 text-xs font-medium transition-colors ${
-                          selected
+                        aria-expanded={showAllBoardFilters}
+                        onClick={() => setShowAllBoardFilters((prev) => !prev)}
+                        className={`inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 text-xs font-medium transition-colors ${!showAllBoardFilters && activeSecondaryLabel
                             ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
-                            : "border-[#DFE3E8] bg-[#FFFFFF] text-[#000000] hover:border-[#9e0059]"
-                        }`}
+                            : "border-[#9e0059]/30 bg-[#9e0059]/10 text-[#9e0059] hover:bg-[#9e0059]/15"
+                          }`}
                       >
-                        <MemberAvatar
-                          member={m}
-                          colorIndex={idx}
-                          size="xs"
-                          isCurrentUser={false}
+                        <span>
+                          {showAllBoardFilters
+                            ? "Less"
+                            : activeSecondaryLabel
+                              ? secondaryCount > 1
+                                ? `${activeSecondaryLabel} • +${secondaryCount - 1}`
+                                : activeSecondaryLabel
+                              : `+${secondaryCount} more`}
+                        </span>
+                        <ChevronDown
+                          className={`h-3.5 w-3.5 transition-transform duration-200 ${showAllBoardFilters ? "rotate-180" : ""
+                            }`}
                         />
-                        <span>{shortName}</span>
                       </button>
-                    );
-                  })}
-              </div>
+                    </div>
+
+                    <div
+                      className={`grid transition-all duration-200 ease-out ${showAllBoardFilters
+                          ? "grid-rows-[1fr] opacity-100"
+                          : "grid-rows-[0fr] opacity-0"
+                        }`}
+                    >
+                      <div className="overflow-hidden">
+                        <div className="flex flex-wrap items-center gap-1.5 pt-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setBoardFilter("shared");
+                              setBoardMemberId(null);
+                            }}
+                            className={`inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border px-3 text-xs font-medium transition-colors ${boardFilter === "shared" && !boardMemberId
+                                ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
+                                : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000] hover:border-[#9e0059] hover:bg-[#FFFFFF]"
+                              }`}
+                          >
+                            Shared
+                          </button>
+
+                          {members.length > 1 &&
+                            members.map((m, idx) => {
+                              const selected = boardMemberId === m.id;
+                              const shortName =
+                                m.id === profile.id
+                                  ? "Me"
+                                  : (m.full_name || "Member").split(" ")[0];
+                              return (
+                                <button
+                                  key={m.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setBoardMemberId((prev) =>
+                                      prev === m.id ? null : m.id
+                                    );
+                                    setBoardFilter("all");
+                                  }}
+                                  className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border pl-1.5 pr-2.5 text-xs font-medium transition-colors ${selected
+                                      ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
+                                      : "border-[#DFE3E8] bg-[#FFFFFF] text-[#000000] hover:border-[#9e0059]"
+                                    }`}
+                                >
+                                  <MemberAvatar
+                                    member={m}
+                                    colorIndex={idx}
+                                    size="xs"
+                                    isCurrentUser={false}
+                                  />
+                                  <span>{shortName}</span>
+                                </button>
+                              );
+                            })}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           )}
 
@@ -1217,11 +1493,10 @@ export function MarketTab({
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
                             <span
-                              className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                                req.status === "in_progress"
+                              className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${req.status === "in_progress"
                                   ? "bg-[#9e0059]/10 text-[#9e0059]"
                                   : "bg-[#390099]/10 text-[#390099]"
-                              }`}
+                                }`}
                             >
                               {req.status === "in_progress"
                                 ? "Shopping Now"
@@ -1290,28 +1565,25 @@ export function MarketTab({
                                 key={it.id}
                                 type="button"
                                 onClick={() => handleToggleItemBought(req, it)}
-                                className={`flex min-h-[52px] w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors ${
-                                  it.is_bought
+                                className={`flex min-h-[52px] w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors ${it.is_bought
                                     ? "border-[#9e0059]/30 bg-[#9e0059]/5"
                                     : "border-[#DFE3E8] bg-[#F8F9FA] hover:bg-[#FFFFFF]"
-                                }`}
+                                  }`}
                               >
                                 <div className="flex min-w-0 items-center gap-3">
                                   <span
-                                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border ${
-                                      it.is_bought
+                                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border ${it.is_bought
                                         ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF]"
                                         : "border-[#D1D5DB] bg-[#FFFFFF]"
-                                    }`}
+                                      }`}
                                   >
                                     {it.is_bought && (
                                       <Check className="h-4 w-4" />
                                     )}
                                   </span>
                                   <span
-                                    className={`truncate text-sm font-medium text-[#000000] ${
-                                      it.is_bought ? "line-through" : ""
-                                    }`}
+                                    className={`truncate text-sm font-medium text-[#000000] ${it.is_bought ? "line-through" : ""
+                                      }`}
                                   >
                                     {it.item_name}
                                   </span>

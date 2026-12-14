@@ -154,7 +154,7 @@ export function NotificationsDrawer({
               id: `rt-exp-${row.id}`,
               kind: "expense",
               title: `${who} logged ${formatCurrency(Number(row.amount || 0))}`,
-              subtitle: `${row.category}${row.note ? ` — ${row.note}` : ""}`,
+              subtitle: `${row.category}${row.note ? ` - ${row.note}` : ""}`,
               targetTab: "home",
               timeLabel: "Just now",
             },
@@ -329,9 +329,8 @@ export function NotificationsDrawer({
       items.push({
         id: `rem-vendors-${unpaidVendors.length}`,
         kind: "reminder",
-        title: `${unpaidVendors.length} unpaid helper${
-          unpaidVendors.length === 1 ? "" : "s"
-        } / bill${unpaidVendors.length === 1 ? "" : "s"}`,
+        title: `${unpaidVendors.length} unpaid helper${unpaidVendors.length === 1 ? "" : "s"
+          } / bill${unpaidVendors.length === 1 ? "" : "s"}`,
         subtitle: unpaidVendors
           .slice(0, 2)
           .map((v) => v.name)
@@ -366,9 +365,8 @@ export function NotificationsDrawer({
       items.push({
         id: `rem-shop-${toBuy.length}`,
         kind: "shopping",
-        title: `${toBuy.length} item${
-          toBuy.length === 1 ? "" : "s"
-        } on Shopping List`,
+        title: `${toBuy.length} item${toBuy.length === 1 ? "" : "s"
+          } on Shopping List`,
         subtitle: toBuy
           .slice(0, 3)
           .map((i) => i.item_name)
@@ -419,7 +417,7 @@ export function NotificationsDrawer({
         id,
         kind: "expense",
         title: `${who} added ${formatCurrency(Number(exp.amount || 0))}`,
-        subtitle: `${exp.category}${exp.note ? ` — ${exp.note}` : ""}`,
+        subtitle: `${exp.category}${exp.note ? ` - ${exp.note}` : ""}`,
         targetTab: "home",
         timeLabel: formatShortDate(exp.expense_date),
       });
@@ -547,172 +545,170 @@ export function NotificationsDrawer({
 
   const drawerPortal = mounted
     ? createPortal(
-        <>
-          {open && (
-            <div
-              className="fixed inset-0 z-[90] bg-black/40 backdrop-blur-[1px]"
+      <>
+        {open && (
+          <div
+            className="fixed inset-0 z-[90] bg-black/40 backdrop-blur-[1px]"
+            onClick={() => setOpen(false)}
+            aria-hidden="true"
+          />
+        )}
+
+        <aside
+          aria-label="Notifications Panel"
+          aria-hidden={!open}
+          className={`fixed inset-y-0 right-0 z-[100] flex w-full max-w-sm flex-col border-l border-[#DFE3E8] bg-[#FFFFFF] text-[#000000] shadow-2xl transition-all duration-300 ease-out ${open
+              ? "visible translate-x-0 opacity-100"
+              : "invisible pointer-events-none translate-x-full opacity-0"
+            }`}
+        >
+          <div className="flex items-center justify-between border-b border-[#DFE3E8] px-5 py-4">
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-lg font-medium text-[#000000]">
+                  Notifications
+                </h2>
+                {unreadCount > 0 && (
+                  <span className="rounded-full bg-[#ff0054]/10 px-2 py-0.5 text-xs font-medium text-[#ff0054]">
+                    {unreadCount} new
+                  </span>
+                )}
+              </div>
+              <p className="text-xs font-normal text-[#000000]">
+                Live family updates & reminders
+              </p>
+            </div>
+            <button
+              type="button"
+              aria-label="Close notifications"
               onClick={() => setOpen(false)}
-              aria-hidden="true"
-            />
+              className="inline-flex h-12 w-12 items-center justify-center rounded-xl text-[#000000] hover:bg-[#F8F9FA]"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          {phonePermission !== "granted" && phonePermission !== "unknown" && (
+            <div className="border-b border-[#DFE3E8] bg-[#F8F9FA] px-5 py-3">
+              <p className="text-sm font-medium text-[#000000]">
+                Phone notifications are off
+              </p>
+              <p className="mt-0.5 text-xs font-normal text-[#000000]/70">
+                Allow alerts so new family updates also appear on this phone.
+              </p>
+              {phonePermission === "denied" ? (
+                <p className="mt-2 text-xs font-medium text-[#000000]/70">
+                  Turn notifications on for Spendli in your phone settings.
+                </p>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void turnOnPhoneAlerts()}
+                  className="mt-2 inline-flex min-h-[40px] items-center rounded-xl bg-[#390099] px-3 text-xs font-medium text-[#FFFFFF]"
+                >
+                  Allow phone alerts
+                </button>
+              )}
+            </div>
           )}
 
-          <aside
-            aria-label="Notifications Panel"
-            aria-hidden={!open}
-            className={`fixed inset-y-0 right-0 z-[100] flex w-full max-w-sm flex-col border-l border-[#DFE3E8] bg-[#FFFFFF] text-[#000000] shadow-2xl transition-all duration-300 ease-out ${
-              open
-                ? "visible translate-x-0 opacity-100"
-                : "invisible pointer-events-none translate-x-full opacity-0"
-            }`}
-          >
-            <div className="flex items-center justify-between border-b border-[#DFE3E8] px-5 py-4">
+          {notifications.length > 0 && (
+            <div className="flex items-center justify-between gap-2 border-b border-[#DFE3E8] bg-[#F8F9FA] px-5 py-2">
               <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-lg font-medium text-[#000000]">
-                    Notifications
-                  </h2>
-                  {unreadCount > 0 && (
-                    <span className="rounded-full bg-[#ff0054]/10 px-2 py-0.5 text-xs font-medium text-[#ff0054]">
-                      {unreadCount} new
-                    </span>
-                  )}
-                </div>
-                <p className="text-xs font-normal text-[#000000]">
-                  Live family updates & reminders
-                </p>
-              </div>
-              <button
-                type="button"
-                aria-label="Close notifications"
-                onClick={() => setOpen(false)}
-                className="inline-flex h-12 w-12 items-center justify-center rounded-xl text-[#000000] hover:bg-[#F8F9FA]"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            {phonePermission !== "granted" && phonePermission !== "unknown" && (
-              <div className="border-b border-[#DFE3E8] bg-[#F8F9FA] px-5 py-3">
-                <p className="text-sm font-medium text-[#000000]">
-                  Phone notifications are off
-                </p>
-                <p className="mt-0.5 text-xs font-normal text-[#000000]/70">
-                  Allow alerts so new family updates also appear on this phone.
-                </p>
-                {phonePermission === "denied" ? (
-                  <p className="mt-2 text-xs font-medium text-[#000000]/70">
-                    Turn notifications on for Spendli in your phone settings.
-                  </p>
-                ) : (
+                {unreadCount > 0 && (
                   <button
                     type="button"
-                    onClick={() => void turnOnPhoneAlerts()}
-                    className="mt-2 inline-flex min-h-[40px] items-center rounded-xl bg-[#390099] px-3 text-xs font-medium text-[#FFFFFF]"
+                    onClick={markAllRead}
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium text-[#390099] transition-colors hover:bg-[#390099]/10"
                   >
-                    Allow phone alerts
+                    <CheckCheck className="h-4 w-4" />
+                    Read all
                   </button>
                 )}
               </div>
-            )}
+              <button
+                type="button"
+                onClick={clearAll}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium text-[#ff0054] transition-colors hover:bg-[#ff0054]/10"
+              >
+                <Trash2 className="h-4 w-4" />
+                Clear all
+              </button>
+            </div>
+          )}
 
-            {notifications.length > 0 && (
-              <div className="flex items-center justify-between gap-2 border-b border-[#DFE3E8] bg-[#F8F9FA] px-5 py-2">
-                <div>
-                  {unreadCount > 0 && (
-                    <button
-                      type="button"
-                      onClick={markAllRead}
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium text-[#390099] transition-colors hover:bg-[#390099]/10"
-                    >
-                      <CheckCheck className="h-4 w-4" />
-                      Read all
-                    </button>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  onClick={clearAll}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium text-[#ff0054] transition-colors hover:bg-[#ff0054]/10"
-                >
-                  <Trash2 className="h-4 w-4" />
-                  Clear all
-                </button>
+          <div className="flex-1 space-y-2.5 overflow-y-auto p-4">
+            {notifications.length === 0 ? (
+              <div className="flex h-60 flex-col items-center justify-center rounded-2xl border border-dashed border-[#DFE3E8] bg-[#F8F9FA] p-6 text-center">
+                <Sparkles className="mb-2 h-7 w-7 text-[#9e0059]" />
+                <p className="text-sm font-medium text-[#000000]">
+                  All caught up!
+                </p>
+                <p className="mt-1 text-xs font-normal text-[#000000]">
+                  New family expenses and reminders will appear here live.
+                </p>
               </div>
-            )}
+            ) : (
+              notifications.map((item) => {
+                const isUnread = !readIds[item.id];
+                const iconEl =
+                  item.kind === "alert" ? (
+                    <AlertTriangle className="h-5 w-5 text-[#ff0054]" />
+                  ) : item.kind === "reminder" ? (
+                    <CalendarClock className="h-5 w-5 text-[#390099]" />
+                  ) : item.kind === "shopping" ? (
+                    <ShoppingBag className="h-5 w-5 text-[#9e0059]" />
+                  ) : (
+                    <Wallet className="h-5 w-5 text-[#390099]" />
+                  );
 
-            <div className="flex-1 space-y-2.5 overflow-y-auto p-4">
-              {notifications.length === 0 ? (
-                <div className="flex h-60 flex-col items-center justify-center rounded-2xl border border-dashed border-[#DFE3E8] bg-[#F8F9FA] p-6 text-center">
-                  <Sparkles className="mb-2 h-7 w-7 text-[#9e0059]" />
-                  <p className="text-sm font-medium text-[#000000]">
-                    All caught up!
-                  </p>
-                  <p className="mt-1 text-xs font-normal text-[#000000]">
-                    New family expenses and reminders will appear here live.
-                  </p>
-                </div>
-              ) : (
-                notifications.map((item) => {
-                  const isUnread = !readIds[item.id];
-                  const iconEl =
-                    item.kind === "alert" ? (
-                      <AlertTriangle className="h-5 w-5 text-[#ff0054]" />
-                    ) : item.kind === "reminder" ? (
-                      <CalendarClock className="h-5 w-5 text-[#390099]" />
-                    ) : item.kind === "shopping" ? (
-                      <ShoppingBag className="h-5 w-5 text-[#9e0059]" />
-                    ) : (
-                      <Wallet className="h-5 w-5 text-[#390099]" />
-                    );
-
-                  const badgeBg =
-                    item.kind === "alert"
-                      ? "bg-[#ff0054]/10"
-                      : item.kind === "shopping"
+                const badgeBg =
+                  item.kind === "alert"
+                    ? "bg-[#ff0054]/10"
+                    : item.kind === "shopping"
                       ? "bg-[#9e0059]/10"
                       : "bg-[#390099]/10";
 
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => handleItemClick(item)}
-                      className={`flex min-h-[68px] w-full items-start gap-3 rounded-2xl border p-3.5 text-left transition-colors ${
-                        isUnread
-                          ? "border-[#390099]/40 bg-[#F8F9FA]"
-                          : "border-[#DFE3E8] bg-[#FFFFFF]"
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleItemClick(item)}
+                    className={`flex min-h-[68px] w-full items-start gap-3 rounded-2xl border p-3.5 text-left transition-colors ${isUnread
+                        ? "border-[#390099]/40 bg-[#F8F9FA]"
+                        : "border-[#DFE3E8] bg-[#FFFFFF]"
                       }`}
+                  >
+                    <div
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${badgeBg}`}
                     >
-                      <div
-                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${badgeBg}`}
-                      >
-                        {iconEl}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-start justify-between gap-2">
-                          <p className="text-sm font-medium text-[#000000]">
-                            {item.title}
-                          </p>
-                          {isUnread && (
-                            <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#390099]" />
-                          )}
-                        </div>
-                        <p className="mt-0.5 truncate text-xs font-normal text-[#000000]">
-                          {item.subtitle}
+                      {iconEl}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-sm font-medium text-[#000000]">
+                          {item.title}
                         </p>
-                        <p className="mt-1 text-[11px] font-normal text-[#000000]">
-                          {item.timeLabel}
-                        </p>
+                        {isUnread && (
+                          <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#390099]" />
+                        )}
                       </div>
-                    </button>
-                  );
-                })
-              )}
-            </div>
-          </aside>
-        </>,
-        document.body
-      )
+                      <p className="mt-0.5 truncate text-xs font-normal text-[#000000]">
+                        {item.subtitle}
+                      </p>
+                      <p className="mt-1 text-[11px] font-normal text-[#000000]">
+                        {item.timeLabel}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </aside>
+      </>,
+      document.body
+    )
     : null;
 
   return (

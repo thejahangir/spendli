@@ -57,7 +57,7 @@ export function SummaryShareModal({
 
   function buildShareText(): string {
     const lines: string[] = [
-      `🏠 *${household.name} — ${monthLabel} Summary*`,
+      `🏠 *${household.name} - ${monthLabel} Summary*`,
       ``,
       `Total Family Spend: *${formatCurrency(totalSpent)}*`,
       `Monthly Budget: ${formatCurrency(budgetLimit)}`,
@@ -154,9 +154,8 @@ export function SummaryShareModal({
                 >
                   <span className="font-normal text-[#000000]">{jar.name}</span>
                   <span
-                    className={`font-medium ${
-                      isAlert ? "text-[#ff0054]" : "text-[#000000]"
-                    }`}
+                    className={`font-medium ${isAlert ? "text-[#ff0054]" : "text-[#000000]"
+                      }`}
                   >
                     {formatCurrency(jar.spent)} /{" "}
                     {formatCurrency(jar.monthly_limit)}

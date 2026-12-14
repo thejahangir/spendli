@@ -40,10 +40,9 @@ function buildDeterministicAnswer(
     const total = matched.reduce((s, e) => s + Number(e.amount || 0), 0);
     const answer =
       matched.length > 0
-        ? `Your family spent ${formatInr(total)} on medical and medicines across ${matched.length} ${
-            matched.length === 1 ? "visit" : "visits"
-          } in ${currentYear}. You can see every matching medical entry right below.`
-        : `Great news — no medical expenses were logged in ${currentYear} so far. Everything in your medical budget is untouched.`;
+        ? `Your family spent ${formatInr(total)} on medical and medicines across ${matched.length} ${matched.length === 1 ? "visit" : "visits"
+        } in ${currentYear}. You can see every matching medical entry right below.`
+        : `Great news, no medical expenses were logged in ${currentYear} so far. Everything in your medical budget is untouched.`;
     return { answer, matchedExpenses: matched.slice(0, 6) };
   }
 
@@ -85,13 +84,13 @@ function buildDeterministicAnswer(
     const answer =
       thisTotal > prevTotal
         ? `This month is ${formatInr(thisTotal - prevTotal)} higher than last month (${formatInr(
-            thisTotal
-          )} vs ${formatInr(prevTotal)}), mostly because ${topDriver} went up by ${formatInr(
-            topDiff
-          )}. The biggest entries from this month are shown below.`
-        : `Good news — this month (${formatInr(thisTotal)}) is actually ${formatInr(
-            prevTotal - thisTotal
-          )} lower than last month (${formatInr(prevTotal)}). Your biggest recent spends are listed below.`;
+          thisTotal
+        )} vs ${formatInr(prevTotal)}), mostly because ${topDriver} went up by ${formatInr(
+          topDiff
+        )}. The biggest entries from this month are shown below.`
+        : `Good news, this month (${formatInr(thisTotal)}) is actually ${formatInr(
+          prevTotal - thisTotal
+        )} lower than last month (${formatInr(prevTotal)}). Your biggest recent spends are listed below.`;
 
     const sortedTop = [...thisExp]
       .sort((a, b) => Number(b.amount) - Number(a.amount))
@@ -115,9 +114,8 @@ function buildDeterministicAnswer(
       .reduce((s, e) => s + Number(e.amount || 0), 0);
 
     const answer = topOne
-      ? `Your biggest grocery bill was ${formatInr(Number(topOne.amount))} for ${
-          topOne.note || topOne.category
-        }, with ${formatInr(totalGroceries)} spent on groceries this month. Here are your highest grocery spends below.`
+      ? `Your biggest grocery bill was ${formatInr(Number(topOne.amount))} for ${topOne.note || topOne.category
+      }, with ${formatInr(totalGroceries)} spent on groceries this month. Here are your highest grocery spends below.`
       : `No grocery purchases have been logged yet. Once you add groceries or bring items home, the costliest ones will appear here.`;
     return { answer, matchedExpenses: groceryMatched.slice(0, 6) };
   }
@@ -158,18 +156,17 @@ function buildDeterministicAnswer(
   const matched =
     keywords.length > 0
       ? expenses.filter((e) => {
-          const jarName = e.jar_id ? jarMap.get(e.jar_id) || "" : "";
-          const hay = `${e.category} ${e.note || ""} ${jarName}`.toLowerCase();
-          return keywords.some((kw) => hay.includes(kw));
-        })
+        const jarName = e.jar_id ? jarMap.get(e.jar_id) || "" : "";
+        const hay = `${e.category} ${e.note || ""} ${jarName}`.toLowerCase();
+        return keywords.some((kw) => hay.includes(kw));
+      })
       : expenses.filter((e) => e.expense_date.startsWith(currentMonth));
 
   const sumMatched = matched.reduce((s, e) => s + Number(e.amount || 0), 0);
   const answer =
     matched.length > 0
-      ? `We found ${matched.length} matching ${
-          matched.length === 1 ? "spend" : "spends"
-        } totaling ${formatInr(sumMatched)}. Check the matching entries listed below.`
+      ? `We found ${matched.length} matching ${matched.length === 1 ? "spend" : "spends"
+      } totaling ${formatInr(sumMatched)}. Check the matching entries listed below.`
       : `We couldn't find expenses matching that exact question yet. Try one of the quick questions above or add a few more spends.`;
 
   return { answer, matchedExpenses: matched.slice(0, 6) };
