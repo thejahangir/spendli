@@ -1,15 +1,19 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Camera,
   Check,
+  ChevronDown,
   Plus,
+  Search,
   Send,
   ShoppingBag,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
   Users,
+  X,
 } from "lucide-react";
 import type {
   BudgetJar,
@@ -21,12 +25,16 @@ import type {
 } from "@/types/database";
 import { pushFamilyAlert } from "@/lib/native-notify";
 import { createClient } from "@/lib/supabase/client";
-import { formatCurrency, formatShortDate } from "@/lib/utils";
+import { formatCurrency, formatShortDate, getTodayIso } from "@/lib/utils";
 import { MarketCheckoutModal } from "@/components/market-checkout-modal";
 import { PriceMemoryCard } from "@/components/price-memory-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
+import { MemberAvatar } from "@/components/ui/member-avatar";
+import { StickyDateGroup } from "@/components/ui/sticky-date-group";
+import { UndoToast, type UndoToastState } from "@/components/ui/undo-toast";
 
 interface MarketTabProps {
   profile: Profile;
@@ -108,7 +116,26 @@ export function MarketTab({
     marketRequests.some((r) => r.status !== "completed") ? "board" : "build"
   );
 
-  // Builder state
+  // Optimistic local state for snappy UI + rollback
+  const [optimisticRequests, setOptimisticRequests] =
+    useState<MarketRequest[]>(marketRequests);
+  useEffect(() => {
+    setOptimisticRequests(marketRequests);
+  }, [marketRequests]);
+
+  const [undoToast, setUndoToast] = useState<UndoToastState | null>(null);
+  const deleteTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(
+    new Map()
+  );
+
+  useEffect(() => {
+    const timers = deleteTimersRef.current;
+    return () => {
+      for (const t of timers.values()) clearTimeout(t);
+    };
+  }, []);
+
+  // Builder state (with progressive disclosure for secondary fields)
   const [assignedTo, setAssignedTo] = useState<string | null>(null);
   const runTitle = "Evening Market Run";
   const [activeCategory, setActiveCategory] = useState("Milk & Daily");
@@ -117,6 +144,14 @@ export function MarketTab({
   const [customQty, setCustomQty] = useState("1 Pack");
   const [draftItems, setDraftItems] = useState<DraftItem[]>([]);
   const [sending, setSending] = useState(false);
+  const [builderMoreOpen, setBuilderMoreOpen] = useState(false);
+
+  // Unified Search + Filter Pills for Errand Board
+  const [boardSearch, setBoardSearch] = useState("");
+  const [boardFilter, setBoardFilter] = useState<
+    "all" | "week" | "mine" | "shared"
+  >("all");
+  const [boardMemberId, setBoardMemberId] = useState<string | null>(null);
 
   // Slip OCR state
   const slipInputRef = useRef<HTMLInputElement | null>(null);
@@ -129,11 +164,129 @@ export function MarketTab({
     null
   );
 
-  const memberMap = new Map(members.map((m) => [m.id, m]));
-  const openRequests = marketRequests.filter((r) => r.status !== "completed");
-  const completedRequests = marketRequests.filter(
+  const memberMap = useMemo(
+    () => new Map(members.map((m) => [m.id, m])),
+    [members]
+  );
+
+  const quickPickMarketChips = useMemo(() => {
+    const counts = new Map<
+      string,
+      { item_name: string; quantity_label: string; category: string; count: number }
+    >();
+    for (const req of optimisticRequests) {
+      for (const it of req.market_request_items || []) {
+        const key = it.item_name.toLowerCase().trim();
+        const cur = counts.get(key) || {
+          item_name: it.item_name,
+          quantity_label: it.quantity_label || "1 Pack",
+          category: it.category || "Groceries",
+          count: 0,
+        };
+        cur.count += 1;
+        counts.set(key, cur);
+      }
+    }
+    const top = Array.from(counts.values())
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 5);
+    if (top.length >= 3) return top;
+    return [
+      { item_name: "Milk", quantity_label: "1 L", category: "Milk & Daily", count: 1 },
+      { item_name: "Tomatoes", quantity_label: "1 kg", category: "Vegetables & Fruits", count: 1 },
+      { item_name: "Onions", quantity_label: "1 kg", category: "Vegetables & Fruits", count: 1 },
+      { item_name: "Cooking Oil", quantity_label: "1 L", category: "Groceries", count: 1 },
+      { item_name: "Bread", quantity_label: "1 Pack", category: "Milk & Daily", count: 1 },
+    ];
+  }, [optimisticRequests]);
+
+  const todayIso = getTodayIso();
+  const weekStartIso = useMemo(() => {
+    const d = new Date(`${todayIso}T00:00:00`);
+    const day = d.getDay();
+    d.setDate(d.getDate() + (day === 0 ? -6 : 1 - day));
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(
+      2,
+      "0"
+    )}-${String(d.getDate()).padStart(2, "0")}`;
+  }, [todayIso]);
+
+  const yesterdayIso = useMemo(() => {
+    const d = new Date(`${todayIso}T00:00:00`);
+    d.setDate(d.getDate() - 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(
+      2,
+      "0"
+    )}-${String(d.getDate()).padStart(2, "0")}`;
+  }, [todayIso]);
+
+  const openRequests = optimisticRequests.filter(
+    (r) => r.status !== "completed"
+  );
+  const completedRequests = optimisticRequests.filter(
     (r) => r.status === "completed"
   );
+
+  const matchesBoardFilters = (req: MarketRequest) => {
+    const q = boardSearch.trim().toLowerCase();
+    const createdIso = (req.completed_at || req.created_at).slice(0, 10);
+    if (boardFilter === "week" && createdIso < weekStartIso) return false;
+    if (boardFilter === "mine" && req.created_by !== profile.id) return false;
+    if (boardFilter === "shared" && req.assigned_to !== null) return false;
+    if (
+      boardMemberId &&
+      req.created_by !== boardMemberId &&
+      req.assigned_to !== boardMemberId
+    ) {
+      return false;
+    }
+    if (q) {
+      const sender = memberMap.get(req.created_by)?.full_name || "";
+      const itemsText = (req.market_request_items || [])
+        .map((i) => `${i.item_name} ${i.category}`)
+        .join(" ");
+      const hay = `${req.title} ${sender} ${itemsText}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  };
+
+  const filteredOpenRequests = openRequests.filter(matchesBoardFilters);
+  const filteredCompletedRequests = completedRequests.filter(matchesBoardFilters);
+
+  const groupedCompletedByDay = useMemo(() => {
+    const groups: Array<{
+      dateIso: string;
+      label: string;
+      totalSpent: number;
+      items: MarketRequest[];
+    }> = [];
+    const byDate = new Map<string, MarketRequest[]>();
+
+    for (const req of filteredCompletedRequests.slice(0, 12)) {
+      const dateIso = (req.completed_at || req.created_at).slice(0, 10);
+      const list = byDate.get(dateIso) || [];
+      list.push(req);
+      byDate.set(dateIso, list);
+    }
+
+    for (const [dateIso, list] of byDate.entries()) {
+      const label =
+        dateIso === todayIso
+          ? "Today"
+          : dateIso === yesterdayIso
+          ? "Yesterday"
+          : dateIso >= weekStartIso
+          ? `Earlier This Week • ${formatShortDate(dateIso)}`
+          : formatShortDate(dateIso);
+      const totalSpent = list.reduce(
+        (s, r) => s + Number(r.total_spent || 0),
+        0
+      );
+      groups.push({ dateIso, label, totalSpent, items: list });
+    }
+    return groups;
+  }, [filteredCompletedRequests, todayIso, weekStartIso, yesterdayIso]);
 
   const currentCatObj =
     MARKET_CATEGORIES.find((c) => c.category === activeCategory) ||
@@ -290,27 +443,103 @@ export function MarketTab({
     item: MarketRequestItem
   ) {
     const nextBought = !item.is_bought;
-    const supabase = createClient();
+    const prevSnapshot = optimisticRequests;
 
-    await supabase
-      .from("market_request_items")
-      .update({ is_bought: nextBought })
-      .eq("id", item.id);
+    // 1. Optimistic local update
+    setOptimisticRequests((prev) =>
+      prev.map((r) => {
+        if (r.id !== request.id) return r;
+        const nextItems = (r.market_request_items || []).map((it) =>
+          it.id === item.id ? { ...it, is_bought: nextBought } : it
+        );
+        return {
+          ...r,
+          status:
+            nextBought && r.status === "open" ? "in_progress" : r.status,
+          market_request_items: nextItems,
+        };
+      })
+    );
 
-    if (nextBought && request.status === "open") {
-      await supabase
-        .from("market_requests")
-        .update({ status: "in_progress" })
-        .eq("id", request.id);
+    if (nextBought) {
+      setUndoToast({
+        id: `toggle-${item.id}-${Date.now()}`,
+        message: `Picked up ${item.item_name}`,
+        tone: "success",
+        onUndo: () => {
+          handleToggleItemBought(request, { ...item, is_bought: true });
+        },
+      });
     }
 
-    await onRefresh();
+    try {
+      const supabase = createClient();
+      const { error: itemErr } = await supabase
+        .from("market_request_items")
+        .update({ is_bought: nextBought })
+        .eq("id", item.id);
+
+      if (itemErr) throw itemErr;
+
+      if (nextBought && request.status === "open") {
+        await supabase
+          .from("market_requests")
+          .update({ status: "in_progress" })
+          .eq("id", request.id);
+      }
+
+      await onRefresh();
+    } catch {
+      setOptimisticRequests(prevSnapshot);
+      setUndoToast({
+        id: `toggle-err-${item.id}`,
+        message: "Could not update item — rolled back.",
+        tone: "error",
+      });
+    }
   }
 
-  async function handleDeleteRequest(requestId: string) {
-    const supabase = createClient();
-    await supabase.from("market_requests").delete().eq("id", requestId);
-    await onRefresh();
+  function handleDeleteRequest(requestId: string) {
+    const target = optimisticRequests.find((r) => r.id === requestId);
+    if (!target) return;
+
+    setOptimisticRequests((prev) => prev.filter((r) => r.id !== requestId));
+
+    const timer = setTimeout(async () => {
+      deleteTimersRef.current.delete(requestId);
+      try {
+        const supabase = createClient();
+        const { error: delErr } = await supabase
+          .from("market_requests")
+          .delete()
+          .eq("id", requestId);
+        if (delErr) throw delErr;
+        await onRefresh();
+      } catch {
+        setOptimisticRequests((prev) => [target, ...prev]);
+        setUndoToast({
+          id: `del-err-${requestId}`,
+          message: "Could not delete errand — restored.",
+          tone: "error",
+        });
+      }
+    }, 5000);
+
+    deleteTimersRef.current.set(requestId, timer);
+
+    setUndoToast({
+      id: `del-req-${requestId}-${Date.now()}`,
+      message: `Removed "${target.title}"`,
+      tone: "default",
+      onUndo: () => {
+        const t = deleteTimersRef.current.get(requestId);
+        if (t) {
+          clearTimeout(t);
+          deleteTimersRef.current.delete(requestId);
+        }
+        setOptimisticRequests((prev) => [target, ...prev]);
+      },
+    });
   }
 
   return (
@@ -364,124 +593,58 @@ export function MarketTab({
             draftItems.length > 0 ? "pb-16 lg:pb-0" : ""
           }`}
         >
-          {/* Left 7 Cols: Recipient, Slip Scan & One-Tap Items */}
+          {/* Left 7 Cols: Primary Items & Quick-Picks + Collapsible More Details */}
           <div className="space-y-4 sm:space-y-5 lg:col-span-7">
-            {/* Recipient Picker */}
+            {/* One-Tap Quick-Pick Chips + Categories + Items */}
             <Card>
               <CardHeader className="px-4 pb-2.5 pt-4 sm:px-6 sm:pb-3 sm:pt-6">
-                <CardTitle>1. Who is going outside?</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3 px-4 pb-4 pt-0 sm:px-6 sm:pb-6">
-                <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-                  <button
-                    type="button"
-                    onClick={() => setAssignedTo(null)}
-                    className={`flex min-h-[48px] items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition-all sm:rounded-full sm:px-4 sm:text-sm ${
-                      assignedTo === null
-                        ? "border-[#390099] bg-[#390099] text-[#FFFFFF] shadow-sm"
-                        : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000]"
-                    }`}
-                  >
-                    <Users className="h-4 w-4 shrink-0" />
-                    <span className="truncate">Anyone Outside</span>
-                  </button>
-
-                  {members.map((member) => {
-                    const selected = assignedTo === member.id;
-                    const initial = (member.full_name || "F")
-                      .charAt(0)
-                      .toUpperCase();
-                    return (
-                      <button
-                        key={member.id}
-                        type="button"
-                        onClick={() => setAssignedTo(member.id)}
-                        className={`flex min-h-[48px] items-center gap-2 rounded-xl border pl-2 pr-3 text-xs font-medium transition-all sm:rounded-full sm:pr-4 sm:text-sm ${
-                          selected
-                            ? "border-[#390099] bg-[#390099] text-[#FFFFFF] shadow-sm"
-                            : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000]"
-                        }`}
-                      >
-                        {member.avatar_url ? (
-                          /* eslint-disable-next-line @next/next/no-img-element */
-                          <img
-                            src={member.avatar_url}
-                            alt={member.full_name}
-                            className="h-7 w-7 shrink-0 rounded-full object-cover sm:h-8 sm:w-8"
-                          />
-                        ) : (
-                          <span
-                            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-medium sm:h-8 sm:w-8 ${
-                              selected
-                                ? "bg-[#FFFFFF] text-[#390099]"
-                                : "bg-[#390099] text-[#FFFFFF]"
-                            }`}
-                          >
-                            {initial}
-                          </span>
-                        )}
-                        <span className="truncate">
-                          {(member.full_name || "Member").split(" ")[0]}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Snap-a-Handwritten-Slip (#9e0059 Accent) */}
-            <Card>
-              <CardContent className="px-4 pb-4 pt-4 sm:px-6 sm:pb-6 sm:pt-6">
-                <input
-                  ref={slipInputRef}
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  className="hidden"
-                  onChange={(e) => handleSlipSelected(e.target.files?.[0])}
-                />
-                <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#9e0059]/10 text-[#9e0059] sm:h-12 sm:w-12">
-                      <Sparkles className="h-5 w-5 sm:h-6 sm:w-6" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-[#000000] sm:text-base">
-                        Have a paper list?
-                      </p>
-                      <p className="text-xs font-normal text-[#000000]">
-                        Snap a photo — we read all items &amp; quantities for you
-                      </p>
-                    </div>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="green"
-                    size="default"
-                    disabled={scanningSlip}
-                    onClick={() => slipInputRef.current?.click()}
-                    className="h-11 w-full rounded-xl sm:w-auto"
-                  >
-                    <Camera className="h-4 w-4" />
-                    {scanningSlip ? "Reading Slip..." : "Scan Paper List"}
-                  </Button>
-                </div>
-
-                {slipNotice && (
-                  <p className="mt-3 rounded-xl border border-[#9e0059]/30 bg-[#9e0059]/5 px-3 py-2 text-xs font-medium text-[#9e0059]">
-                    {slipNotice}
-                  </p>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* One-Tap Item & Quantity Pills */}
-            <Card>
-              <CardHeader className="px-4 pb-2.5 pt-4 sm:px-6 sm:pb-3 sm:pt-6">
-                <CardTitle>2. Items to add</CardTitle>
+                <CardTitle>1. What do we need?</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4 px-4 pb-4 pt-0 sm:px-6 sm:pb-6">
+                {/* Horizontal Scrollable Quick-Pick Chips */}
+                <div className="space-y-1.5">
+                  <p className="text-[11px] font-medium uppercase tracking-wider text-[#000000]/60">
+                    One-Tap Usuals
+                  </p>
+                  <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1">
+                    {quickPickMarketChips.map((chip) => {
+                      const alreadyAdded = draftItems.some(
+                        (d) =>
+                          d.item_name.toLowerCase() ===
+                          chip.item_name.toLowerCase()
+                      );
+                      return (
+                        <button
+                          key={chip.item_name}
+                          type="button"
+                          onClick={() =>
+                            addDraftItem(
+                              chip.item_name,
+                              chip.quantity_label,
+                              chip.category
+                            )
+                          }
+                          className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition-colors ${
+                            alreadyAdded
+                              ? "border-[#008000] bg-[#008000]/10 text-[#008000]"
+                              : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000] hover:border-[#1e96fc]"
+                          }`}
+                        >
+                          {alreadyAdded ? (
+                            <Check className="h-3.5 w-3.5 text-[#008000]" />
+                          ) : (
+                            <Plus className="h-3.5 w-3.5 text-[#1e96fc]" />
+                          )}
+                          <span>{chip.item_name}</span>
+                          <span className="text-[10px] text-[#000000]/60">
+                            {chip.quantity_label}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
                 {/* Main Categories (Rounded Pill Tabs) */}
                 <div className="space-y-2">
                   <p className="text-[11px] font-medium uppercase tracking-wider text-[#000000]/60">
@@ -505,7 +668,7 @@ export function MarketTab({
                             setPendingItemName(null);
                             setCustomItemName("");
                           }}
-                          className={`min-h-[40px] rounded-full border px-2.5 text-center text-xs font-medium transition-colors sm:min-h-[44px] sm:px-4 sm:text-sm ${
+                          className={`min-h-[44px] rounded-full border px-2.5 text-center text-xs font-medium transition-colors sm:px-4 sm:text-sm ${
                             isActiveCat
                               ? "border-[#390099] bg-[#390099] text-[#FFFFFF] shadow-sm"
                               : "border-[#DFE3E8] bg-[#F4F6F8] text-[#000000] hover:bg-[#FFFFFF]"
@@ -670,13 +833,134 @@ export function MarketTab({
                     />
                   </div>
                   <div className="col-span-5 sm:col-span-3">
-                    <Button type="submit" variant="outline" className="w-full">
+                    <Button type="submit" variant="outline" className="w-full min-h-[44px]">
                       <Plus className="h-4 w-4" />
                       Add
                     </Button>
                   </div>
                 </form>
                 )}
+
+                {/* Progressive Disclosure: Secondary Errand Options (Recipient + Paper List OCR) */}
+                <div className="rounded-2xl border border-[#DFE3E8] bg-[#F8F9FA]">
+                  <button
+                    type="button"
+                    aria-expanded={builderMoreOpen}
+                    onClick={() => setBuilderMoreOpen((prev) => !prev)}
+                    className="flex min-h-[48px] w-full items-center justify-between gap-2 px-4 py-2.5 text-left transition-colors hover:bg-[#FFFFFF]/60"
+                  >
+                    <span className="flex items-center gap-2 text-sm font-medium text-[#000000]">
+                      <SlidersHorizontal className="h-4 w-4 text-[#1e96fc]" />
+                      More details (Assign member / Scan paper list)
+                    </span>
+                    <ChevronDown
+                      className={`h-4 w-4 transition-transform duration-200 ${
+                        builderMoreOpen ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
+
+                  <div
+                    className={`grid transition-all duration-200 ease-out ${
+                      builderMoreOpen
+                        ? "grid-rows-[1fr] opacity-100"
+                        : "grid-rows-[0fr] opacity-0"
+                    }`}
+                  >
+                    <div className="overflow-hidden">
+                      <div className="space-y-4 border-t border-dashed border-[#DFE3E8] px-4 pb-4 pt-3.5">
+                        {/* Recipient Picker */}
+                        <div className="space-y-2">
+                          <p className="text-xs font-medium text-[#000000]">
+                            Who is going outside?
+                          </p>
+                          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+                            <button
+                              type="button"
+                              onClick={() => setAssignedTo(null)}
+                              className={`flex min-h-[44px] items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition-all sm:rounded-full sm:px-4 sm:text-sm ${
+                                assignedTo === null
+                                  ? "border-[#1e96fc] bg-[#1e96fc] text-[#FFFFFF] shadow-sm"
+                                  : "border-[#DFE3E8] bg-[#FFFFFF] text-[#000000]"
+                              }`}
+                            >
+                              <Users className="h-4 w-4 shrink-0" />
+                              <span className="truncate">Anyone Outside</span>
+                            </button>
+
+                            {members.map((member, idx) => {
+                              const selected = assignedTo === member.id;
+                              return (
+                                <button
+                                  key={member.id}
+                                  type="button"
+                                  onClick={() => setAssignedTo(member.id)}
+                                  className={`flex min-h-[44px] items-center gap-2 rounded-xl border pl-2 pr-3 text-xs font-medium transition-all sm:rounded-full sm:pr-4 sm:text-sm ${
+                                    selected
+                                      ? "border-[#1e96fc] bg-[#1e96fc] text-[#FFFFFF] shadow-sm"
+                                      : "border-[#DFE3E8] bg-[#FFFFFF] text-[#000000]"
+                                  }`}
+                                >
+                                  <MemberAvatar
+                                    member={member}
+                                    colorIndex={idx}
+                                    size="sm"
+                                  />
+                                  <span className="truncate">
+                                    {(member.full_name || "Member").split(" ")[0]}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        {/* Snap-a-Handwritten-Slip */}
+                        <div className="rounded-xl border border-[#DFE3E8] bg-[#FFFFFF] p-3">
+                          <input
+                            ref={slipInputRef}
+                            type="file"
+                            accept="image/*"
+                            capture="environment"
+                            className="hidden"
+                            onChange={(e) => handleSlipSelected(e.target.files?.[0])}
+                          />
+                          <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
+                            <div className="flex items-center gap-2.5">
+                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#008000]/10 text-[#008000]">
+                                <Sparkles className="h-5 w-5" />
+                              </div>
+                              <div>
+                                <p className="text-xs font-medium text-[#000000] sm:text-sm">
+                                  Have a paper list?
+                                </p>
+                                <p className="text-[11px] font-normal text-[#000000]/75">
+                                  Snap a photo — AI reads items &amp; quantities
+                                </p>
+                              </div>
+                            </div>
+                            <Button
+                              type="button"
+                              variant="green"
+                              size="sm"
+                              disabled={scanningSlip}
+                              onClick={() => slipInputRef.current?.click()}
+                              className="min-h-[44px] w-full rounded-xl sm:w-auto"
+                            >
+                              <Camera className="h-4 w-4" />
+                              {scanningSlip ? "Reading Slip..." : "Scan Paper List"}
+                            </Button>
+                          </div>
+                          {slipNotice && (
+                            <p className="mt-2.5 rounded-xl border border-[#008000]/30 bg-[#008000]/5 px-3 py-2 text-xs font-medium text-[#008000]">
+                              {slipNotice}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </CardContent>
             </Card>
           </div>
@@ -784,38 +1068,124 @@ export function MarketTab({
       {/* VIEW 2: SHOPPER CHECKLIST & ACTIVE BOARD */}
       {subView === "board" && (
         <div className="space-y-6">
+          {/* Unified Search Input & Scrollable Filter Pills for Errands */}
+          {(openRequests.length > 0 || completedRequests.length > 0) && (
+            <div className="space-y-2.5 rounded-2xl border border-[#DFE3E8] bg-[#FFFFFF] p-3.5 shadow-sm">
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[#000000]/50" />
+                <Input
+                  placeholder="Search errand, item, category, or family member..."
+                  value={boardSearch}
+                  onChange={(e) => setBoardSearch(e.target.value)}
+                  className="min-h-[44px] pl-10 pr-10 text-sm"
+                />
+                {boardSearch && (
+                  <button
+                    type="button"
+                    aria-label="Clear search"
+                    onClick={() => setBoardSearch("")}
+                    className="absolute right-1 top-0.5 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#000000]/60"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+
+              <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1">
+                {[
+                  { id: "all", label: "All" },
+                  { id: "week", label: "This Week" },
+                  { id: "mine", label: "My Entries" },
+                  { id: "shared", label: "Shared" },
+                ].map((chip) => {
+                  const active = boardFilter === chip.id && !boardMemberId;
+                  return (
+                    <button
+                      key={chip.id}
+                      type="button"
+                      onClick={() => {
+                        setBoardFilter(
+                          chip.id as "all" | "week" | "mine" | "shared"
+                        );
+                        setBoardMemberId(null);
+                      }}
+                      className={`inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full border px-3.5 text-xs font-medium transition-colors ${
+                        active
+                          ? "border-[#1e96fc] bg-[#1e96fc] text-[#FFFFFF] shadow-sm"
+                          : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000] hover:bg-[#FFFFFF]"
+                      }`}
+                    >
+                      {chip.label}
+                    </button>
+                  );
+                })}
+
+                {members.length > 1 &&
+                  members.map((m, idx) => {
+                    const selected = boardMemberId === m.id;
+                    const shortName =
+                      m.id === profile.id
+                        ? "Me"
+                        : (m.full_name || "Member").split(" ")[0];
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => {
+                          setBoardMemberId((prev) =>
+                            prev === m.id ? null : m.id
+                          );
+                          setBoardFilter("all");
+                        }}
+                        className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border pl-2 pr-3 text-xs font-medium transition-colors ${
+                          selected
+                            ? "border-[#008000] bg-[#008000] text-[#FFFFFF] shadow-sm"
+                            : "border-[#DFE3E8] bg-[#FFFFFF] text-[#000000] hover:border-[#1e96fc]"
+                        }`}
+                      >
+                        <MemberAvatar
+                          member={m}
+                          colorIndex={idx}
+                          size="xs"
+                          isCurrentUser={false}
+                        />
+                        <span>{shortName}</span>
+                      </button>
+                    );
+                  })}
+              </div>
+            </div>
+          )}
+
           {openRequests.length === 0 ? (
-            <Card className="border-dashed border-[#DFE3E8]">
-              <CardContent className="space-y-4 py-10 text-center">
-                <ShoppingBag className="mx-auto h-8 w-8 text-[#390099]" />
-                <div>
-                  <p className="text-base font-medium text-[#000000]">
-                    Nothing needed from the market right now
-                  </p>
-                  <p className="mt-1 text-sm font-normal text-[#000000]">
-                    Need milk, groceries, or medicines? Tap below to send a quick
-                    list to your family without typing.
-                  </p>
-                </div>
-                <Button
-                  type="button"
-                  size="lg"
-                  onClick={() => setSubView("build")}
-                >
-                  <Plus className="h-5 w-5" />
-                  Send List
-                </Button>
-              </CardContent>
-            </Card>
+            <EmptyState
+              icon={ShoppingBag}
+              title="Nothing needed from the market right now"
+              description="Need milk, groceries, or medicines? Add a quick household errand and notify anyone outside."
+              actionLabel="Add a household errand"
+              onAction={() => setSubView("build")}
+            />
+          ) : filteredOpenRequests.length === 0 ? (
+            <EmptyState
+              icon={Search}
+              title="No errands match your filters"
+              description="Try clearing your search or choosing All to see active lists."
+              actionLabel="Reset filters"
+              onAction={() => {
+                setBoardSearch("");
+                setBoardFilter("all");
+                setBoardMemberId(null);
+              }}
+            />
           ) : (
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-              {openRequests.map((req) => {
+              {filteredOpenRequests.map((req) => {
                 const items = req.market_request_items || [];
                 const boughtCount = items.filter((i) => i.is_bought).length;
-                const senderName =
-                  req.created_by === profile.id
-                    ? "You"
-                    : memberMap.get(req.created_by)?.full_name || "Family";
+                const sender = memberMap.get(req.created_by);
+                const senderIndex = members.findIndex(
+                  (m) => m.id === req.created_by
+                );
                 const assigneeName = req.assigned_to
                   ? req.assigned_to === profile.id
                     ? "You"
@@ -860,10 +1230,24 @@ export function MarketTab({
                           <CardTitle className="mt-2 text-base sm:text-lg">
                             {req.title}
                           </CardTitle>
-                          <p className="text-xs font-normal text-[#000000]">
-                            From {senderName} → {assigneeName} • {boughtCount}/
-                            {items.length} picked up
-                          </p>
+                          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs font-normal text-[#000000]">
+                            <MemberAvatar
+                              member={sender}
+                              colorIndex={
+                                senderIndex >= 0 ? senderIndex : undefined
+                              }
+                              size="xs"
+                              showName
+                              isCurrentUser={req.created_by === profile.id}
+                            />
+                            <span>
+                              → {assigneeName} •{" "}
+                              <span className="tabular-nums">
+                                {boughtCount}/{items.length}
+                              </span>{" "}
+                              picked up
+                            </span>
+                          </div>
                         </div>
 
                         {req.created_by === profile.id && (
@@ -871,7 +1255,7 @@ export function MarketTab({
                             type="button"
                             aria-label="Delete market request"
                             onClick={() => handleDeleteRequest(req.id)}
-                            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#ff0054] hover:bg-[#ff0054]/10"
+                            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-[#ff0054] hover:bg-[#ff0054]/10"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
@@ -955,33 +1339,56 @@ export function MarketTab({
             </div>
           )}
 
-          {/* Completed Market Runs */}
-          {completedRequests.length > 0 && (
-            <div className="space-y-3 pt-2">
+          {/* Completed Market Runs Grouped Under Sticky Date Headers */}
+          {filteredCompletedRequests.length > 0 && (
+            <div className="space-y-4 pt-2">
               <h3 className="text-base font-medium text-[#000000]">
                 Recently Bought
               </h3>
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-                {completedRequests.slice(0, 6).map((req) => (
-                  <Card key={req.id}>
-                    <CardContent className="flex items-center justify-between gap-3 px-4 pb-4 pt-4 sm:px-6 sm:pb-5 sm:pt-5">
-                      <div>
-                        <p className="text-sm font-medium text-[#000000]">
-                          {req.title}
-                        </p>
-                        <p className="text-xs font-normal text-[#000000]">
-                          {(req.market_request_items || []).length} items •{" "}
-                          {formatShortDate(req.completed_at || req.created_at)}
-                        </p>
-                      </div>
-                      <span className="rounded-full bg-[#9e0059]/10 px-3 py-1 text-xs font-medium text-[#9e0059]">
-                        Bought{" "}
-                        {req.total_spent
-                          ? formatCurrency(Number(req.total_spent))
-                          : ""}
-                      </span>
-                    </CardContent>
-                  </Card>
+              <div className="max-h-[460px] space-y-4 overflow-y-auto pr-1">
+                {groupedCompletedByDay.map((group) => (
+                  <StickyDateGroup
+                    key={group.dateIso}
+                    label={group.label}
+                    totalAmount={group.totalSpent}
+                  >
+                    <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+                      {group.items.map((req) => {
+                        const sender = memberMap.get(req.created_by);
+                        return (
+                          <Card key={req.id}>
+                            <CardContent className="flex items-center justify-between gap-3 px-4 pb-4 pt-4 sm:px-6 sm:pb-5 sm:pt-5">
+                              <div className="min-w-0">
+                                <p className="truncate text-sm font-medium text-[#000000]">
+                                  {req.title}
+                                </p>
+                                <div className="mt-1 flex items-center gap-2 text-xs font-normal text-[#000000]">
+                                  <MemberAvatar
+                                    member={sender}
+                                    size="xs"
+                                    showName
+                                    isCurrentUser={
+                                      req.created_by === profile.id
+                                    }
+                                  />
+                                  <span>
+                                    • {(req.market_request_items || []).length}{" "}
+                                    items
+                                  </span>
+                                </div>
+                              </div>
+                              <span className="shrink-0 rounded-full bg-[#9e0059]/10 px-3 py-1 text-xs font-medium tabular-nums text-[#9e0059]">
+                                Bought{" "}
+                                {req.total_spent
+                                  ? formatCurrency(Number(req.total_spent))
+                                  : ""}
+                              </span>
+                            </CardContent>
+                          </Card>
+                        );
+                      })}
+                    </div>
+                  </StickyDateGroup>
                 ))}
               </div>
             </div>
@@ -1000,6 +1407,8 @@ export function MarketTab({
         onClose={() => setCheckoutRequest(null)}
         onCompleted={onRefresh}
       />
+
+      <UndoToast toast={undoToast} onDismiss={() => setUndoToast(null)} />
     </div>
   );
 }

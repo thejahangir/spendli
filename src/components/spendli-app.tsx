@@ -50,6 +50,7 @@ import { UserAvatarMenu } from "@/components/user-avatar-menu";
 import { AskSpendliPanel } from "@/components/ask-spendli-card";
 import { PWAInstallButton } from "@/components/pwa-install-button";
 import { Card, CardContent } from "@/components/ui/card";
+import { DashboardSkeleton } from "@/components/ui/skeleton-card";
 import {
   Dialog,
   DialogContent,
@@ -167,6 +168,14 @@ export function SpendliApp() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [askOpen, setAskOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [liveSyncPulsing, setLiveSyncPulsing] = useState(false);
+
+  const triggerSyncPulse = useCallback(() => {
+    setLiveSyncPulsing(true);
+    setTimeout(() => {
+      setLiveSyncPulsing(false);
+    }, 2400);
+  }, []);
 
   useEffect(() => {
     setMounted(true);
@@ -426,6 +435,7 @@ export function SpendliApp() {
             });
             playSoftChime();
           }
+          triggerSyncPulse();
           // Brief delay so nested items finish inserting before refresh
           setTimeout(() => {
             loadWorkspace();
@@ -459,6 +469,7 @@ export function SpendliApp() {
             });
             playSoftChime();
           }
+          triggerSyncPulse();
           loadWorkspace();
         }
       )
@@ -470,6 +481,7 @@ export function SpendliApp() {
           table: "market_request_items",
         },
         () => {
+          triggerSyncPulse();
           loadWorkspace();
         }
       )
@@ -490,25 +502,7 @@ export function SpendliApp() {
   }
 
   if (loading) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-[#FFFFFF] px-6 text-center text-[#000000]">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/icons/favicon-spendli.png"
-          alt="Spendli App Icon"
-          className="mb-4 h-20 w-20 animate-pulse rounded-2xl object-contain"
-        />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/icons/logo-spendli.png"
-          alt="Spendli"
-          className="mb-2 h-auto w-[130px] object-contain dark:rounded-xl dark:bg-[#FFFFFF] dark:px-2 dark:py-0.5"
-        />
-        <p className="text-sm font-normal text-[#000000]">
-          Opening your family home...
-        </p>
-      </div>
-    );
+    return <DashboardSkeleton />;
   }
 
   if (loadError) {
@@ -767,7 +761,7 @@ export function SpendliApp() {
                 type="button"
                 aria-label="Open menu"
                 onClick={() => setMobileMenuOpen(true)}
-                className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#000000] transition-colors hover:bg-[#000000]/5"
+                className="relative inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-[#000000] transition-colors hover:bg-[#000000]/5"
               >
                 <Menu className="h-6 w-6" />
                 {sidebarAlertCount > 0 && (
@@ -784,13 +778,29 @@ export function SpendliApp() {
               className="pointer-events-none absolute left-1/2 h-9 w-auto -translate-x-1/2 object-contain mix-blend-multiply dark:rounded-xl dark:bg-[#FFFFFF] dark:px-2 dark:py-0.5 dark:mix-blend-normal md:hidden"
             />
 
-            <div className="hidden md:block">
+            <div className="hidden items-center gap-3 md:flex">
               <h2 className="text-xl font-medium tracking-tight text-[#000000]">
                 {activeNavTitle}
               </h2>
+              <span
+                title="Connected to Supabase Realtime household sync"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#DFE3E8] bg-[#FFFFFF] px-2.5 py-0.5 text-[11px] font-medium text-[#000000]/75"
+              >
+                <span className="relative flex h-2 w-2">
+                  {liveSyncPulsing && (
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#008000] opacity-75" />
+                  )}
+                  <span
+                    className={`relative inline-flex h-2 w-2 rounded-full transition-colors ${
+                      liveSyncPulsing ? "bg-[#008000]" : "bg-[#10b981]"
+                    }`}
+                  />
+                </span>
+                Live Sync
+              </span>
             </div>
 
-            {/* Right Controls: Mobile shows ONLY Notification icon; Desktop shows PWA Install, Notifications & User Avatar Menu */}
+            {/* Right Controls: Notification icon (mobile) & PWA Install, Notifications & User Avatar Menu (desktop) */}
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
               <div className="hidden md:block">
                 <PWAInstallButton />
@@ -806,7 +816,10 @@ export function SpendliApp() {
                 shoppingList={shoppingList}
                 marketRequests={marketRequests}
                 onNavigateTab={setActiveTab}
-                onRealtimeRefresh={loadWorkspace}
+                onRealtimeRefresh={() => {
+                  triggerSyncPulse();
+                  return loadWorkspace();
+                }}
               />
               <div className="hidden md:block">
                 <UserAvatarMenu
@@ -881,6 +894,7 @@ export function SpendliApp() {
               household={household}
               jars={jars}
               priceBookEntries={priceBookEntries}
+              recentExpenses={allExpenses.slice(0, 40)}
               onExpenseAdded={loadWorkspace}
             />
           )}

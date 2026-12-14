@@ -19,9 +19,17 @@
 
   html.dark,
   html.dark body {
-    background-color: #0b1117;
+    background-color: #0f172a;
     color: #f8fafc;
   }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 /* Remove number input spinners for clean numeric entry */
@@ -34,22 +42,25 @@ input[type="number"] {
   -moz-appearance: textfield;
 }
 
-/* Crisp Minimals-style Dark Mode surface & contrast overrides */
+/* Crisp Layered Slate Dark Mode surface & contrast overrides */
 html.dark .bg-\[\#FFFFFF\],
 html.dark .bg-\[\#FFFFFF\]\/95 {
-  background-color: #161c24 !important;
+  background-color: #1e293b !important;
 }
 
 html.dark .bg-\[\#F4F6F8\],
 html.dark .bg-\[\#F4F6F8\]\/85,
-html.dark .bg-\[\#F8F9FA\] {
-  background-color: #0b1117 !important;
+html.dark .bg-\[\#F4F6F8\]\/90,
+html.dark .bg-\[\#F8F9FA\],
+html.dark .bg-\[\#F8F9FA\]\/95 {
+  background-color: #0f172a !important;
 }
 
 html.dark .text-\[\#000000\],
+html.dark .text-\[\#000000\]\/85,
+html.dark .text-\[\#000000\]\/80,
 html.dark .text-\[\#000000\]\/75,
 html.dark .text-\[\#000000\]\/70,
-html.dark .text-\[\#000000\]\/80,
 html.dark .text-\[\#000000\]\/65,
 html.dark .text-\[\#000000\]\/60,
 html.dark .text-\[\#000000\]\/55,
@@ -61,18 +72,75 @@ html.dark .border-\[\#E5E7EB\],
 html.dark .border-\[\#D1D5DB\],
 html.dark .border-\[\#E2E8F0\],
 html.dark .border-\[\#DFE3E8\],
+html.dark .border-\[\#DFE3E8\]\/70,
 html.dark .border-\[\#E6EAF0\] {
-  border-color: rgba(148, 163, 184, 0.22) !important;
+  border-color: rgba(148, 163, 184, 0.24) !important;
 }
 
 html.dark input,
 html.dark select,
 html.dark textarea {
-  background-color: #0b1117 !important;
+  background-color: #0f172a !important;
   color: #f8fafc !important;
-  border-color: rgba(148, 163, 184, 0.3) !important;
+  border-color: rgba(148, 163, 184, 0.32) !important;
 }
 
 html.dark input::placeholder {
   color: rgba(241, 245, 249, 0.45) !important;
+}
+
+@keyframes spendliOverlayIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes spendliOverlayOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes spendliDialogIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -46%) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes spendliDialogOut {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -46%) scale(0.95);
+  }
+}
+
+.spendli-dialog-overlay[data-state="open"] {
+  animation: spendliOverlayIn 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.spendli-dialog-overlay[data-state="closed"] {
+  animation: spendliOverlayOut 160ms ease-in forwards;
+}
+
+.spendli-dialog-content[data-state="open"] {
+  animation: spendliDialogIn 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.spendli-dialog-content[data-state="closed"] {
+  animation: spendliDialogOut 160ms ease-in forwards;
 }

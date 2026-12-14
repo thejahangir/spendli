@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowUpRight,
@@ -49,6 +49,8 @@ import { RainyDayCard } from "@/components/rainy-day-card";
 import { RecentActivityCard } from "@/components/recent-activity-card";
 import { SummaryShareModal } from "@/components/summary-share-modal";
 import { UpcomingSubscriptionsCard } from "@/components/upcoming-subscriptions-card";
+import { WeeklyBriefCard } from "@/components/weekly-brief-card";
+import { UndoToast, type UndoToastState } from "@/components/ui/undo-toast";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -116,6 +118,21 @@ export function HomeTab({
 }: HomeTabProps) {
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [optimisticDeletedIds, setOptimisticDeletedIds] = useState<
+    Record<string, boolean>
+  >({});
+  const [undoToast, setUndoToast] = useState<UndoToastState | null>(null);
+  const deleteTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(
+    new Map()
+  );
+
+  // Clear pending delete timers on unmount
+  useEffect(() => {
+    const timers = deleteTimersRef.current;
+    return () => {
+      for (const t of timers.values()) clearTimeout(t);
+    };
+  }, []);
 
   // Daily Check-In state
   const todayIso = getTodayIso();
@@ -191,8 +208,12 @@ export function HomeTab({
     }
   }
 
-  const sharedExpenses = monthExpenses.filter((e) => !e.is_private);
-  const myPrivateTotal = monthExpenses
+  const visibleMonthExpenses = monthExpenses.filter(
+    (e) => !optimisticDeletedIds[e.id]
+  );
+
+  const sharedExpenses = visibleMonthExpenses.filter((e) => !e.is_private);
+  const myPrivateTotal = visibleMonthExpenses
     .filter((e) => e.is_private && e.user_id === profile.id)
     .reduce((sum, e) => sum + Number(e.amount || 0), 0);
 
@@ -234,15 +255,33 @@ export function HomeTab({
     0
   );
 
-  async function handleDeleteExpense(expense: Expense) {
-    setDeletingId(expense.id);
-    try {
-      const supabase = createClient();
-      const { error } = await supabase
-        .from("expenses")
-        .delete()
-        .eq("id", expense.id);
-      if (!error) {
+  function handleDeleteExpense(expense: Expense) {
+    // 1. Optimistically remove expense immediately and offer 5-second Undo
+    setOptimisticDeletedIds((prev) => ({ ...prev, [expense.id]: true }));
+
+    const commitTimer = setTimeout(async () => {
+      deleteTimersRef.current.delete(expense.id);
+      setDeletingId(expense.id);
+      try {
+        const supabase = createClient();
+        const { error } = await supabase
+          .from("expenses")
+          .delete()
+          .eq("id", expense.id);
+        if (error) {
+          // Graceful rollback on failure
+          setOptimisticDeletedIds((prev) => {
+            const copy = { ...prev };
+            delete copy[expense.id];
+            return copy;
+          });
+          setUndoToast({
+            id: `err-${expense.id}`,
+            message: "Could not delete expense — restored.",
+            tone: "error",
+          });
+          return;
+        }
         const amt = Number(expense.amount || 0);
         if (amt > 0) {
           await adjustHouseholdBalances(household, {
@@ -251,10 +290,43 @@ export function HomeTab({
           });
         }
         await onRefresh();
+      } catch {
+        setOptimisticDeletedIds((prev) => {
+          const copy = { ...prev };
+          delete copy[expense.id];
+          return copy;
+        });
+        setUndoToast({
+          id: `err-${expense.id}`,
+          message: "Network issue — restored deleted expense.",
+          tone: "error",
+        });
+      } finally {
+        setDeletingId(null);
       }
-    } finally {
-      setDeletingId(null);
-    }
+    }, 5000);
+
+    deleteTimersRef.current.set(expense.id, commitTimer);
+
+    setUndoToast({
+      id: `del-${expense.id}-${Date.now()}`,
+      message: `Removed ${expense.note || expense.category} (${formatCurrency(
+        Number(expense.amount || 0)
+      )})`,
+      tone: "default",
+      onUndo: () => {
+        const t = deleteTimersRef.current.get(expense.id);
+        if (t) {
+          clearTimeout(t);
+          deleteTimersRef.current.delete(expense.id);
+        }
+        setOptimisticDeletedIds((prev) => {
+          const copy = { ...prev };
+          delete copy[expense.id];
+          return copy;
+        });
+      },
+    });
   }
 
   const firstName = (profile.full_name || "Friend").split(" ")[0];
@@ -274,6 +346,13 @@ export function HomeTab({
           </p>
         </div>
       </div>
+
+      {/* Sunday Evening 60-Second Household Brief */}
+      <WeeklyBriefCard
+        householdId={household.id}
+        profileId={profile.id}
+        sundayBriefTime={profile.sunday_brief_time}
+      />
 
       {/* Hero Row: Signature Luminous Gradient Monthly Overview + Quick Actions */}
       <div className="grid grid-cols-1 gap-3 md:grid-cols-12 md:items-stretch md:gap-6">
@@ -726,7 +805,7 @@ export function HomeTab({
             profile={profile}
             members={members}
             jars={jars}
-            monthExpenses={monthExpenses}
+            monthExpenses={visibleMonthExpenses}
             deletingId={deletingId}
             onDeleteExpense={handleDeleteExpense}
             onAddClick={() => onNavigateTab("add")}
@@ -809,7 +888,9 @@ export function HomeTab({
                         <span className="truncate">{jar.name}</span>
                       </span>
                       <span
-                        className={isHigh ? "text-[#ff0054]" : "text-[#000000]"}
+                        className={`tabular-nums ${
+                          isHigh ? "text-[#ff0054]" : "text-[#000000]"
+                        }`}
                       >
                         {formatCurrency(spent)} / {formatCurrency(limit)}
                       </span>
@@ -926,9 +1007,11 @@ export function HomeTab({
         household={household}
         monthLabel={monthLabel}
         jars={jars}
-        monthExpenses={monthExpenses}
+        monthExpenses={visibleMonthExpenses}
         members={members}
       />
+
+      <UndoToast toast={undoToast} onDismiss={() => setUndoToast(null)} />
     </div>
   );
 }

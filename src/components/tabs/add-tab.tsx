@@ -1,19 +1,22 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Banknote,
   Camera,
   CheckCircle2,
+  ChevronDown,
   Landmark,
   Lock,
   Repeat,
+  SlidersHorizontal,
   Sparkles,
   Upload,
   Users,
 } from "lucide-react";
 import type {
   BudgetJar,
+  Expense,
   Household,
   PaymentMethod,
   PriceBookEntry,
@@ -43,8 +46,17 @@ interface AddTabProps {
   household: Household;
   jars: BudgetJar[];
   priceBookEntries?: PriceBookEntry[];
+  recentExpenses?: Expense[];
   onExpenseAdded: () => Promise<void>;
 }
+
+const FALLBACK_QUICK_CHIPS: Array<{ label: string; category: string }> = [
+  { label: "Milk", category: "Milk" },
+  { label: "Groceries", category: "Groceries" },
+  { label: "Vegetables", category: "Groceries" },
+  { label: "Fuel", category: "Others" },
+  { label: "Medicines", category: "Medical" },
+];
 
 const SUB_ITEMS_BY_CATEGORY: Record<string, string[]> = {
   Groceries: [
@@ -114,6 +126,7 @@ export function AddTab({
   household,
   jars,
   priceBookEntries = [],
+  recentExpenses = [],
   onExpenseAdded,
 }: AddTabProps) {
   const [entryMode, setEntryMode] = useState<"quick" | "scan">("quick");
@@ -131,6 +144,81 @@ export function AddTab({
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("bank");
   const [isPrivate, setIsPrivate] = useState(false);
   const [isRecurring, setIsRecurring] = useState(false);
+  const [moreDetailsOpen, setMoreDetailsOpen] = useState(false);
+
+  // Smart default for payment mode: last used in localStorage or latest household entry
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const saved = window.localStorage.getItem(
+        `spendli_last_payment_method_${profile.id}`
+      );
+      if (saved === "cash" || saved === "bank") {
+        setPaymentMethod(saved);
+        return;
+      }
+    }
+    const mineLatest = recentExpenses.find((e) => e.user_id === profile.id);
+    if (mineLatest?.payment_method === "cash" || mineLatest?.payment_method === "bank") {
+      setPaymentMethod(mineLatest.payment_method);
+    }
+  }, [profile.id, recentExpenses]);
+
+  const quickPickChips = useMemo(() => {
+    const counts = new Map<
+      string,
+      { label: string; category: string; count: number }
+    >();
+    for (const exp of recentExpenses) {
+      const label = (exp.note || exp.category || "").trim();
+      if (!label || label.length > 26) continue;
+      const key = label.toLowerCase();
+      const existing = counts.get(key) || {
+        label,
+        category: exp.category || "Others",
+        count: 0,
+      };
+      existing.count += 1;
+      counts.set(key, existing);
+    }
+    const topRecent = Array.from(counts.values())
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 5)
+      .map(({ label, category }) => ({ label, category }));
+
+    return topRecent.length >= 3 ? topRecent : FALLBACK_QUICK_CHIPS;
+  }, [recentExpenses]);
+
+  function handleApplyQuickChip(chip: { label: string; category: string }) {
+    setNote(chip.label);
+    const matchedCat = QUICK_TAP_CATEGORIES.find(
+      (c) => c.label.toLowerCase() === chip.category.toLowerCase()
+    );
+    if (matchedCat) {
+      setSelectedCategory(matchedCat.label);
+      const matchedJar = findMatchingJarId(matchedCat.jarHints, jars);
+      if (matchedJar) setSelectedJarId(matchedJar);
+    } else {
+      // Infer category from keyword if historical label differs
+      const lower = chip.label.toLowerCase();
+      const inferred =
+        /milk|curd|bread|egg/.test(lower)
+          ? QUICK_TAP_CATEGORIES.find((c) => c.label === "Milk")
+          : /med|tablet|doctor|pharma/.test(lower)
+          ? QUICK_TAP_CATEGORIES.find((c) => c.label === "Medical")
+          : /maid|cook|clean/.test(lower)
+          ? QUICK_TAP_CATEGORIES.find((c) => c.label === "Maid")
+          : /electric|wifi|gas|bill/.test(lower)
+          ? QUICK_TAP_CATEGORIES.find((c) => c.label === "Electricity")
+          : /rent/.test(lower)
+          ? QUICK_TAP_CATEGORIES.find((c) => c.label === "Rent")
+          : QUICK_TAP_CATEGORIES.find((c) => c.label === "Groceries");
+      if (inferred) {
+        setSelectedCategory(inferred.label);
+        const matchedJar = findMatchingJarId(inferred.jarHints, jars);
+        if (matchedJar) setSelectedJarId(matchedJar);
+      }
+    }
+  }
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [billFile, setBillFile] = useState<File | null>(null);
@@ -256,6 +344,13 @@ export function AddTab({
       if (insertError) {
         setError(insertError.message);
         return;
+      }
+
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem(
+          `spendli_last_payment_method_${profile.id}`,
+          paymentMethod
+        );
       }
 
       await deductPurseForExpense(household, numericAmount, paymentMethod);
@@ -546,8 +641,17 @@ export function AddTab({
             <CardTitle>2. Enter expense details</CardTitle>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSaveExpense} className="space-y-5">
-              {/* Amount Input */}
+            <form
+              onSubmit={handleSaveExpense}
+              onKeyDown={(e) => {
+                if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+                  e.preventDefault();
+                  e.currentTarget.requestSubmit();
+                }
+              }}
+              className="space-y-5"
+            >
+              {/* Primary Field 1: Amount Input */}
               <div className="space-y-1.5">
                 <Label htmlFor="amount">How much did you pay? (₹)</Label>
                 <div className="flex min-h-[48px] items-center gap-2 rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-4 transition-colors focus-within:border-[#390099] focus-within:ring-2 focus-within:ring-[#390099]/20">
@@ -561,7 +665,7 @@ export function AddTab({
                     placeholder="0"
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
-                    className="w-full bg-transparent py-2.5 text-lg font-medium text-[#000000] placeholder:text-[#000000]/40 focus:outline-none"
+                    className="w-full bg-transparent py-2.5 text-lg font-medium tabular-nums text-[#000000] placeholder:text-[#000000]/40 focus:outline-none"
                     required
                   />
                 </div>
@@ -594,127 +698,192 @@ export function AddTab({
                 })()}
               </div>
 
-              {/* Short Note, Unit & Date */}
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <div className="space-y-1.5 sm:col-span-1">
-                  <Label htmlFor="note">Short Note / Item (Optional)</Label>
-                  <Input
-                    id="note"
-                    placeholder="e.g. Cooking Oil"
-                    value={note}
-                    onChange={(e) => setNote(e.target.value)}
-                    maxLength={80}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="unitLabel">Qty / Unit (Optional)</Label>
-                  <Input
-                    id="unitLabel"
-                    placeholder="e.g. 1 L, 5 kg"
-                    value={unitLabel}
-                    onChange={(e) => setUnitLabel(e.target.value)}
-                    maxLength={30}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="expenseDate">Date</Label>
-                  <Input
-                    id="expenseDate"
-                    type="date"
-                    value={expenseDate}
-                    onChange={(e) => setExpenseDate(e.target.value)}
-                  />
-                </div>
-              </div>
-
-              {/* Cash vs Bank Purse Toggle */}
+              {/* Primary Field 2: One-Tap Quick-Pick Chips + Title/Item */}
               <div className="space-y-2">
-                <Label className="text-sm font-medium">Paid using?</Label>
-                <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-[#DFE3E8] bg-[#F4F6F8] p-1.5 sm:gap-3 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0">
-                  <button
-                    type="button"
-                    onClick={() => setPaymentMethod("cash")}
-                    className={`flex min-h-[46px] items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-medium transition-all sm:min-h-[52px] sm:border sm:text-sm ${
-                      paymentMethod === "cash"
-                        ? "bg-[#9e0059] text-[#FFFFFF] shadow-sm sm:border-[#9e0059]"
-                        : "bg-transparent text-[#000000] hover:bg-[#FFFFFF]/70 sm:border-[#919EAB]/20 sm:bg-[#F4F6F8]"
-                    }`}
-                  >
-                    <Banknote className="h-4 w-4 shrink-0" />
-                    <span className="sm:hidden">Cash</span>
-                    <span className="hidden sm:inline">Cash in Hand</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPaymentMethod("bank")}
-                    className={`flex min-h-[46px] items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-medium transition-all sm:min-h-[52px] sm:border sm:text-sm ${
-                      paymentMethod === "bank"
-                        ? "bg-[#390099] text-[#FFFFFF] shadow-sm sm:border-[#390099]"
-                        : "bg-transparent text-[#000000] hover:bg-[#FFFFFF]/70 sm:border-[#919EAB]/20 sm:bg-[#F4F6F8]"
-                    }`}
-                  >
-                    <Landmark className="h-4 w-4 shrink-0" />
-                    <span className="sm:hidden">Bank / UPI</span>
-                    <span className="hidden sm:inline">Bank &amp; Online</span>
-                  </button>
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor="note">Title / Item</Label>
+                  <span className="rounded-full bg-[#1e96fc]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#1e96fc]">
+                    Category: {selectedCategory}
+                  </span>
                 </div>
+
+                {/* Horizontal Scrollable Recent Quick-Pick Chips */}
+                <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1">
+                  {quickPickChips.map((chip) => {
+                    const active =
+                      note.trim().toLowerCase() === chip.label.toLowerCase();
+                    return (
+                      <button
+                        key={chip.label}
+                        type="button"
+                        onClick={() => handleApplyQuickChip(chip)}
+                        className={`inline-flex min-h-[44px] shrink-0 items-center rounded-full border px-3.5 text-xs font-medium transition-colors ${
+                          active
+                            ? "border-[#1e96fc] bg-[#1e96fc] text-[#FFFFFF]"
+                            : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000] hover:border-[#1e96fc]"
+                        }`}
+                      >
+                        {chip.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <Input
+                  id="note"
+                  placeholder="e.g. Milk, Cooking Oil, Electricity bill"
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  maxLength={80}
+                />
               </div>
 
-              {/* Shared Family vs Private Pocket Toggle */}
-              <div className="space-y-2">
-                <Label className="text-sm font-medium">Who can see this?</Label>
-                <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-[#DFE3E8] bg-[#F4F6F8] p-1.5 sm:gap-3 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0">
-                  <button
-                    type="button"
-                    onClick={() => setIsPrivate(false)}
-                    className={`flex min-h-[46px] items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-medium transition-all sm:min-h-[52px] sm:border sm:text-sm ${
-                      !isPrivate
-                        ? "bg-[#390099] text-[#FFFFFF] shadow-sm sm:border-[#390099]"
-                        : "bg-transparent text-[#000000] hover:bg-[#FFFFFF]/70 sm:border-[#919EAB]/20 sm:bg-[#F4F6F8]"
-                    }`}
-                  >
-                    <Users className="h-4 w-4 shrink-0" />
-                    <span className="sm:hidden">Shared</span>
-                    <span className="hidden sm:inline">Shared Family</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsPrivate(true)}
-                    className={`flex min-h-[46px] items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-medium transition-all sm:min-h-[52px] sm:border sm:text-sm ${
-                      isPrivate
-                        ? "bg-[#000000] text-[#FFFFFF] shadow-sm sm:border-[#000000]"
-                        : "bg-transparent text-[#000000] hover:bg-[#FFFFFF]/70 sm:border-[#919EAB]/20 sm:bg-[#F4F6F8]"
-                    }`}
-                  >
-                    <Lock className="h-4 w-4 shrink-0" />
-                    <span className="sm:hidden">Private</span>
-                    <span className="hidden sm:inline">Private Pocket</span>
-                  </button>
-                </div>
-                <p className="text-xs font-normal text-[#000000]/70">
-                  {isPrivate
-                    ? "Private: Only visible to you."
-                    : "Shared: Visible to everyone in your family."}
-                </p>
-              </div>
+              {/* Progressive Disclosure: Collapsible "More details" Accordion */}
+              <div className="rounded-2xl border border-[#DFE3E8] bg-[#F8F9FA]">
+                <button
+                  type="button"
+                  aria-expanded={moreDetailsOpen}
+                  onClick={() => setMoreDetailsOpen((prev) => !prev)}
+                  className="flex min-h-[48px] w-full items-center justify-between gap-2 px-4 py-2.5 text-left transition-colors hover:bg-[#FFFFFF]/60"
+                >
+                  <span className="flex items-center gap-2 text-sm font-medium text-[#000000]">
+                    <SlidersHorizontal className="h-4 w-4 text-[#1e96fc]" />
+                    More details
+                  </span>
+                  <span className="flex items-center gap-2 text-xs font-normal text-[#000000]/70">
+                    <span className="hidden sm:inline">
+                      {paymentMethod === "cash" ? "Cash" : "Bank / UPI"} •{" "}
+                      {isPrivate ? "Private" : "Shared"}
+                      {unitLabel ? ` • ${unitLabel}` : ""}
+                    </span>
+                    <ChevronDown
+                      className={`h-4 w-4 transition-transform duration-200 ${
+                        moreDetailsOpen ? "rotate-180" : ""
+                      }`}
+                    />
+                  </span>
+                </button>
 
-              {/* Repeats Every Month Switch */}
-              <div className="flex min-h-[56px] items-center justify-between gap-3 rounded-2xl border border-[#DFE3E8] bg-[#F8F9FA] px-3.5 py-3 sm:px-4">
-                <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#9e0059]/10 text-[#9e0059]">
-                    <Repeat className="h-4 w-4" />
+                <div
+                  className={`grid transition-all duration-200 ease-out ${
+                    moreDetailsOpen
+                      ? "grid-rows-[1fr] opacity-100"
+                      : "grid-rows-[0fr] opacity-0"
+                  }`}
+                >
+                  <div className="overflow-hidden">
+                    <div className="space-y-4 border-t border-dashed border-[#DFE3E8] px-4 pb-4 pt-3.5">
+                      {/* Qty / Unit & Date */}
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div className="space-y-1.5">
+                          <Label htmlFor="unitLabel">Qty / Unit (Optional)</Label>
+                          <Input
+                            id="unitLabel"
+                            placeholder="e.g. 1 L, 5 kg"
+                            value={unitLabel}
+                            onChange={(e) => setUnitLabel(e.target.value)}
+                            maxLength={30}
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label htmlFor="expenseDate">Date</Label>
+                          <Input
+                            id="expenseDate"
+                            type="date"
+                            value={expenseDate}
+                            onChange={(e) => setExpenseDate(e.target.value)}
+                          />
+                        </div>
+                      </div>
+
+                      {/* Cash vs Bank Purse Toggle */}
+                      <div className="space-y-2">
+                        <Label className="text-sm font-medium">Paid using?</Label>
+                        <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-[#DFE3E8] bg-[#FFFFFF] p-1.5 sm:gap-3">
+                          <button
+                            type="button"
+                            onClick={() => setPaymentMethod("cash")}
+                            className={`flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-medium transition-all sm:text-sm ${
+                              paymentMethod === "cash"
+                                ? "bg-[#9e0059] text-[#FFFFFF] shadow-sm"
+                                : "bg-transparent text-[#000000] hover:bg-[#F8F9FA]"
+                            }`}
+                          >
+                            <Banknote className="h-4 w-4 shrink-0" />
+                            <span>Cash in Hand</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setPaymentMethod("bank")}
+                            className={`flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-medium transition-all sm:text-sm ${
+                              paymentMethod === "bank"
+                                ? "bg-[#390099] text-[#FFFFFF] shadow-sm"
+                                : "bg-transparent text-[#000000] hover:bg-[#F8F9FA]"
+                            }`}
+                          >
+                            <Landmark className="h-4 w-4 shrink-0" />
+                            <span>Bank / UPI</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Shared Family vs Private Pocket Toggle */}
+                      <div className="space-y-2">
+                        <Label className="text-sm font-medium">
+                          Who can see this?
+                        </Label>
+                        <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-[#DFE3E8] bg-[#FFFFFF] p-1.5 sm:gap-3">
+                          <button
+                            type="button"
+                            onClick={() => setIsPrivate(false)}
+                            className={`flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-medium transition-all sm:text-sm ${
+                              !isPrivate
+                                ? "bg-[#390099] text-[#FFFFFF] shadow-sm"
+                                : "bg-transparent text-[#000000] hover:bg-[#F8F9FA]"
+                            }`}
+                          >
+                            <Users className="h-4 w-4 shrink-0" />
+                            <span>Shared Family</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setIsPrivate(true)}
+                            className={`flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-medium transition-all sm:text-sm ${
+                              isPrivate
+                                ? "bg-[#000000] text-[#FFFFFF] shadow-sm"
+                                : "bg-transparent text-[#000000] hover:bg-[#F8F9FA]"
+                            }`}
+                          >
+                            <Lock className="h-4 w-4 shrink-0" />
+                            <span>Private Pocket</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Repeats Every Month Switch */}
+                      <div className="flex min-h-[56px] items-center justify-between gap-3 rounded-2xl border border-[#DFE3E8] bg-[#FFFFFF] px-3.5 py-3 sm:px-4">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#9e0059]/10 text-[#9e0059]">
+                            <Repeat className="h-4 w-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium text-[#000000]">
+                              Repeats every month?
+                            </p>
+                            <p className="truncate text-xs font-normal text-[#000000]/70">
+                              Reminds you next month
+                            </p>
+                          </div>
+                        </div>
+                        <div className="shrink-0">
+                          <Switch
+                            checked={isRecurring}
+                            onCheckedChange={setIsRecurring}
+                          />
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-[#000000]">
-                      Repeats every month?
-                    </p>
-                    <p className="truncate text-xs font-normal text-[#000000]/70">
-                      Reminds you next month
-                    </p>
-                  </div>
-                </div>
-                <div className="shrink-0">
-                  <Switch checked={isRecurring} onCheckedChange={setIsRecurring} />
                 </div>
               </div>
 

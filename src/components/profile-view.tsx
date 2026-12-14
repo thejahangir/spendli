@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   Camera,
   Check,
+  Clock,
   Lock,
   LogOut,
   Moon,
@@ -38,6 +39,9 @@ export function ProfileView({
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [fullName, setFullName] = useState(profile.full_name || "");
   const [phoneNumber, setPhoneNumber] = useState(profile.phone_number || "");
+  const [sundayBriefTime, setSundayBriefTime] = useState(
+    profile.sunday_brief_time || "17:00"
+  );
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
@@ -51,7 +55,16 @@ export function ProfileView({
     if (typeof window === "undefined") return;
     const saved = window.localStorage.getItem("spendli_theme");
     setTheme(saved === "dark" ? "dark" : "light");
-  }, []);
+
+    if (!profile.sunday_brief_time) {
+      const localTime = window.localStorage.getItem(
+        `spendli_sunday_brief_time_${profile.id}`
+      );
+      if (localTime && /^\d{2}:\d{2}$/.test(localTime)) {
+        setSundayBriefTime(localTime);
+      }
+    }
+  }, [profile.id, profile.sunday_brief_time]);
 
   function handleThemeChange(next: "light" | "dark") {
     setTheme(next);
@@ -145,18 +158,45 @@ export function ProfileView({
     setSavingProfile(true);
     setSavedNotice(false);
     try {
+      const normalizedBriefTime = /^\d{2}:\d{2}$/.test(sundayBriefTime)
+        ? sundayBriefTime
+        : "17:00";
+
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem(
+          `spendli_sunday_brief_time_${profile.id}`,
+          normalizedBriefTime
+        );
+      }
+
       const supabase = createClient();
       const { error: updErr } = await supabase
         .from("profiles")
         .update({
           full_name: fullName.trim(),
           phone_number: phoneNumber.trim() || null,
+          sunday_brief_time: normalizedBriefTime,
         })
         .eq("id", profile.id);
 
       if (updErr) {
-        setError(updErr.message);
-        return;
+        // Fallback if migration 010's sunday_brief_time column hasn't been added yet
+        if (/sunday_brief_time/i.test(updErr.message)) {
+          const { error: fallbackErr } = await supabase
+            .from("profiles")
+            .update({
+              full_name: fullName.trim(),
+              phone_number: phoneNumber.trim() || null,
+            })
+            .eq("id", profile.id);
+          if (fallbackErr) {
+            setError(fallbackErr.message);
+            return;
+          }
+        } else {
+          setError(updErr.message);
+          return;
+        }
       }
 
       setSavedNotice(true);
@@ -313,6 +353,50 @@ export function ProfileView({
                   value={phoneNumber}
                   onChange={(e) => setPhoneNumber(e.target.value)}
                 />
+              </div>
+
+              <div className="space-y-2 border-t border-dashed border-[#DFE3E8] pt-3">
+                <Label
+                  htmlFor="sundayBriefTime"
+                  className="flex items-center gap-1.5"
+                >
+                  <Clock className="h-4 w-4 text-[#1e96fc]" />
+                  Sunday Brief Display Time
+                </Label>
+                <Input
+                  id="sundayBriefTime"
+                  type="time"
+                  value={sundayBriefTime}
+                  onChange={(e) => setSundayBriefTime(e.target.value)}
+                />
+                <div className="grid grid-cols-4 gap-1.5">
+                  {[
+                    { value: "09:00", label: "9:00 AM" },
+                    { value: "12:00", label: "12:00 PM" },
+                    { value: "17:00", label: "5:00 PM" },
+                    { value: "20:00", label: "8:00 PM" },
+                  ].map((preset) => {
+                    const active = sundayBriefTime === preset.value;
+                    return (
+                      <button
+                        key={preset.value}
+                        type="button"
+                        onClick={() => setSundayBriefTime(preset.value)}
+                        className={`min-h-[36px] rounded-xl border px-1.5 text-[11px] font-medium transition-colors ${
+                          active
+                            ? "border-[#1e96fc] bg-[#1e96fc] text-[#FFFFFF]"
+                            : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000] hover:border-[#1e96fc]"
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-[11px] font-normal text-[#000000]/70">
+                  On Sundays, your 60-second brief banner appears from this time
+                  onward.
+                </p>
               </div>
 
               <Button

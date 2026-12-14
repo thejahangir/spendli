@@ -9,6 +9,7 @@ import {
   Landmark,
   Lock,
   Plus,
+  Receipt,
   Search,
   Trash2,
   X,
@@ -18,7 +19,10 @@ import { getCategoryTheme } from "@/lib/category-theme";
 import { formatCurrency, formatShortDate, getTodayIso } from "@/lib/utils";
 import { CategoryIcon } from "@/components/category-icon";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
+import { MemberAvatar } from "@/components/ui/member-avatar";
+import { StickyDateGroup } from "@/components/ui/sticky-date-group";
 
 interface RecentActivityCardProps {
   profile: Profile;
@@ -26,17 +30,24 @@ interface RecentActivityCardProps {
   jars: BudgetJar[];
   monthExpenses: Expense[];
   deletingId: string | null;
-  onDeleteExpense: (expense: Expense) => Promise<void>;
+  onDeleteExpense: (expense: Expense) => Promise<void> | void;
   onAddClick: () => void;
   onViewReportsClick: () => void;
   className?: string;
 }
 
-type ActivityFilter = "all" | "today" | "cash" | "bank" | "mine";
+type ActivityFilter =
+  | "all"
+  | "week"
+  | "today"
+  | "mine"
+  | "shared"
+  | "cash"
+  | "bank";
 
-function getYesterdayIso(): string {
-  const d = new Date();
-  d.setDate(d.getDate() - 1);
+function addDaysToIso(baseIso: string, delta: number): string {
+  const d = new Date(`${baseIso}T00:00:00`);
+  d.setDate(d.getDate() + delta);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(
     2,
     "0"
@@ -55,12 +66,19 @@ export function RecentActivityCard({
   className,
 }: RecentActivityCardProps) {
   const [filter, setFilter] = useState<ActivityFilter>("all");
-  const [searchOpen, setSearchOpen] = useState(false);
+  const [memberFilterId, setMemberFilterId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [visibleLimit, setVisibleLimit] = useState(6);
+  const [visibleLimit, setVisibleLimit] = useState(8);
 
   const todayIso = getTodayIso();
-  const yesterdayIso = getYesterdayIso();
+  const yesterdayIso = useMemo(() => addDaysToIso(todayIso, -1), [todayIso]);
+  const weekStartIso = useMemo(() => {
+    const d = new Date(`${todayIso}T00:00:00`);
+    const day = d.getDay();
+    const diffToMon = day === 0 ? -6 : 1 - day;
+    return addDaysToIso(todayIso, diffToMon);
+  }, [todayIso]);
+
   const memberMap = useMemo(
     () => new Map(members.map((m) => [m.id, m])),
     [members]
@@ -71,9 +89,12 @@ export function RecentActivityCard({
     const q = query.trim().toLowerCase();
     return monthExpenses.filter((exp) => {
       if (filter === "today" && exp.expense_date !== todayIso) return false;
+      if (filter === "week" && exp.expense_date < weekStartIso) return false;
       if (filter === "cash" && exp.payment_method !== "cash") return false;
       if (filter === "bank" && exp.payment_method === "cash") return false;
       if (filter === "mine" && exp.user_id !== profile.id) return false;
+      if (filter === "shared" && exp.is_private) return false;
+      if (memberFilterId && exp.user_id !== memberFilterId) return false;
 
       if (q) {
         const jarName = exp.jar_id
@@ -94,18 +115,20 @@ export function RecentActivityCard({
   }, [
     filter,
     jarMap,
+    memberFilterId,
     memberMap,
     monthExpenses,
     profile.id,
     query,
     todayIso,
+    weekStartIso,
   ]);
 
   const visibleExpenses = filteredExpenses.slice(0, visibleLimit);
   const hasMore = filteredExpenses.length > visibleLimit;
-  const isExpanded = visibleLimit > 6;
+  const isExpanded = visibleLimit > 8;
 
-  // Group visible entries by date with daily subtotal
+  // Group chronologically under sticky date headers: Today, Yesterday, Earlier This Week, or formatted date
   const groupedByDay = useMemo(() => {
     const groups: Array<{
       dateIso: string;
@@ -127,6 +150,8 @@ export function RecentActivityCard({
           ? "Today"
           : dateIso === yesterdayIso
           ? "Yesterday"
+          : dateIso >= weekStartIso
+          ? `Earlier This Week • ${formatShortDate(dateIso)}`
           : formatShortDate(dateIso);
       const dayTotal = items.reduce(
         (sum, e) => sum + Number(e.amount || 0),
@@ -136,14 +161,16 @@ export function RecentActivityCard({
     }
 
     return groups;
-  }, [todayIso, visibleExpenses, yesterdayIso]);
+  }, [todayIso, visibleExpenses, weekStartIso, yesterdayIso]);
 
   const filterChips: Array<{ id: ActivityFilter; label: string }> = [
     { id: "all", label: "All" },
+    { id: "week", label: "This Week" },
     { id: "today", label: "Today" },
+    { id: "mine", label: "My Entries" },
+    { id: "shared", label: "Shared" },
     { id: "cash", label: "Cash" },
     { id: "bank", label: "Bank" },
-    { id: "mine", label: "By Me" },
   ];
 
   return (
@@ -152,130 +179,143 @@ export function RecentActivityCard({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <CardTitle>Recent Family Spends</CardTitle>
-            <p className="text-xs font-normal text-[#000000]">
+            <p className="text-xs font-normal text-[#000000]/75">
               {monthExpenses.length}{" "}
               {monthExpenses.length === 1 ? "spend" : "spends"} this month
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              aria-label="Search activity"
-              onClick={() => {
-                setSearchOpen((prev) => !prev);
-                if (searchOpen) setQuery("");
-              }}
-              className={`inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#DFE3E8] transition-colors ${
-                searchOpen
-                  ? "bg-[#390099]/10 text-[#390099]"
-                  : "bg-[#FFFFFF] text-[#000000] hover:bg-[#F8F9FA]"
-              }`}
-            >
-              {searchOpen ? (
-                <X className="h-4 w-4" />
-              ) : (
-                <Search className="h-4 w-4" />
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={onAddClick}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#390099] px-3.5 text-xs sm:text-sm font-medium text-[#FFFFFF] transition-colors hover:bg-[#2a0073]"
-            >
-              <Plus className="h-4 w-4" />
-              Add
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onAddClick}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#1e96fc] px-4 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#1784e0] sm:text-sm"
+          >
+            <Plus className="h-4 w-4" />
+            Add Spend
+          </button>
         </div>
 
-        {/* One-Tap Filter Pills (Segmented track on mobile, chip row on desktop) */}
+        {/* Unified Search Input + Scrollable Filter & Member Pills */}
         {monthExpenses.length > 0 && (
-          <div className="grid w-full grid-cols-5 gap-1 rounded-xl border border-[#DFE3E8] bg-[#F8F9FA] p-1 sm:flex sm:w-auto sm:items-center sm:gap-1.5 sm:border-0 sm:bg-transparent sm:p-0">
-            {filterChips.map((chip) => {
-              const active = filter === chip.id;
-              return (
+          <div className="space-y-2.5">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[#000000]/50" />
+              <Input
+                placeholder="Search milk, groceries, family member, amount..."
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                className="min-h-[44px] pl-10 pr-10 text-sm"
+              />
+              {query && (
                 <button
-                  key={chip.id}
                   type="button"
-                  onClick={() => {
-                    setFilter(chip.id);
-                    setVisibleLimit(6);
-                  }}
-                  className={`flex h-9 items-center justify-center whitespace-nowrap rounded-lg px-1 text-[11px] font-medium transition-all sm:h-8 sm:shrink-0 sm:rounded-full sm:border sm:px-3 sm:text-xs ${
-                    active
-                      ? "bg-[#390099] text-[#FFFFFF] shadow-sm sm:border-[#390099] sm:shadow-none"
-                      : "bg-transparent text-[#000000] hover:bg-[#FFFFFF]/70 sm:border-[#DFE3E8] sm:bg-[#F8F9FA] sm:hover:bg-[#FFFFFF]"
-                  }`}
+                  aria-label="Clear search"
+                  onClick={() => setQuery("")}
+                  className="absolute right-1 top-0.5 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#000000]/60 hover:text-[#000000]"
                 >
-                  {chip.label}
+                  <X className="h-4 w-4" />
                 </button>
-              );
-            })}
-          </div>
-        )}
+              )}
+            </div>
 
-        {/* Expandable Search Input */}
-        {searchOpen && (
-          <Input
-            placeholder="Search milk, groceries, family member..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className="min-h-[42px] text-sm"
-            autoFocus
-          />
+            <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1">
+              {filterChips.map((chip) => {
+                const active = filter === chip.id && !memberFilterId;
+                return (
+                  <button
+                    key={chip.id}
+                    type="button"
+                    onClick={() => {
+                      setFilter(chip.id);
+                      setMemberFilterId(null);
+                      setVisibleLimit(8);
+                    }}
+                    className={`inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full border px-3.5 text-xs font-medium transition-colors ${
+                      active
+                        ? "border-[#1e96fc] bg-[#1e96fc] text-[#FFFFFF] shadow-sm"
+                        : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000] hover:bg-[#FFFFFF]"
+                    }`}
+                  >
+                    {chip.label}
+                  </button>
+                );
+              })}
+
+              {members.length > 1 &&
+                members.map((m, idx) => {
+                  const selected = memberFilterId === m.id;
+                  const shortName =
+                    m.id === profile.id
+                      ? "Me"
+                      : (m.full_name || "Member").split(" ")[0];
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => {
+                        setMemberFilterId((prev) =>
+                          prev === m.id ? null : m.id
+                        );
+                        setFilter("all");
+                        setVisibleLimit(8);
+                      }}
+                      className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border pl-2 pr-3 text-xs font-medium transition-colors ${
+                        selected
+                          ? "border-[#008000] bg-[#008000] text-[#FFFFFF] shadow-sm"
+                          : "border-[#DFE3E8] bg-[#FFFFFF] text-[#000000] hover:border-[#1e96fc]"
+                      }`}
+                    >
+                      <MemberAvatar
+                        member={m}
+                        colorIndex={idx}
+                        size="xs"
+                        isCurrentUser={false}
+                      />
+                      <span>{shortName}</span>
+                    </button>
+                  );
+                })}
+            </div>
+          </div>
         )}
       </CardHeader>
 
       <CardContent className="flex flex-1 flex-col gap-4">
         {monthExpenses.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-[#DFE3E8] bg-[#F8F9FA] py-10 text-center">
-            <p className="text-base font-medium text-[#000000]">
-              No expenses logged this month yet
-            </p>
-            <p className="mt-1 text-sm font-normal text-[#000000]">
-              Tap &ldquo;Add&rdquo; to log groceries, milk, or snap a bill.
-            </p>
-          </div>
+          <EmptyState
+            icon={Receipt}
+            title="No expenses logged this month yet"
+            description="Keep your family budget crystal clear — tap below to log your first grocery, milk, or bill spend in 3 seconds."
+            actionLabel="Log your first expense"
+            onAction={onAddClick}
+          />
         ) : filteredExpenses.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-[#DFE3E8] bg-[#F8F9FA] py-8 text-center">
-            <p className="text-sm font-medium text-[#000000]">
-              No matching expenses found
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setFilter("all");
-                setQuery("");
-              }}
-              className="mt-2 text-xs font-medium text-[#390099] hover:underline"
-            >
-              Reset filters
-            </button>
-          </div>
+          <EmptyState
+            icon={Search}
+            title="No matching expenses found"
+            description="No spends match your current filter or search term."
+            actionLabel="Reset filters"
+            onAction={() => {
+              setFilter("all");
+              setMemberFilterId(null);
+              setQuery("");
+            }}
+          />
         ) : (
           <>
-            <div
-              className={`space-y-4 ${
-                isExpanded ? "max-h-[480px] overflow-y-auto pr-1" : ""
-              }`}
-            >
+            <div className="max-h-[480px] space-y-4 overflow-y-auto pr-1">
               {groupedByDay.map((group) => (
-                <div key={group.dateIso} className="space-y-1.5">
-                  {/* Soft Date Header with Daily Subtotal */}
-                  <div className="flex items-center justify-between rounded-lg bg-[#F8F9FA] px-3 py-1.5 text-xs font-medium text-[#000000]">
-                    <span>{group.label}</span>
-                    <span>Day total: {formatCurrency(group.dayTotal)}</span>
-                  </div>
-
+                <StickyDateGroup
+                  key={group.dateIso}
+                  label={group.label}
+                  totalAmount={group.dayTotal}
+                >
                   <div className="divide-y divide-dashed divide-[#DFE3E8]">
                     {group.items.map((expense) => {
                       const author = memberMap.get(expense.user_id);
-                      const authorName =
-                        expense.user_id === profile.id
-                          ? "You"
-                          : author?.full_name || "Family";
+                      const authorIndex = members.findIndex(
+                        (m) => m.id === expense.user_id
+                      );
                       const jar = expense.jar_id
                         ? jarMap.get(expense.jar_id)
                         : null;
@@ -302,13 +342,21 @@ export function RecentActivityCard({
                                 {jarLabel}
                                 {expense.note ? ` — ${expense.note}` : ""}
                               </p>
-                              <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs font-normal text-[#000000]">
-                                <span>By {authorName}</span>
+                              <div className="mt-1 flex flex-wrap items-center gap-2 text-xs font-normal text-[#000000]">
+                                <MemberAvatar
+                                  member={author}
+                                  colorIndex={
+                                    authorIndex >= 0 ? authorIndex : undefined
+                                  }
+                                  size="xs"
+                                  showName
+                                  isCurrentUser={expense.user_id === profile.id}
+                                />
                                 <span className="inline-flex items-center gap-1 rounded-full bg-[#F8F9FA] px-2 py-0.5 text-[11px] font-medium">
                                   {isCash ? (
-                                    <Banknote className="h-3 w-3 text-[#9e0059]" />
+                                    <Banknote className="h-3 w-3 text-[#008000]" />
                                   ) : (
-                                    <Landmark className="h-3 w-3 text-[#390099]" />
+                                    <Landmark className="h-3 w-3 text-[#1e96fc]" />
                                   )}
                                   {isCash ? "Cash" : "Bank"}
                                 </span>
@@ -322,7 +370,7 @@ export function RecentActivityCard({
                             </div>
                           </div>
 
-                          <div className="flex shrink-0 items-center gap-2">
+                          <div className="flex shrink-0 items-center gap-1.5">
                             <span className="text-sm font-medium tabular-nums text-[#000000]">
                               {formatCurrency(Number(expense.amount))}
                             </span>
@@ -333,7 +381,7 @@ export function RecentActivityCard({
                                 aria-label="Delete expense"
                                 disabled={deletingId === expense.id}
                                 onClick={() => onDeleteExpense(expense)}
-                                className="flex h-9 w-9 items-center justify-center rounded-lg text-[#ff0054] transition-colors hover:bg-[#ff0054]/10 disabled:opacity-50"
+                                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#c00c0c] transition-colors hover:bg-[#c00c0c]/10 disabled:opacity-50"
                               >
                                 <Trash2 className="h-4 w-4" />
                               </button>
@@ -343,19 +391,19 @@ export function RecentActivityCard({
                       );
                     })}
                   </div>
-                </div>
+                </StickyDateGroup>
               ))}
             </div>
 
-            {/* Smart Footer Controls: Show More / Collapse + Full Reports Link */}
-            {(hasMore || isExpanded || monthExpenses.length > 6) && (
+            {/* Smart Footer Controls */}
+            {(hasMore || isExpanded || monthExpenses.length > 8) && (
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-[#DFE3E8] pt-3">
                 <div className="flex items-center gap-2">
                   {hasMore && (
                     <button
                       type="button"
                       onClick={() => setVisibleLimit((n) => n + 10)}
-                      className="inline-flex h-9 items-center gap-1 rounded-xl border border-[#DFE3E8] bg-[#F8F9FA] px-3 text-xs font-medium text-[#000000] hover:bg-[#FFFFFF]"
+                      className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-[#DFE3E8] bg-[#F8F9FA] px-3.5 text-xs font-medium text-[#000000] hover:bg-[#FFFFFF]"
                     >
                       <ChevronDown className="h-3.5 w-3.5" />
                       See more ({filteredExpenses.length - visibleLimit} more)
@@ -364,8 +412,8 @@ export function RecentActivityCard({
                   {isExpanded && (
                     <button
                       type="button"
-                      onClick={() => setVisibleLimit(6)}
-                      className="inline-flex h-9 items-center gap-1 rounded-xl px-2.5 text-xs font-medium text-[#000000] hover:bg-[#F8F9FA]"
+                      onClick={() => setVisibleLimit(8)}
+                      className="inline-flex min-h-[44px] items-center gap-1 rounded-xl px-3 text-xs font-medium text-[#000000] hover:bg-[#F8F9FA]"
                     >
                       <ChevronUp className="h-3.5 w-3.5" />
                       Show less
@@ -376,7 +424,7 @@ export function RecentActivityCard({
                 <button
                   type="button"
                   onClick={onViewReportsClick}
-                  className="inline-flex h-9 items-center gap-1 rounded-xl px-2.5 text-xs font-medium text-[#390099] hover:bg-[#390099]/10"
+                  className="inline-flex min-h-[44px] items-center gap-1 rounded-xl px-3 text-xs font-medium text-[#1e96fc] hover:bg-[#1e96fc]/10"
                 >
                   See Full Month
                   <ArrowRight className="h-3.5 w-3.5" />

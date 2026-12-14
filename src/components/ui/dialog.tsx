@@ -17,7 +17,7 @@ const DialogOverlay = React.forwardRef<
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      "fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px]",
+      "spendli-dialog-overlay fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px]",
       className
     )}
     {...props}
@@ -34,7 +34,7 @@ const DialogContent = React.forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-[94vw] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-[#E5E7EB] bg-[#FFFFFF] p-6 text-[#000000] shadow-xl focus:outline-none",
+        "spendli-dialog-content fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-[94vw] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-[#E5E7EB] bg-[#FFFFFF] p-6 text-[#000000] shadow-xl focus:outline-none",
         className
       )}
       {...props}

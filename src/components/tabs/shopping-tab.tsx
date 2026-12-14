@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Banknote,
   Check,
@@ -32,8 +32,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { MemberAvatar } from "@/components/ui/member-avatar";
+import { UndoToast, type UndoToastState } from "@/components/ui/undo-toast";
 
 interface ShoppingTabProps {
   profile: Profile;
@@ -56,15 +59,31 @@ export function ShoppingTab({
   const [estimatedCost, setEstimatedCost] = useState("");
   const [adding, setAdding] = useState(false);
 
+  const [optimisticItems, setOptimisticItems] = useState<ShoppingItem[]>(items);
+  useEffect(() => {
+    setOptimisticItems(items);
+  }, [items]);
+
   const [checkingItem, setCheckingItem] = useState<ShoppingItem | null>(null);
   const [costInput, setCostInput] = useState("");
   const [purse, setPurse] = useState<PaymentMethod>("cash");
   const [savingCheck, setSavingCheck] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [undoToast, setUndoToast] = useState<UndoToastState | null>(null);
+  const deleteTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(
+    new Map()
+  );
+
+  useEffect(() => {
+    const timers = deleteTimersRef.current;
+    return () => {
+      for (const t of timers.values()) clearTimeout(t);
+    };
+  }, []);
 
   const memberMap = new Map(members.map((m) => [m.id, m]));
-  const unchecked = items.filter((i) => !i.is_checked);
-  const checked = items.filter((i) => i.is_checked);
+  const unchecked = optimisticItems.filter((i) => !i.is_checked);
+  const checked = optimisticItems.filter((i) => i.is_checked);
   const kitchenJarId = findKitchenGroceriesJarId(jars);
   const kitchenJarName =
     jars.find((j) => j.id === kitchenJarId)?.name || "Kitchen & Groceries";
@@ -190,18 +209,70 @@ export function ShoppingTab({
   }
 
   async function handleUncheck(id: string) {
-    const supabase = createClient();
-    await supabase
-      .from("shopping_list")
-      .update({ is_checked: false, checked_at: null })
-      .eq("id", id);
-    await onRefresh();
+    const prev = optimisticItems;
+    setOptimisticItems((cur) =>
+      cur.map((i) =>
+        i.id === id ? { ...i, is_checked: false, checked_at: null } : i
+      )
+    );
+    try {
+      const supabase = createClient();
+      const { error: updErr } = await supabase
+        .from("shopping_list")
+        .update({ is_checked: false, checked_at: null })
+        .eq("id", id);
+      if (updErr) throw updErr;
+      await onRefresh();
+    } catch {
+      setOptimisticItems(prev);
+      setUndoToast({
+        id: `uncheck-err-${id}`,
+        message: "Could not restore item — rolled back.",
+        tone: "error",
+      });
+    }
   }
 
-  async function handleDeleteItem(id: string) {
-    const supabase = createClient();
-    await supabase.from("shopping_list").delete().eq("id", id);
-    await onRefresh();
+  function handleDeleteItem(id: string) {
+    const target = optimisticItems.find((i) => i.id === id);
+    if (!target) return;
+    setOptimisticItems((cur) => cur.filter((i) => i.id !== id));
+
+    const timer = setTimeout(async () => {
+      deleteTimersRef.current.delete(id);
+      try {
+        const supabase = createClient();
+        const { error: delErr } = await supabase
+          .from("shopping_list")
+          .delete()
+          .eq("id", id);
+        if (delErr) throw delErr;
+        await onRefresh();
+      } catch {
+        setOptimisticItems((cur) => [target, ...cur]);
+        setUndoToast({
+          id: `del-err-${id}`,
+          message: "Could not delete item — restored.",
+          tone: "error",
+        });
+      }
+    }, 5000);
+
+    deleteTimersRef.current.set(id, timer);
+
+    setUndoToast({
+      id: `del-shop-${id}-${Date.now()}`,
+      message: `Removed "${target.item_name}"`,
+      tone: "default",
+      onUndo: () => {
+        const t = deleteTimersRef.current.get(id);
+        if (t) {
+          clearTimeout(t);
+          deleteTimersRef.current.delete(id);
+        }
+        setOptimisticItems((cur) => [target, ...cur]);
+      },
+    });
   }
 
   async function handleClearChecked() {
@@ -242,6 +313,7 @@ export function ShoppingTab({
           >
             <div className="sm:col-span-6">
               <Input
+                id="shopping-item-input"
                 placeholder="What do we need? (e.g. Milk, Oil, Tomatoes)"
                 value={itemName}
                 onChange={(e) => setItemName(e.target.value)}
@@ -288,26 +360,22 @@ export function ShoppingTab({
         </div>
 
         {unchecked.length === 0 ? (
-          <Card className="border-dashed border-[#919EAB]/35">
-            <CardContent className="py-10 text-center">
-              <ShoppingCart className="mx-auto mb-2 h-7 w-7 text-[#390099]" />
-              <p className="text-base font-medium text-[#000000]">
-                Your family shopping list is empty
-              </p>
-              <p className="mt-1 text-sm font-normal text-[#000000]">
-                Add milk, vegetables, or groceries above so everyone stays in
-                sync.
-              </p>
-            </CardContent>
-          </Card>
+          <EmptyState
+            icon={ShoppingCart}
+            title="Your family shopping list is empty"
+            description="Add milk, vegetables, or groceries above so everyone stays in sync."
+            actionLabel="Add first item"
+            onAction={() => {
+              document.getElementById("shopping-item-input")?.focus();
+            }}
+          />
         ) : (
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {unchecked.map((item) => {
               const adder = memberMap.get(item.added_by);
-              const addedByName =
-                item.added_by === profile.id
-                  ? "You"
-                  : adder?.full_name || "Family";
+              const adderIndex = members.findIndex(
+                (m) => m.id === item.added_by
+              );
 
               return (
                 <div
@@ -319,21 +387,29 @@ export function ShoppingTab({
                     onClick={() => openCheckOffModal(item)}
                     className="flex min-h-[48px] min-w-0 flex-1 items-center gap-3 text-left"
                   >
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border-2 border-[#390099] bg-[#FFFFFF] text-[#390099]">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border-2 border-[#390099] bg-[#FFFFFF] text-[#390099] transition-all duration-200 hover:scale-105">
                       <Check className="h-4 w-4 opacity-30" />
                     </span>
                     <div className="min-w-0">
                       <p className="truncate text-base font-medium text-[#000000]">
                         {item.item_name}
                       </p>
-                      <p className="text-xs font-normal text-[#000000]">
-                        Added by {addedByName}
-                        {item.estimated_cost
-                          ? ` • Est. ${formatCurrency(
-                              Number(item.estimated_cost)
-                            )}`
-                          : ""}
-                      </p>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs font-normal text-[#000000]">
+                        <MemberAvatar
+                          member={adder}
+                          colorIndex={
+                            adderIndex >= 0 ? adderIndex : undefined
+                          }
+                          size="xs"
+                          showName
+                          isCurrentUser={item.added_by === profile.id}
+                        />
+                        {item.estimated_cost && (
+                          <span className="tabular-nums text-[#000000]/75">
+                            • Est. {formatCurrency(Number(item.estimated_cost))}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </button>
 
@@ -341,7 +417,7 @@ export function ShoppingTab({
                     type="button"
                     aria-label={`Delete ${item.item_name}`}
                     onClick={() => handleDeleteItem(item.id)}
-                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[#E5E7EB] bg-[#F8F9FA] text-[#ff0054] hover:bg-[#ff0054]/10"
+                    className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl border border-[#E5E7EB] bg-[#F8F9FA] text-[#ff0054] hover:bg-[#ff0054]/10"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -486,6 +562,7 @@ export function ShoppingTab({
           )}
         </DialogContent>
       </Dialog>
+      <UndoToast toast={undoToast} onDismiss={() => setUndoToast(null)} />
     </div>
   );
 }

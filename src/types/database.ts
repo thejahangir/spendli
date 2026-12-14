@@ -69,6 +69,7 @@ export interface Profile {
   avatar_url: string | null;
   phone_number: string | null;
   household_id: string | null;
+  sunday_brief_time?: string | null;
   created_at: string;
 }
 
@@ -167,4 +168,37 @@ export interface HouseholdWorkspaceData {
   vendors: Vendor[];
   shoppingList: ShoppingItem[];
   marketRequests: MarketRequest[];
+}
+
+export interface WeeklyBriefTopDrift {
+  category: string;
+  amount: number;
+  delta_percent: number;
+  insight: string;
+}
+
+export interface WeeklyBriefErrandsSnapshot {
+  completed_count: number;
+  pending_count: number;
+  top_pending_items: string[];
+}
+
+export interface WeeklyBriefSummaryPayload {
+  total_spent: number;
+  previous_week_spent: number;
+  percent_change: number;
+  top_spending_drift: WeeklyBriefTopDrift;
+  errands_snapshot: WeeklyBriefErrandsSnapshot;
+  actionable_tip: string;
+  headline: string;
+}
+
+export interface WeeklyHouseholdBrief {
+  id: string;
+  household_id: string;
+  week_start_date: string;
+  week_end_date: string;
+  summary_payload: WeeklyBriefSummaryPayload;
+  is_dismissed: boolean;
+  created_at: string;
 }
