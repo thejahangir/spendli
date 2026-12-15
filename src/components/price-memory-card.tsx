@@ -216,13 +216,13 @@ export function PriceMemoryCard({ entries }: PriceMemoryCardProps) {
                 </h3>
                 <span className="inline-flex items-center gap-0.5 rounded-full bg-[#390099]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#390099]">
                   <Sparkles className="h-2.5 w-2.5" />
-                  AI
+                  Smart Tip
                 </span>
               </div>
               <p className="truncate text-[11px] font-normal text-[#000000]/65">
                 {summaries.length === 0
                   ? "Remembers your best local prices"
-                  : `${summaries.length} staples tracked • Tap any item for AI check`}
+                  : `${summaries.length} items tracked • Tap any item to check price`}
               </p>
             </div>
           </div>
@@ -261,12 +261,8 @@ export function PriceMemoryCard({ entries }: PriceMemoryCardProps) {
             <button
               type="button"
               onClick={() => void fetchAiWhisper(true)}
-              aria-label="Refresh AI price tip"
-              title={
-                whisperSource === "gemini" || whisperSource === "openai"
-                  ? "Refresh AI price tip"
-                  : "Ask AI for fresh price tip"
-              }
+              aria-label="Refresh price tip"
+              title="Get a fresh price tip"
               className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#390099] hover:bg-[#390099]/10"
             >
               <RefreshCw
@@ -411,14 +407,14 @@ export function PriceMemoryCard({ entries }: PriceMemoryCardProps) {
                 className="inline-flex h-9 shrink-0 items-center gap-1 rounded-xl bg-[#390099] px-3 text-xs font-medium text-[#FFFFFF] disabled:opacity-45"
               >
                 <Sparkles className="h-3.5 w-3.5" />
-                Ask AI
+                Check
               </button>
             </form>
 
             {filteredSummaries.length === 0 ? (
               <p className="py-2 text-center text-xs text-[#000000]/65">
-                No saved item matches &ldquo;{query}&rdquo;. Tap Ask AI above to
-                check or log it once!
+                No saved item matches &ldquo;{query}&rdquo;. Tap Check above to
+                compare a rate or log it once!
               </p>
             ) : (
               <div className="grid max-h-56 grid-cols-1 gap-1.5 overflow-y-auto pr-0.5 sm:grid-cols-2">

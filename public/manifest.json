@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Spendli , Family Expense Tracker",
   "short_name": "Spendli",
-  "description": "Sleek, simple household expense tracker, Budget Jars, AI bill scanner, and family sync.",
+  "description": "Simple household expense tracker, monthly budgets, bill photo reader, and family sharing.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

@@ -15,3 +15,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Project Documentation & Language Rules
+
+- Whenever any feature is added or significantly updated, update both `Spendli_Features_List.txt` (plain everyday layman language) and the shareholder Word Software Requirement Document (`Spendli_Software_Requirement_Document_Updated.docx` / `Spendli_Software_Requirement_Document.docx`, retaining "Concept, Design, Developed by Jahangir A") so both documents stay in sync with the platform.
+- Write all entries in `Spendli_Features_List.txt` (and user-facing UI copy) in simple, everyday layman language without technical jargon.

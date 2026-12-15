@@ -77,7 +77,7 @@ export function UpcomingSubscriptionsCard({
             ? `Found ${data.detectedCount} repeat ${
                 data.detectedCount === 1 ? "charge" : "charges"
               }!`
-            : "No new hidden subscriptions found."
+            : "No new repeat bills found."
         );
         await onRefresh();
       } else {
@@ -104,7 +104,7 @@ export function UpcomingSubscriptionsCard({
               Upcoming Repeat Charges
             </CardTitle>
             <p className="text-xs font-normal text-[#000000]/70">
-              Subscriptions &amp; auto-renewing bills due soon
+              Repeat monthly &amp; yearly bills due soon
             </p>
           </div>
         </div>
@@ -123,7 +123,7 @@ export function UpcomingSubscriptionsCard({
                 scanning ? "animate-spin" : ""
               }`}
             />
-            {scanning ? "Scanning..." : "Scan Repeat Charges"}
+            {scanning ? "Checking..." : "Check Repeat Bills"}
           </Button>
         )}
       </CardHeader>
@@ -138,10 +138,10 @@ export function UpcomingSubscriptionsCard({
         {displaySubs.length === 0 ? (
           <div className="rounded-xl border border-dashed border-[#DFE3E8] bg-[#F8F9FA] px-4 py-6 text-center">
             <p className="text-sm font-medium text-[#000000]">
-              No repeat subscriptions detected yet
+              No repeat bills found yet
             </p>
             <p className="mt-1 text-xs font-normal text-[#000000]/70">
-              Tap &ldquo;Scan Repeat Charges&rdquo; to spot Netflix, apps, or
+              Tap &ldquo;Check Repeat Bills&rdquo; to spot Netflix, apps, or
               memberships before they renew.
             </p>
           </div>

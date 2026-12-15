@@ -286,7 +286,7 @@ export function AddTab({
 
       setScanBanner(
         data.message ||
-          `AI filled in ₹${data.amount || 0} for ${
+          `Found ₹${data.amount || 0} for ${
             data.suggested_jar_name || data.category
           }. Review and tap Save.`
       );
@@ -455,7 +455,7 @@ export function AddTab({
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-[#9e0059] px-3 py-1 text-xs font-medium text-[#FFFFFF]">
                     <Sparkles className="h-3.5 w-3.5" />
-                    AI Bill Scanner
+                    Read Bill Photo
                   </span>
                 </div>
                 <CardTitle className="pt-1">

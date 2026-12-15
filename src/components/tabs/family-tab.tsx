@@ -137,7 +137,7 @@ export function FamilyTab({
             </CardHeader>
             <CardContent className="space-y-4">
               <p className="text-sm font-normal text-[#000000]/75">
-                Share this 6-digit code so your family can sync expenses in{" "}
+                Share this 6-digit code so your family can share expenses in{" "}
                 <span className="font-medium text-[#000000]">
                   {household.name}
                 </span>

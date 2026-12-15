@@ -6,7 +6,7 @@ import { PWARegister } from "@/components/pwa-register";
 export const metadata: Metadata = {
   title: "Spendli - Simple Family Expense Tracker",
   description:
-    "Sleek, simple household expense tracking, Budget Jars, AI bill scanner, and family sync.",
+    "Simple household expense tracker, monthly budgets, bill photo reader, and family sharing.",
   manifest: "/manifest.json",
   icons: {
     icon: [

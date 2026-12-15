@@ -114,7 +114,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({
         whisper: buildLocalPriceWhisper(summaries),
         verdict:
-          "Add items with prices while logging spends or market runs so AI can learn your best local rates.",
+          "Add items with prices while logging spends or market runs so Spendli can remember your best local rates.",
         tone: "neutral",
         source: "local-smart",
       });

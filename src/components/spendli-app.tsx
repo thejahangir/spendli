@@ -783,7 +783,7 @@ export function SpendliApp() {
                 {activeNavTitle}
               </h2>
               <span
-                title="Connected to Supabase Realtime household sync"
+                title="Updates live for your whole family"
                 className="inline-flex items-center gap-1.5 rounded-full border border-[#DFE3E8] bg-[#FFFFFF] px-2.5 py-0.5 text-[11px] font-medium text-[#000000]/75"
               >
                 <span className="relative flex h-2 w-2">
@@ -796,7 +796,7 @@ export function SpendliApp() {
                     }`}
                   />
                 </span>
-                Live Sync
+                Updated Live
               </span>
             </div>
 

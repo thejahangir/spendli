@@ -104,7 +104,7 @@ export function ForecastTab({
 
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Could not create AI checklist.");
+        setError(data.error || "Could not prepare your upcoming bills checklist.");
         return;
       }
 

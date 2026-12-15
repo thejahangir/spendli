@@ -46,7 +46,7 @@ export function PastBriefsModal({
                 No weekly briefs archived yet
               </p>
               <p className="mt-1 text-xs font-normal text-[#000000]/70">
-                Your calm 60-second household digests appear here every Sunday
+                Your calm 60-second family updates appear here every Sunday
                 evening or whenever you tap Generate Brief.
               </p>
             </div>
