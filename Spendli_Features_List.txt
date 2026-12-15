@@ -5,22 +5,43 @@ Simple Household Expense, Budget, Shopping & Saving Platform
 
 1. GETTING STARTED & FAMILY HOME SETUP
 ------------------------------------------------------------------------
-- Sign Up / Sign In: Family members log in securely with their own
-  account and password.
+- Log In and Create Account: Each family member has their own account and
+  password.
+  * Remembers You: The page says "Welcome back" with your name and email, so
+    you only type your password. Tap "Not you?" if it is someone else. Spendli
+    never keeps your password there, but your phone can save it and fill it in.
+  * Two Short Steps: A new account asks for your name and WhatsApp number
+    first, then your email and password. A tick shows when the password is long
+    enough.
+  * Help With Mistakes: Each mistake is shown under its own box. Spendli spots
+    slips like "gmial.com", and tells you when Caps Lock is on.
+  * Check Your Email: After making an account, you see which email the link
+    went to. Send it again or change the email if it was wrong.
+  * Already Have an Account? Spendli tells you, and takes you to Log In.
+  * What Spendli Does: New people see a short introduction: where the money
+    goes, bills on time, and one shopping list for the family, with
+    real photos that change by themselves. You can also swipe them.
 - Create a Family Home: Start a household by naming your family group
   (e.g., "Sharma Family") and setting a shared monthly budget target.
-- Join via 6-Character Invite Code: Other family members enter the
-  6-character family code to join the exact same shared home.
+- Join My Family: Open the invite link or type the family code (6 letters
+  and numbers), then tap Ask to Join. A family head says yes, and your
+  family opens by itself. While you wait, you can tell them on WhatsApp.
 - Install on Phone & Desktop: Can be added directly to your phone's
   home screen like a regular mobile app, with offline banner support.
 
 
 2. HOME DASHBOARD (AT A GLANCE)
 ------------------------------------------------------------------------
-- Greeting & Monthly Overview Banner: Shows total family spending this
-  month, money left (or over budget), and a visual budget progress bar.
+- Important Alerts First: If a bill is due or a budget is almost full or
+  over, a red strip shows right below the greeting. Tap it to open the
+  right page, or tap X to close it for the day. It comes back sooner if
+  more bills or budgets need attention.
+- Money Left Card: Shows how much money is left this month in big
+  numbers, plus a simple daily guide (e.g., "About ₹450 a day for the
+  next 16 days") and a progress bar. If you go over, it shows by how
+  much. If you have not set a budget, it helps you set one.
 - Quick Actions: One-tap buttons for "Add Spend" and "Upcoming Bills",
-  plus "Share Summary" to copy/share the month's family breakdown on
+  plus "Share Summary" to send this month as a picture or a message on
   WhatsApp.
 - Sunday Brief (Weekly 60-Second Summary):
   * Appears as a closeable banner on Sundays at your chosen time
@@ -29,88 +50,131 @@ Simple Household Expense, Budget, Shopping & Saving Platform
     to last week, which category changed most, pending errands, and one
     practical money-saving tip for next week.
   * Includes "Refresh Brief" and "Past Briefs" history viewer.
-- Daily "Today's Spend?" Check-In: Quick evening prompt with 1-tap
-  buttons (+ Groceries, + Milk, + Maid, or "No Spend Today").
+- Needs Your Attention: One card that keeps small to-dos together. It
+  shows the first 3, and "See all" opens the rest. It can include:
+  * Evening Check-In: After 5 PM, asks "Did you spend anything today?"
+    only if you have not added a spend that day. Shows the 3 things your
+    family spends on most often, with the last amount already filled in,
+    or tap "No Spend Today". Tells you if a spend could not be saved.
+  * Bills Due Soon: Reminds you of a bill or subscription before it is due.
+    You choose how many days before. Tap it to open the bill.
+  * Was This Your Bill?: If someone adds a spend that looks like one of your
+    bills, Spendli asks. Tap Yes and the bill is ticked off.
+  * Running Low Soon: Learns how often you buy things like Cooking Oil,
+    Rice, Gas Cylinder, or Detergent. Reminds you when one may run out,
+    with a 1-tap "Add to Bring Home" button.
 - Month-End Celebration & Savings Split:
   * When the family finishes under the monthly budget (last 3 days of
     the month or anytime via the button), celebrates exact savings.
   * Lets you split leftover money (default 70% to Emergency Savings and
-    30% to a "Family Treat / Dinner Out" goal jar) with a slider.
+    30% to a "Family Treat / Dinner Out" savings goal) with a slider.
 - Cash & Bank Balance Cards + Emergency Savings:
   * Track Cash in Hand and Bank / UPI balances separately.
   * Move Money between Bank and Cash (e.g., ATM withdrawal) or edit
     starting balances anytime.
   * One-tap "+ Add Change" to transfer ₹50/₹100/₹200/₹500 into your
     Emergency Savings ("Rainy Day") fund.
-- Repeat Monthly & Yearly Bills Alert: Alerts you 3 days before
-  repeat charges (e.g., streaming apps, memberships) with "Keep" or
-  "Mark Cancelled / Remind Me to Stop" buttons.
-- Running Low Soon (Kitchen Refill Reminder):
-  * Tracks how often you buy staples (like Cooking Oil, Rice, Gas
-    Cylinder, Detergent).
-  * Prompts you when an item is nearly due with a 1-tap button to add
-    it straight to your "Bring Home" list.
-- Quick Status Cards: Live shortcut cards for Bring Home, Bill &
-  Payment, Shopping List, and Important Alerts (budgets >85% full or
-  bills due today).
+- Top Monthly Budgets: Shows the 4 fullest budgets first. Tap one to go
+  straight to it.
+- Quick Cards: Shortcuts for Monthly Budgets, Upcoming Bills, Bring Home,
+  Helpers & Monthly Pay, and Shopping List.
+- Easy Colours: Red is for warnings and green means all is okay.
 - Recent Family Spends:
+  * Shows the latest 5 spends. Tap "See all" for the rest.
+  * Tap a spend to see its date and note, or to delete your own spend.
   * Instant search by item, category, or family member.
   * Quick filter pills (All, This Week, Today, My Spends, Shared, plus
     per-member pills via "+N more").
   * Grouped neatly under sticky date headers (Today, Yesterday, Earlier
     This Week).
   * Color-coded family member initial badge on each entry, private/shared
-    lock badge, and delete with a 5-second "Undo" bar.
+    lock badge, and delete with a 5-second "Undo" bar that stays even if
+    you move to another page.
 
 
 3. ADD SPEND (FAST EXPENSE LOGGING & BILL READER)
 ------------------------------------------------------------------------
-- Two Easy Modes:
-  * Quick Tap (Manual Entry)
-  * Read Bill Photo (Snap or upload a handwritten or printed receipt —
-    Spendli reads the amount, date, category, and note automatically).
-- One-Tap Quick-Pick Chips: Shows your family's top recurring items
-  (or smart starter items like Milk, Groceries, Vegetables, Fuel,
-  Medicines) so tapping fills the item & category instantly.
-- Category & Sub-Item Picker:
-  * Categories: Groceries, Rent, Electricity, Milk, Maid, Medical,
-    School Fees, and Others.
-  * Dedicated compact sub-items under every category (plus "Others") and
-    quick quantity pills (250g, 500g, 1 kg, 5 kg, 15 kg, 1 L, 2 L, 5 L,
-    1 Pack, 1 Cylinder, 1 Month).
-- Instant Price Check Badge: While entering an item price, alerts you
-  in green if it is cheaper than usual or red if the price jumped.
-- Clean Collapsible "More Details":
-  * Optional note/shop name, Date (auto-filled to today), Cash vs Bank /
-    UPI mode (remembers your last choice), Repeat Monthly Bill switch,
-    and "Keep Private" toggle (hidden from shared family totals).
-- Automatic Updates: Saving an expense automatically updates Cash/Bank
-  balances, Budget Jar progress, Price Memory, kitchen refill cycles,
-  and sends live alerts to family members.
+- Amount First: The first thing you see is "How much did you pay?".
+- Add Again: Buttons for the things your family adds most often, with the
+  last amount. One tap fills in everything, then you just save.
+- What Was It For?: Pick the category, then the item, then the quantity:
+  * Groceries: Milk & Dairy, Vegetables & Fruits, Kitchen Staples,
+    Bread, Eggs & Meat, and Home Cleaning.
+  * Bills: Home Bills (electricity, water, and gas) and Phone,
+    Internet & TV.
+  * Rent & Home, Home Help, Medical, School, Travel, and Others.
+  You can also type your own name, and changing the category will not
+  remove it. Your older spends still work with these new names.
+- Quantity That Fits the Item: Milk shows 500 ml or 1 L, atta shows 1 kg
+  or 5 kg, and a gas cylinder shows 1 or 2 cylinders. It stays hidden for
+  rent, fees, water bills, and similar spends.
+- Paid Using: Choose Cash in Hand or Bank / UPI and see how much money is
+  in each. Remembers your last choice.
+- Goes Into Budget: Shows which budget the spend goes into and how much
+  will be left. You can pick a different budget or "No budget".
+- Price Check: Tells you if a price is lower or higher than usual.
+- More Details: Change the date, keep the spend private, or mark it as
+  repeating every month. These go back to normal after each save, so the
+  next spend is never saved with the wrong date or privacy.
+- Snap a Bill: Take a photo or choose one from your gallery. Spendli fills
+  in the details for you to check. You can try again, change, or remove
+  the photo.
+- Save Button Always in Reach: Stays on screen on phones and shows what
+  will be saved (e.g., "Save ₹250 · Groceries · Cash").
+- Clear Message After Saving: Shows what was saved, with "Undo" and "Add
+  another". Undo also puts the money back in your cash or bank balance.
+- No Double Entries: If the internet drops while saving, you can safely
+  tap Save again. The spend is not added twice.
+- Private Means Private: Private spends never show in the family's Price
+  Memory, refill reminders, or alerts.
+- Automatic Updates: Saving a shared spend updates your balance, budgets,
+  Price Memory, and refill reminders, and lets the family know.
 
 
-4. BRING HOME (REAL-TIME FAMILY MARKET LIST)
+4. BRING HOME (LIVE FAMILY MARKET LIST)
 ------------------------------------------------------------------------
-- Build & Send Market Lists Without Typing:
-  * Choose a family member ("Send to...") or "Anyone in Family" (open
-    in the optional Options section).
-  * One-Tap Usuals: Compact pills based on your family's most frequent
-    market items.
-  * Connected Icon Category Tabs (Milk, Veggies, Grocery, Medical, Home,
-    Others) + 1-Tap Add with default quantities and an inline quantity
-    switcher (`qty v`) right beside every item.
-  * Snap a Handwritten Paper List: Upload/take a photo of a paper slip
-    and Spendli turns every handwritten line into ready checklist items.
-  * Custom item text box inside "Other item" / "Others" as fallback.
-- Live Checklist While Shopping:
-  * Shopper taps items grouped by category to tick them off in real time
-    (with an "Undo" toast if needed).
-  * "Mark Done & Log Expense" opens a clean big-button keypad to enter
-    total spent, pick Cash vs Bank / UPI, and auto-log the spend into
-    the matching Budget Jar(s) while deducting Cash/Bank balances.
-- Search & Filter Completed Runs: Search past market runs, filter by
-  All / This Week / My Runs / Shared / Family Member, grouped under
-  sticky date headers.
+- Make a List:
+  * Who Is Going?: Choose one family member, yourself, or "Anyone". If you
+    choose one person, only that person gets the alert, and it names the
+    items (e.g., "Milk, Bread, Eggs + 2 more").
+  * Type an Item: Type a name like "Besan 500g" and the quantity is
+    understood. It also suggests things your family bought before.
+  * Things You Often Need: One tap adds an item, another tap removes it.
+    The same item is never added twice.
+  * Choose Items by Type: Pick Groceries, Household, Health & Care,
+    School, or Others, then a smaller group inside it:
+    - Groceries: Vegetables; Fruits; Milk & Dairy; Bread & Eggs; Rice,
+      Atta & Dal; Oil, Sugar & Masala; Meat & Fish; Tea, Snacks & Drinks.
+    - Household: Home Cleaning; Kitchen & Home Items; Pooja Items.
+    - Health & Care: Medicines; First Aid; Bath & Hair; Teeth & Face;
+      Pads & Shaving; Baby Care.
+    Quantities fit the item (kg for tomatoes, litres for milk).
+    Tap an item to add it, and tap its quantity to change it right there.
+  * Scan Paper List: Take a photo of a handwritten list and Spendli turns
+    it into items for you to check.
+  * Your List: A short view of everything you added. Tap an item to change
+    its quantity, or tap x to remove it.
+  * Add a note (e.g., "Amul milk only") or mark the list as urgent.
+  * An unfinished list is kept until you send it, even if you open another
+    page. If sending fails, your list stays safe and you can try again.
+- While Shopping:
+  * Lists meant for you come first, then urgent ones.
+  * Tap an item when you pick it up. It moves to "Picked up" at the bottom.
+    Tap it again if it was a mistake.
+  * Add Item: Forgot something? Add it to a list that is already sent.
+  * On phones the "Done" button stays in reach while you shop.
+- When You Are Done:
+  * Enter the total on big number buttons and choose Cash or Bank / UPI.
+    Your last choice is remembered.
+  * If some items are not ticked, choose "Keep for later" (they go into a
+    new list), "Not needed", or "Bought too".
+  * See which budget the money goes into and change it if needed. You can
+    also split the bill, for example between Groceries and Medical.
+  * If saving fails, just try again. It will not be added twice, even if
+    two people finish the same list.
+- Past Lists: Tap a list to see its items, who bought them, how they paid,
+  and what was not bought. "Send again" makes a new list from it. Search by
+  item or person, or show only one person's lists.
 
 
 5. PRICE MEMORY (SMART RATE HELPER)
@@ -127,90 +191,209 @@ Simple Household Expense, Budget, Shopping & Saving Platform
     check (e.g., "Rice 350") to compare against your family's history.
 
 
-6. SHOPPING LIST (DAILY KITCHEN LIST)
+6. SHOPPING LIST
 ------------------------------------------------------------------------
-- Simple shared checklist for everyday grocery needs with estimated
-  costs.
-- Tap an item when bought to check it off and move it to the "Bought"
-  tray (with 5-second Undo).
-- One-tap "Add Bought Items to Kitchen Spend" lets you enter the total
-  paid via Cash or Bank / UPI and log the whole basket as a single
-  Groceries spend.
+- One List for the Whole Family: Anyone can add things, and everyone sees
+  them.
+- Add Many at Once: Type or say "milk, 2 kg onion, 6 eggs" and Spendli adds
+  each one with how much you need. It suggests names while you type.
+- Tap to Add: Things you buy often, and things that may run out soon, are
+  ready as buttons.
+- Nothing Twice: If something is already on the list, Spendli tells you and
+  offers to change how much you need.
+- Easy to Shop: Things are kept together by type, such as vegetables or milk.
+  Urgent ones come first.
+- Know the Cost: See a rough total before you go, from what you paid before.
+- Start Shopping: Opens the list in big rows and keeps the screen on while
+  you shop. Ticks are kept on your phone if the internet is weak, and saved
+  when it is back.
+- Pay Once at the End: Tick things as you pick them up, then enter the total.
+  You can also split it, for example groceries and medicines. Each part goes
+  into the right budget. Things you did not buy stay on the list.
+- Undo a Mistake: Undo a shopping trip and the money goes back to your cash
+  or bank, and the things go back on the list. Deleting also has an undo.
+- Never Saved Twice: If the internet fails, you can safely try again.
+- Send to Someone: Is someone already outside? Send them things from the
+  list. They move to Bring Home, so nobody buys them twice.
+- Buy Again: See what you bought in the last month and tap to add it again.
+  Clearing this does not remove your spends.
+- Fewer Alerts: The family gets one alert for all the things you add
+  together. Urgent things are told at once.
 
 
-7. MONTHLY BUDGETS & GOAL JARS
+7. MONTHLY BUDGETS & SAVINGS GOALS
 ------------------------------------------------------------------------
-- Monthly Budget Jars:
-  * Pre-built and custom category jars (e.g., Groceries, Bills, Rent,
-    School Fees, Maid, Medical, Others) with custom monthly limits and
-    icons.
-  * Visual progress bars turning red above 85% with "Almost full"
-    warnings.
-  * Add, edit, or delete jars anytime.
-- Goal Jars (Savings Funds for Big Occasions):
-  * Create separate savings goals (or pick templates like School Annual
-    Fees, Festival Shopping, Family Holiday, Insurance Renewal).
-  * Shows Saved vs Target amount, Target Date, and an auto-calculated
-    "Suggested Monthly Save" amount.
-  * One-tap "+ Add Money" moves funds from Cash or Bank / UPI directly
-    into the Goal Jar.
+- This Month at a Glance: The top shows how much is left, how much you can
+  spend each day, and how much of the family budget is already planned.
+- Budgets:
+  * Pick a ready name (Groceries, Bills, Rent & Home, School and more) or
+    type your own. Choose a picture and a limit for each month.
+  * See what you spent last month and use it as your limit with one tap.
+  * The fullest budget comes first, so you see what needs care.
+  * Spendli warns you when a budget is going fast, almost full, or has
+    crossed its limit.
+  * Tap a budget to see its spends, compare with last month, or add a
+    spend to it.
+  * If one budget is running out, move money to it from another budget.
+    Both limits stay changed for the next months too.
+- Not in Any Budget: Shows spends that are in no budget, and helps you put
+  your own spends in the right one.
+- Deleting a Budget: The spends are never deleted. You can move your own
+  spends to another budget, and you get 5 seconds to undo.
+- Savings Goals:
+  * Save for school fees, festivals, a trip or anything else. Spendli tells
+    you how much to save each month to reach the goal in time.
+  * Add money from cash or bank, and use it when you need it. You can do
+    the same with Emergency Savings.
+  * Change the name, amount or date of a goal anytime.
+  * Deleting a goal asks you first and puts the saved money back in your
+    cash or bank. You get 5 seconds to undo.
+- If Something Does Not Save: Spendli tells you clearly, and you can safely
+  try again.
 
 
-8. BILL & PAYMENT (HELPERS & MONTHLY BILLS DIARY)
+8. HELPERS & MONTHLY PAY
 ------------------------------------------------------------------------
-- Track monthly payouts for Maid, Milkman, Cook, Newspaper, Wi-Fi,
-  Cable, Society Maintenance, Car Cleaner, Driver, Tuition, or custom
-  helpers/bills.
-- "Quick Add Common Helpers": One-tap setup for regular household staff
-  and utilities.
-- Absent Days Deduction Calculator: Adjust "-" / "+" absent days on
-  a helper card and Spendli automatically calculates the final pro-rata
-  payout before marking paid.
-- Uniform Paid / Unpaid Cards: Mark Paid with Cash or Bank / UPI
-  (automatically logs an expense & updates balances), or tap "Undo" on
-  Paid cards to revert cleanly (refunding the purse and removing the
-  logged expense).
-- "Start New Month": One-tap reset moves all Paid cards back to Unpaid
-  for the fresh month.
+- Everyone You Pay in One Place: Maid, cook, driver, milkman, newspaper,
+  Wi-Fi, society maintenance, tuition, or anyone else.
+- See What Is Left to Pay: The top shows the total still to pay, how many
+  are late, and who is next. Late ones come first. Paid ones fold away.
+- Add Many at Once: Pick as many as you like, fill in the pay and the pay
+  day, and save them together. Leave the amount empty for bills that change
+  every month.
+- A New Month Starts by Itself: Nobody has to reset anything. If a month was
+  missed, Spendli tells you which one.
+- Absent Days: Tap "Absent today" on the day, or pick another day. The whole
+  family sees it. For milk and newspaper, mark days not delivered. Spendli
+  takes these days off the pay.
+- Check Before You Pay: See the monthly pay, absent days and money given
+  early. Change the amount if you want, for example to add a bonus. Choose
+  cash or bank, and which budget it goes into.
+- Give Money Early: If you give some money before the pay day, Spendli takes
+  it off the next pay. If it was more than one month's pay, the rest is
+  carried on.
+- Already Paid? Mark it as paid without adding a spend.
+- Past Payments: See how much was paid, when, how, by whom, and how many days
+  were absent.
+- Undo a Payment: The spend is removed and the money goes back to your cash
+  or bank. Anyone in the family can do this.
+- Never Paid Twice: If two people pay the same helper, only the first one
+  counts. If the internet fails, you can safely try again.
+- Send a Note: Send the payment details on WhatsApp with one tap.
+- The Right Place: Wi-Fi goes under Bills, milk under Groceries and tuition
+  under School.
+- Deleting Is Safe: Spendli asks first and gives you 5 seconds to undo. What
+  you paid before stays in your spends.
 
 
-9. UPCOMING BILLS (CHECKLIST & REPEAT CHARGES)
+9. UPCOMING BILLS (CHECKLIST & SUBSCRIPTIONS)
 ------------------------------------------------------------------------
-- Upcoming Bills Checklist:
-  * Generates an expected monthly checklist based on your family's
-    spending history and repeat bills.
-  * Shows estimated total pending for the month.
-  * Tap "Mark Paid" (Cash or Bank / UPI) to record the bill or "Skip"
-    to dismiss for the month.
-- Repeat Monthly & Yearly Bills Card:
-  * Automatically spots recurring bills/subscriptions from past expenses
-    and lets you Keep or Mark Cancelled.
+- What Is Left to Pay: One clear amount at the top, with what is late, what
+  comes next and what is already paid. It warns you if your cash and bank
+  money are not enough.
+- Bills Come Back by Themselves: Add a bill once. After you pay it, it shows
+  up again on the next date.
+- Add Many at Once: Pick from usual bills, type your own, or pick bills that
+  Spendli found in your shared spends. Choose the date and how often: every
+  month, every 2, 3 or 6 months, or every year.
+- In Order of Date: Late, In the Next 7 Days, Later This Month and After This
+  Month, with easy words like "2 days late" or "Due in 3 days".
+- Helpers in the Same List: Maid, milkman and others you pay every month show
+  here too, counted once. Tap them to pay in Helpers & Monthly Pay.
+- Pay: Enter what you paid, from cash or bank, on which day and into which
+  budget. Or pick "Already added this spend" so it is not counted twice.
+- Undo and Skip: Undo a payment right away, or later from the bill. Skip a
+  bill when there is nothing to pay this time.
+- What You Paid Before: Tap a bill to see older payments, who paid, and how
+  much more or less it was than the time before.
+- Change or Stop a Bill: Correct the name, amount, date, budget or reminder.
+  A stopped bill can be started again.
+- Subscriptions: Apps and memberships are in the same list. See what they
+  cost in a year, and stop the ones you do not use.
+- Private Stays Private: Your private spends are never used for this list.
 
 
-10. PAST MONTHS (HISTORY & REPORTS)
+10. PAST MONTHS SUMMARY
 ------------------------------------------------------------------------
-- Browse up to 12 months back with next/previous controls or dropdown.
-- Shows Total Family Spend, Budget Used/Remaining, Cash vs Bank / UPI
-  split, Private Spends (visible only to you), Category-wise Budget
-  breakdown, Member Contribution breakdown, and a full itemized list for
-  that month.
-- Share any past month's summary cleanly via WhatsApp/Copy.
+- Opens on Last Month: This month is one tap away and is marked "so far".
+  You can go back to the first month you used Spendli.
+- One Plain Line: "Your family spent 42,300 in November. That is 3,100 less
+  than in October."
+- See Six Months Together: A small picture shows which months were high or
+  low. Tap a month to open it.
+- Where It Went: See what was spent from each budget. Spends that are in no
+  budget are shown too, so everything adds up to the total.
+- The Right Budget for Each Month: Spendli now remembers the budget of every
+  month. For older months it uses today's budget and tells you so.
+- What Changed: See what cost more and what cost less than the month before.
+- At a Glance: The biggest spend, the costliest day, and the average for each
+  day.
+- Who Spent: See how much each person spent. People who left the family are
+  shown together.
+- Tap Any Number: Tap a budget, a person, a day, cash or bank to see only
+  those spends.
+- Find a Spend: Search by name, person or amount. See them by day or biggest
+  first.
+- Correct a Mistake: Tap a spend to see everything about it and the bill
+  photo. You can change or delete the ones you added. Your cash or bank
+  balance is corrected too.
+- Whole Year: See the year's total, the average for each month, and the
+  highest and lowest month.
+- Share It: Send a neat picture or a short message. You choose if it shows who
+  spent how much. You can also download a file that opens in Excel.
+- Private Stays Private: Your private spends are shown only to you. They are
+  not in the family total and are never shared.
+- Weak Internet: If a month cannot be loaded, Spendli says so. It never shows
+  another month's numbers.
 
 
 11. FAMILY & MY PROFILE
 ------------------------------------------------------------------------
 - Family Screen:
-  * View and copy your 6-digit Family Invite Code (plus 1-tap Share to
-    WhatsApp).
-  * Update your Household Name and Monthly Family Budget Limit.
-  * See all family members joined to your home.
-- My Profile Screen:
-  * Edit Display Name, Profile Photo, and WhatsApp Number.
-  * Customize Sunday Brief Display Time (9 AM, 12 PM, 5 PM, 8 PM, or any
-    custom time).
-  * Switch App Theme between Light Mode and Dark Mode.
-  * Change Password and Logout safely.
-  * View and remove family members if needed.
+  * See everyone in your family first: their photo, what they spent this
+    month and when they last added a spend.
+  * The totals are the same for everyone. Your own private spends are on a
+    separate line that only you see.
+  * Invite: Send a link on WhatsApp, share the family code, or let the
+    person next to you scan a picture code with their phone.
+  * Asking First: A new person has to ask, and a family head taps Allow or
+    No. Family heads see a message inside the app when someone asks.
+  * Family Heads: Whoever started the family is a family head and can make
+    others family head too. Only family heads can let people in, remove
+    people and change the family code.
+  * Get a New Code: If the code went to the wrong person, change it. The
+    old one stops working. This also happens when someone is removed.
+  * Tap a person to see their number, when they joined and what they spent
+    this month, or to call them or send a WhatsApp.
+  * Names Like Mummy or Papa: Choose what the family calls each person.
+    Everyone sees that name all over the app.
+  * Remind on WhatsApp: Shows only for people who have not added a spend
+    for 3 days or more. You can change the message before sending it.
+  * Family Name and Monthly Budget: Saved separately. Spendli shows what
+    your family spent lately, and tells you if your separate budgets add
+    up to more than the family budget.
+  * Leave This Family: Spendli first explains what stays and how to come
+    back. If the last family head leaves, someone else becomes head.
+- My Profile Page:
+  * Your Photo: Your photo and name are at the top. Tap the photo to see it
+    bigger, choose a new one or remove it. You can move and zoom a new photo
+    before saving it.
+  * Name and WhatsApp Number: The number is checked, with +91 already in
+    front. Spendli warns you if you leave without saving.
+  * Alerts: Turn alerts on this phone on or off, and choose which ones you
+    want: spends, bills and helpers, Shopping List, or Bring Home.
+  * Sunday Summary: Choose the time you want to see it. Saved right away.
+  * How the App Looks: Light, Dark, or Same as Phone.
+  * Ask Spendli Language: Choose the language for answers here too.
+  * Password: Shows the email you log in with. Changing the password asks for
+    your current one first, and logs out your other phones.
+  * Log Out: Asks you first. Family alerts stop on that phone too.
+- Forgot Password: On the login page, ask for an email with a link to choose
+  a new password. Open the link on the same phone. If it does not arrive, send
+  it again after one minute.
+- Smooth Opening and Closing: Lists, menus and hidden parts slide open and
+  slide shut gently everywhere in the app, instead of jumping. If your phone is
+  set to show less movement, they open at once.
 
 
 12. LIVE UPDATES, NOTIFICATIONS & HELPER CHAT
@@ -224,12 +407,39 @@ Simple Household Expense, Budget, Shopping & Saving Platform
   * Opt-in mobile/browser alerts notify family members even when the app
     is in the background (e.g., when someone sends a Bring Home list or
     logs a spend).
-- Ask Spendli Helper Drawer:
-  * Floating helper button on desktop and quick access on mobile.
-  * Context-aware tap-to-ask questions for the current page (e.g., "How
-    much did we spend on groceries this month?", "Why was this month
-    higher than last month?") or type any spending question in plain
-    English.
-- Legal & Privacy Footer: Displays copyright and a modal Privacy Policy
-  view inside the app.
+- Ask Spendli, Your Family Money Helper:
+  * Open it from any page. Type, speak, or tap a question. Follow up with
+    short ones like "And last month?" and it knows what you mean.
+  * Ask About Spends: How much, how many times, the average, biggest
+    spends, who spent the most, which day costs the most, month by month,
+    cash or UPI, and when you last bought something.
+  * Fair Comparing: This month so far is compared with the same days of
+    last month, and it tells you what went up or down the most.
+  * Plan Ahead: What is left in each budget, a rough guess for month end,
+    and "Can we afford this?" checked against your budget, balance, and
+    bills still to pay.
+  * Ask About Everything Else: Upcoming bills, helpers not paid yet,
+    savings goals, cash and bank balance, best price you paid for an item,
+    what may run out soon, what is on your lists, and the last market run.
+  * Saving Ideas: Simple ideas taken from your own spends.
+  * Tell It to Do Things: "Add 250 for vegetables, cash", "Bring home milk
+    2 L and bread", "Set groceries budget to 8000", or "Open upcoming
+    bills". It always shows you the details first. Nothing is saved until
+    you tap the button, and you can undo right after.
+  * Good to Know: When you open it, it points out things like a late bill
+    or a budget that is almost used up.
+  * Clear Answers: Short words first, then small charts and the list of
+    spends that were counted.
+  * Your Language: Answers in English and 10 Indian languages, including
+    Hindi, Bengali, Tamil, Telugu, Marathi, and Urdu. You can also ask in
+    your own language or mix it with English.
+  * Listen to an answer in a female voice, copy it, or send it on WhatsApp.
+  * Private Stays Private: Your private spends are counted only when you
+    ask about your own spending, and those answers have no WhatsApp button.
+    They are kept strictly inside your family account, so those answers
+    stay in English.
+  * The chat stays while the app is open. Clear it any time. It is also
+    cleared when you sign out.
+- Simple Footer: A short "Private to your family" note that opens the
+  Privacy Policy when tapped, with the copyright line below it.
 ========================================================================

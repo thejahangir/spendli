@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { createPortal } from "react-dom";
 import {
   BarChart3,
@@ -18,22 +25,26 @@ import {
   X,
 } from "lucide-react";
 import type {
-  AISuggestion,
+  Bill,
+  BillPayment,
   BudgetJar,
   Expense,
   GoalJar,
   Household,
+  JoinRequest,
   MarketRequest,
   PantryCycle,
   PriceBookEntry,
   Profile,
-  RecurringSubscription,
   ShoppingItem,
+  HelperAbsence,
+  HelperPayment,
   Vendor,
 } from "@/types/database";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
-import { formatCurrency, getMonthRange } from "@/lib/utils";
+import { formatCurrency, getMonthRange, getTodayIso } from "@/lib/utils";
 import { AuthScreen } from "@/components/auth/auth-screen";
+import { rememberLogin } from "@/lib/last-login";
 import { OnboardingScreen } from "@/components/onboarding/onboarding-screen";
 import { HomeTab, type AppTabId } from "@/components/tabs/home-tab";
 import { AddTab } from "@/components/tabs/add-tab";
@@ -48,8 +59,38 @@ import { ProfileView } from "@/components/profile-view";
 import { NotificationsDrawer } from "@/components/notifications-drawer";
 import { UserAvatarMenu } from "@/components/user-avatar-menu";
 import { AskSpendliPanel } from "@/components/ask-spendli-card";
+import { forgetChat } from "@/components/ask-spendli/chat-types";
 import { PWAInstallButton } from "@/components/pwa-install-button";
-import { Card, CardContent } from "@/components/ui/card";
+import { UndoToast } from "@/components/ui/undo-toast";
+import { useExpenseDelete } from "@/lib/use-expense-delete";
+import { deleteBudget, deleteGoal } from "@/lib/budget-actions";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
+import {
+  findMatches,
+  forAskSpendli,
+  getBillViews,
+  matchId,
+  toSuggestions,
+} from "@/lib/bills";
+import { useNotThisBill } from "@/lib/use-not-this-bill";
+import { forgetJoinCode, keepJoinCode, withFamilyName } from "@/lib/family";
+import { forgetThisPhone } from "@/lib/native-notify";
+import { applyLook, followPhoneLook } from "@/lib/theme";
+import {
+  LogOutDialog,
+  UnsavedDialog,
+} from "@/components/profile/leave-dialogs";
+import { ResetPasswordScreen } from "@/components/auth/reset-password-screen";
+import { deleteHelper } from "@/lib/helper-actions";
+import { clearBought, deleteShoppingItem } from "@/lib/shopping-actions";
+import { useAddedAlert, useShoppingTicks } from "@/lib/use-shopping-ticks";
+import {
+  getHelperViews,
+  isMissingTable,
+  toDueVendors,
+} from "@/lib/helper-pay";
+import { useDelayedDelete } from "@/lib/use-delayed-delete";
+import { useMarketListDelete } from "@/lib/use-market-list-delete";
 import { DashboardSkeleton } from "@/components/ui/skeleton-card";
 import {
   Dialog,
@@ -88,7 +129,7 @@ const DESKTOP_NAV_ITEMS: Array<{
   },
   {
     id: "vendors",
-    label: "Bill & Payment",
+    label: "Helpers & Monthly Pay",
     icon: CalendarClock,
     iconBg: "bg-[#9e0059]/10",
     iconColor: "text-[#9e0059]",
@@ -141,32 +182,114 @@ const MOBILE_BOTTOM_NAV_ITEMS: Array<{
   { id: "profile", label: "Me", icon: Users },
 ];
 
+function NoticeStrip({
+  children,
+  actionLabel,
+  onAction,
+  onClose,
+}: {
+  children: ReactNode;
+  actionLabel?: string;
+  onAction?: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <div className="px-4 pt-4 sm:px-6 lg:px-8 xl:px-10">
+      <div
+        role="status"
+        className="flex items-center gap-1 rounded-2xl border border-[#390099]/30 bg-[#390099]/5 py-1 pl-4 pr-1 text-sm text-[#000000] dark:border-[#b79cff]/40 dark:bg-[#b79cff]/10"
+      >
+        <span className="min-w-0 flex-1 py-2">{children}</span>
+        {onAction && (
+          <button
+            type="button"
+            onClick={onAction}
+            className="min-h-[44px] shrink-0 px-3 font-medium text-[#390099]"
+          >
+            {actionLabel}
+          </button>
+        )}
+        <button
+          type="button"
+          aria-label="Close this message"
+          onClick={onClose}
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+const RESET_KEY = "spendli_new_password";
+
 export function SpendliApp() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
-  const [profile, setProfile] = useState<Profile | null>(null);
+  const [myProfile, setProfile] = useState<Profile | null>(null);
   const [household, setHousehold] = useState<Household | null>(null);
-  const [members, setMembers] = useState<Profile[]>([]);
-  const [jars, setJars] = useState<BudgetJar[]>([]);
+  const [allMembers, setMembers] = useState<Profile[]>([]);
+  // Outside Family and My Profile, people have the name the family gave them
+  const profile = useMemo(
+    () => myProfile && withFamilyName(myProfile),
+    [myProfile]
+  );
+  const members = useMemo(() => allMembers.map(withFamilyName), [allMembers]);
+  const [joinRequests, setJoinRequests] = useState<JoinRequest[]>([]);
+  const [closedRequests, setClosedRequests] = useState<string[]>([]);
+  // An invite link was opened. The notice is for people who have a family.
+  const inviteOpenedRef = useRef(false);
+  const [inviteNotice, setInviteNotice] = useState(false);
+  const [allJars, setJars] = useState<BudgetJar[]>([]);
   const [allExpenses, setAllExpenses] = useState<Expense[]>([]);
-  const [suggestions, setSuggestions] = useState<AISuggestion[]>([]);
-  const [vendors, setVendors] = useState<Vendor[]>([]);
-  const [shoppingList, setShoppingList] = useState<ShoppingItem[]>([]);
-  const [marketRequests, setMarketRequests] = useState<MarketRequest[]>([]);
-  const [subscriptions, setSubscriptions] = useState<RecurringSubscription[]>([]);
+  const [bills, setBills] = useState<Bill[]>([]);
+  const [billPayments, setBillPayments] = useState<BillPayment[]>([]);
+  const [billsProblem, setBillsProblem] = useState<
+    "not-set-up" | "not-loaded" | null
+  >("not-loaded");
+  const [openBillId, setOpenBillId] = useState<string | null>(null);
+  const { answered, sayNotThisBill } = useNotThisBill();
+  const [allVendors, setVendors] = useState<Vendor[]>([]);
+  const [helperPayments, setHelperPayments] = useState<HelperPayment[]>([]);
+  const [helperAbsences, setHelperAbsences] = useState<HelperAbsence[]>([]);
+  const [helpersProblem, setHelpersProblem] = useState<
+    "not-set-up" | "not-loaded" | null
+  >("not-loaded");
+  const [allShopping, setAllShopping] = useState<ShoppingItem[]>([]);
+  const [allMarketRequests, setMarketRequests] = useState<MarketRequest[]>([]);
   const [pantryCycles, setPantryCycles] = useState<PantryCycle[]>([]);
-  const [goalJars, setGoalJars] = useState<GoalJar[]>([]);
+  const [allGoalJars, setGoalJars] = useState<GoalJar[]>([]);
   const [priceBookEntries, setPriceBookEntries] = useState<PriceBookEntry[]>([]);
-  const subscriptionScanDoneRef = useRef(false);
   const [liveBanner, setLiveBanner] = useState<{
     title: string;
     tone: "blue" | "green";
   } | null>(null);
-  const [activeTab, setActiveTab] = useState<AppTabId>("home");
+  const [activeTab, changeTab] = useState<AppTabId>("home");
+  // Something typed in My Profile that is not saved yet
+  const unsavedRef = useRef(false);
+  const noteUnsaved = useCallback((unsaved: boolean) => {
+    unsavedRef.current = unsaved;
+  }, []);
+  const [leaveTo, setLeaveTo] = useState<AppTabId | null>(null);
+  const setActiveTab = useCallback((tab: AppTabId) => {
+    if (unsavedRef.current && tab !== "profile") setLeaveTo(tab);
+    else changeTab(tab);
+  }, []);
+  const [loggingOut, setLoggingOut] = useState(false);
+  // Opened from the "Forgot password" email
+  const [resetting, setResetting] = useState(false);
+  const [resetFailed, setResetFailed] = useState(false);
+  const [focusJarId, setFocusJarId] = useState<string | null>(null);
+  // Budget to start with when Add Spend is opened from a budget
+  const [addToJarId, setAddToJarId] = useState<string | null>(null);
+  const [reportsThisMonth, setReportsThisMonth] = useState(false);
+  const clearFocusJar = useCallback(() => setFocusJarId(null), []);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [askOpen, setAskOpen] = useState(false);
+  const closeAsk = useCallback(() => setAskOpen(false), []);
   const [mounted, setMounted] = useState(false);
   const [liveSyncPulsing, setLiveSyncPulsing] = useState(false);
 
@@ -180,9 +303,31 @@ export function SpendliApp() {
   useEffect(() => {
     setMounted(true);
     if (typeof window !== "undefined") {
-      const saved = window.localStorage.getItem("spendli_theme");
-      document.documentElement.classList.toggle("dark", saved === "dark");
+      if (keepJoinCode()) inviteOpenedRef.current = true;
+      applyLook();
+      return followPhoneLook();
     }
+  }, []);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured()) return;
+    setResetting(window.sessionStorage.getItem(RESET_KEY) !== null);
+    const url = new URL(window.location.href);
+    const { auth } = createClient();
+    const { data } = auth.onAuthStateChange((event) => {
+      if (event !== "PASSWORD_RECOVERY") return;
+      // Still asked after the page is loaded again
+      window.sessionStorage.setItem(RESET_KEY, "1");
+      setResetting(true);
+    });
+    if (url.searchParams.has("reset")) {
+      // Too old, or opened in another browser than the one that asked for it
+      void auth.getSession().then(({ data: { session } }) => {
+        setResetFailed(!session);
+        window.history.replaceState(null, "", url.pathname);
+      });
+    }
+    return () => data.subscription.unsubscribe();
   }, []);
 
   useEffect(() => {
@@ -190,12 +335,21 @@ export function SpendliApp() {
       window.scrollTo({ top: 0, left: 0, behavior: "auto" });
       document.documentElement.scrollTop = 0;
     }
+    if (activeTab !== "add") setAddToJarId(null);
+    if (activeTab !== "forecast") setOpenBillId(null);
+    if (activeTab !== "reports") setReportsThisMonth(false);
   }, [activeTab]);
 
   const monthRange = getMonthRange();
 
+  const loadedRef = useRef(false);
+
   const loadWorkspace = useCallback(async () => {
     setLoadError(null);
+    // With weak internet, what is already on screen stays
+    const showProblem = (message: string) => {
+      if (!loadedRef.current) setLoadError(message);
+    };
     if (!isSupabaseConfigured()) {
       setUserId(null);
       setLoading(false);
@@ -209,7 +363,12 @@ export function SpendliApp() {
         error: userError,
       } = await supabase.auth.getUser();
 
+      if (userError && isAuthRetryableFetchError(userError)) {
+        showProblem("Please check your internet and try again.");
+        return;
+      }
       if (userError || !user) {
+        loadedRef.current = false;
         setUserId(null);
         setProfile(null);
         setHousehold(null);
@@ -225,7 +384,7 @@ export function SpendliApp() {
         .maybeSingle();
 
       if (profileError) {
-        setLoadError(profileError.message);
+        showProblem(profileError.message);
         return;
       }
 
@@ -240,6 +399,9 @@ export function SpendliApp() {
         household_id: null,
         created_at: new Date().toISOString(),
       };
+      if (user.email) {
+        rememberLogin({ email: user.email, name: currentProfile.full_name });
+      }
       setProfile(currentProfile);
 
       if (!currentProfile.household_id) {
@@ -259,14 +421,17 @@ export function SpendliApp() {
         membersRes,
         jarsRes,
         expensesRes,
-        suggestionsRes,
+        billsRes,
+        billPaymentsRes,
         vendorsRes,
         shoppingRes,
         marketRes,
-        subsRes,
         pantryRes,
         goalsRes,
         priceBookRes,
+        helperPaymentsRes,
+        helperAbsencesRes,
+        joinRequestsRes,
       ] = await Promise.all([
         supabase.from("households").select("*").eq("id", hId).maybeSingle(),
         supabase
@@ -287,10 +452,16 @@ export function SpendliApp() {
           .order("expense_date", { ascending: false })
           .order("created_at", { ascending: false }),
         supabase
-          .from("ai_suggestions")
+          .from("bills")
           .select("*")
           .eq("household_id", hId)
-          .order("expected_date", { ascending: true }),
+          .order("due_date", { ascending: true }),
+        supabase
+          .from("bill_payments")
+          .select("*")
+          .eq("household_id", hId)
+          .order("paid_on", { ascending: false })
+          .limit(1000),
         supabase
           .from("vendors")
           .select("*")
@@ -309,11 +480,6 @@ export function SpendliApp() {
           .eq("household_id", hId)
           .order("created_at", { ascending: false }),
         supabase
-          .from("recurring_subscriptions")
-          .select("*")
-          .eq("household_id", hId)
-          .order("next_due_date", { ascending: true }),
-        supabase
           .from("pantry_cycles")
           .select("*")
           .eq("household_id", hId)
@@ -329,42 +495,69 @@ export function SpendliApp() {
           .eq("household_id", hId)
           .order("recorded_date", { ascending: false })
           .limit(120),
+        supabase
+          .from("helper_payments")
+          .select("*")
+          .eq("household_id", hId)
+          .order("paid_on", { ascending: false }),
+        supabase
+          .from("helper_absences")
+          .select("*")
+          .eq("household_id", hId)
+          .is("settled_by", null),
+        supabase
+          .from("join_requests")
+          .select("*")
+          .eq("household_id", hId)
+          .eq("status", "waiting")
+          .order("created_at", { ascending: true }),
       ]);
 
       if (householdRes.error) {
-        setLoadError(householdRes.error.message);
+        showProblem(householdRes.error.message);
         return;
       }
 
+      loadedRef.current = true;
       setHousehold((householdRes.data as Household) || null);
       setMembers((membersRes.data as Profile[]) || []);
+      // Missing until migration 014 has been run
+      if (!joinRequestsRes.error) {
+        setJoinRequests((joinRequestsRes.data as JoinRequest[]) || []);
+      }
       setJars((jarsRes.data as BudgetJar[]) || []);
       const loadedExpenses = (expensesRes.data as Expense[]) || [];
       setAllExpenses(loadedExpenses);
-      setSuggestions((suggestionsRes.data as AISuggestion[]) || []);
-      setVendors((vendorsRes.data as Vendor[]) || []);
-      setShoppingList((shoppingRes.data as ShoppingItem[]) || []);
+      const billsError = billsRes.error || billPaymentsRes.error;
+      // With weak internet the bills on screen stay
+      if (!billsError) {
+        setBills((billsRes.data as Bill[]) || []);
+        setBillPayments((billPaymentsRes.data as BillPayment[]) || []);
+        setBillsProblem(null);
+      } else if (isMissingTable(billsError)) {
+        setBillsProblem("not-set-up");
+      }
+      const helperError = helperPaymentsRes.error || helperAbsencesRes.error;
+      // With a failed load, keep what is on screen: nobody should look unpaid
+      if (!helperError && !vendorsRes.error) {
+        setVendors((vendorsRes.data as Vendor[]) || []);
+        setHelperPayments((helperPaymentsRes.data as HelperPayment[]) || []);
+        setHelperAbsences((helperAbsencesRes.data as HelperAbsence[]) || []);
+        setHelpersProblem(null);
+      } else if (isMissingTable(helperError)) {
+        setVendors((vendorsRes.data as Vendor[]) || []);
+        setHelpersProblem("not-set-up");
+      }
+      // With weak internet the list on screen stays
+      if (!shoppingRes.error) {
+        setAllShopping((shoppingRes.data as ShoppingItem[]) || []);
+      }
       setMarketRequests((marketRes.data as MarketRequest[]) || []);
-      setSubscriptions((subsRes.data as RecurringSubscription[]) || []);
       setPantryCycles((pantryRes.data as PantryCycle[]) || []);
       setGoalJars((goalsRes.data as GoalJar[]) || []);
       setPriceBookEntries((priceBookRes.data as PriceBookEntry[]) || []);
-
-      if (!subscriptionScanDoneRef.current && loadedExpenses.length > 0) {
-        subscriptionScanDoneRef.current = true;
-        fetch("/api/detect-subscriptions", { method: "POST" })
-          .then((r) => (r.ok ? r.json() : null))
-          .then((d: { detectedCount?: number; subscriptions?: RecurringSubscription[] } | null) => {
-            if (d?.detectedCount && d.detectedCount > 0 && d.subscriptions) {
-              setSubscriptions(d.subscriptions);
-            }
-          })
-          .catch(() => {
-            // Silent background check
-          });
-      }
     } catch (err) {
-      setLoadError(
+      showProblem(
         err instanceof Error
           ? err.message
           : "Unable to connect right now. Please try again."
@@ -426,11 +619,13 @@ export function SpendliApp() {
         },
         (payload) => {
           const row = payload.new as MarketRequest;
-          if (row.created_by !== profile.id) {
+          // A list meant for one person only alerts that person
+          const isForMe = !row.assigned_to || row.assigned_to === profile.id;
+          if (row.created_by !== profile.id && isForMe) {
             const who =
               memberMap.get(row.created_by)?.full_name || "Family";
             setLiveBanner({
-              title: `${who} asked to Bring Home (${row.title}) • Tap to View`,
+              title: `${who} asked to bring home: ${row.title}`,
               tone: "blue",
             });
             playSoftChime();
@@ -462,7 +657,7 @@ export function SpendliApp() {
               ? memberMap.get(buyerId)?.full_name || "Family"
               : "Family";
             setLiveBanner({
-              title: `${who} bought your list (${row.title}) • ${formatCurrency(
+              title: `${who} bought your list: ${row.title} • ${formatCurrency(
                 Number(row.total_spent || 0)
               )} added`,
               tone: "green",
@@ -492,17 +687,143 @@ export function SpendliApp() {
     };
   }, [household?.id, loadWorkspace, members, profile?.id]);
 
-  async function handleSignOut() {
+  // People who ask to join show up right away
+  const hasJoinRequests = myProfile?.is_head !== undefined;
+  useEffect(() => {
+    if (!household?.id || !hasJoinRequests) return;
     const supabase = createClient();
-    await supabase.auth.signOut();
+    const channel = supabase
+      .channel(`spendli-join-${household.id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "join_requests",
+          filter: `household_id=eq.${household.id}`,
+        },
+        () => {
+          loadWorkspace();
+        }
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [household?.id, hasJoinRequests, loadWorkspace]);
+
+  // A bill that was added, paid or changed shows on the other phones
+  useEffect(() => {
+    if (!household?.id || billsProblem) return;
+    const supabase = createClient();
+    const channel = supabase
+      .channel(`spendli-bills-${household.id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "bills",
+          filter: `household_id=eq.${household.id}`,
+        },
+        () => {
+          loadWorkspace();
+        }
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [household?.id, billsProblem, loadWorkspace]);
+
+  const hasFamily = Boolean(household);
+  useEffect(() => {
+    if (loading || !userId || !inviteOpenedRef.current) return;
+    inviteOpenedRef.current = false;
+    if (!hasFamily) return;
+    forgetJoinCode();
+    setInviteNotice(true);
+  }, [hasFamily, loading, userId]);
+
+  async function handleLeftFamily() {
+    if (profile) forgetChat(profile.id);
+    setAskOpen(false);
+    setActiveTab("home");
+    await loadWorkspace();
+  }
+
+  /** Only this phone. False when it did not work. */
+  async function handleSignOut(): Promise<boolean> {
+    await forgetThisPhone();
+    const { error } = await createClient().auth.signOut({ scope: "local" });
+    if (error) return false;
+    window.sessionStorage.removeItem(RESET_KEY);
+    if (profile) forgetChat(profile.id);
+    loadedRef.current = false;
+    setAskOpen(false);
     setUserId(null);
     setProfile(null);
     setHousehold(null);
-    setActiveTab("home");
+    setLoadError(null);
+    changeTab("home");
+    return true;
   }
+
+  const logOutDialog = loggingOut && (
+    <LogOutDialog
+      unsaved={unsavedRef.current}
+      onLogOut={handleSignOut}
+      onClose={() => setLoggingOut(false)}
+    />
+  );
+
+  const { hiddenIds, deleteExpense, undoToast, dismissUndoToast } =
+    useExpenseDelete(household, loadWorkspace);
+  const { hiddenListIds, deleteList, listToast, dismissListToast } =
+    useMarketListDelete(loadWorkspace);
+  const {
+    hidden: hiddenBudgetIds,
+    startDelete,
+    toast: budgetToast,
+    dismissToast: dismissBudgetToast,
+  } = useDelayedDelete(loadWorkspace);
+  const patchShoppingItem = useCallback(
+    (id: string, change: Partial<ShoppingItem>) =>
+      setAllShopping((now) =>
+        now.map((i) => (i.id === id ? { ...i, ...change } : i))
+      ),
+    []
+  );
+  const {
+    withTicks,
+    toggle: toggleShoppingItem,
+    forgetTicks,
+    waiting: waitingTicks,
+  } = useShoppingTicks(
+    household?.id ?? null,
+    profile?.id ?? null,
+    patchShoppingItem
+  );
+  const alertAdded = useAddedAlert();
+  // The balances can change while the Undo time runs
+  const householdRef = useRef(household);
+  useEffect(() => {
+    householdRef.current = household;
+  }, [household]);
 
   if (loading) {
     return <DashboardSkeleton />;
+  }
+
+  if (resetting && userId) {
+    return (
+      <ResetPasswordScreen
+        onDone={() => {
+          window.sessionStorage.removeItem(RESET_KEY);
+          setResetting(false);
+        }}
+      />
+    );
   }
 
   if (loadError) {
@@ -526,37 +847,76 @@ export function SpendliApp() {
             </button>
             <button
               type="button"
-              onClick={handleSignOut}
+              onClick={() => setLoggingOut(true)}
               className="min-h-[48px] rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-5 py-2.5 text-sm font-medium text-[#000000] hover:bg-[#F8F9FA]"
             >
-              Sign Out
+              Log Out
             </button>
           </div>
         </div>
+        {logOutDialog}
       </div>
     );
   }
 
   if (!userId) {
-    return <AuthScreen onAuthSuccess={loadWorkspace} />;
-  }
-
-  if (!profile?.household_id || !household) {
     return (
-      <OnboardingScreen
-        userName={profile?.full_name || ""}
-        onHouseholdReady={loadWorkspace}
-        onSignOut={handleSignOut}
+      <AuthScreen
+        resetFailed={resetFailed}
+        onAuthSuccess={() => {
+          setResetFailed(false);
+          // Keeps "start a family" from flashing by while the family is found
+          setLoading(true);
+          loadWorkspace();
+        }}
       />
     );
   }
 
-  const monthExpenses = allExpenses.filter(
+  if (!profile?.household_id || !myProfile || !household) {
+    return (
+      <>
+        <OnboardingScreen
+          userId={userId}
+          userName={profile?.full_name || ""}
+          onHouseholdReady={loadWorkspace}
+          onSignOut={() => setLoggingOut(true)}
+        />
+        {logOutDialog}
+      </>
+    );
+  }
+
+  const jars = allJars.filter((j) => !hiddenBudgetIds[j.id]);
+  const goalJars = allGoalJars.filter((g) => !hiddenBudgetIds[g.id]);
+  const helpers = getHelperViews(
+    allVendors.filter((v) => !hiddenBudgetIds[v.id]),
+    helperPayments,
+    helperAbsences
+  );
+  const vendors = helpersProblem === "not-set-up" ? allVendors : toDueVendors(helpers);
+  const shoppingList = withTicks(
+    allShopping.filter((i) => !hiddenBudgetIds[i.id])
+  );
+  const marketRequests = allMarketRequests.filter((r) => !hiddenListIds[r.id]);
+  const visibleExpenses = allExpenses.filter((e) => !hiddenIds[e.id]);
+  const billViews = getBillViews(bills, billPayments);
+  const billMatches = findMatches(
+    billViews,
+    visibleExpenses,
+    billPayments
+  ).filter((m) => !answered.includes(matchId(m)));
+  const monthExpenses = visibleExpenses.filter(
     (e) =>
       e.expense_date >= monthRange.startIso &&
       e.expense_date <= monthRange.endIso
   );
 
+  const toAnswer = myProfile.is_head ? joinRequests : [];
+  const requestKey = (r: JoinRequest) => `${r.user_id} ${r.created_at}`;
+  const newRequests = toAnswer.filter(
+    (r) => !closedRequests.includes(requestKey(r))
+  );
   const unpaidVendorsCount = vendors.filter((v) => v.status === "unpaid").length;
   const toBuyCount = shoppingList.filter((i) => !i.is_checked).length;
   const openMarketCount = marketRequests.filter(
@@ -568,7 +928,8 @@ export function SpendliApp() {
       ? "My Profile"
       : DESKTOP_NAV_ITEMS.find((item) => item.id === activeTab)?.label || "Home";
 
-  const sidebarAlertCount = unpaidVendorsCount + openMarketCount;
+  const sidebarAlertCount =
+    unpaidVendorsCount + openMarketCount + toAnswer.length;
 
   function renderSidebarNavItems(onAfterSelect?: () => void) {
     return DESKTOP_NAV_ITEMS.map((item) => {
@@ -583,8 +944,10 @@ export function SpendliApp() {
           ? { count: unpaidVendorsCount, color: "bg-[#ff0054] text-[#FFFFFF]" }
           : item.id === "shopping" && toBuyCount > 0
           ? { count: toBuyCount, color: "bg-[#390099]/15 text-[#390099]" }
+          : item.id === "family" && toAnswer.length > 0
+          ? { count: toAnswer.length, color: "bg-[#390099]/15 text-[#390099]" }
           : item.id === "market" && openMarketCount > 0
-          ? { count: openMarketCount, color: "bg-[#ff0054] text-[#FFFFFF]" }
+          ? { count: openMarketCount, color: "bg-[#390099]/15 text-[#390099]" }
           : null;
 
       return (
@@ -624,13 +987,13 @@ export function SpendliApp() {
   const mobileSidebarDrawer = mounted
     ? createPortal(
         <>
-          {mobileMenuOpen && (
-            <div
-              className="fixed inset-0 z-[90] bg-black/40 backdrop-blur-[1px] md:hidden"
+          <div
+              className={`fixed inset-0 z-[90] bg-black/40 backdrop-blur-[1px] md:hidden transition-opacity duration-300 ${
+                mobileMenuOpen ? "opacity-100" : "pointer-events-none opacity-0"
+              }`}
               onClick={() => setMobileMenuOpen(false)}
               aria-hidden="true"
             />
-          )}
 
           <aside
             aria-label="Mobile Sidebar Menu"
@@ -691,7 +1054,7 @@ export function SpendliApp() {
                   <span>{monthRange.label}</span>
                 </div>
                 <p className="mt-1.5 text-xs font-normal text-[#000000]">
-                  Signed in as{" "}
+                  Logged in as{" "}
                   <span className="font-medium text-[#000000]">
                     {profile.full_name}
                   </span>
@@ -706,6 +1069,16 @@ export function SpendliApp() {
 
   return (
     <div className="flex min-h-screen w-full bg-[#F4F6F8] text-[#000000]">
+      {logOutDialog}
+      {leaveTo && (
+        <UnsavedDialog
+          onStay={() => setLeaveTo(null)}
+          onLeave={() => {
+            changeTab(leaveTo);
+            setLeaveTo(null);
+          }}
+        />
+      )}
       {/* Desktop/Tablet Sidebar Navigation */}
       <aside className="hidden md:block md:w-[260px] md:shrink-0 md:border-r md:border-dashed md:border-[#919EAB]/30 md:bg-[#FFFFFF]">
         <div className="flex h-screen flex-col md:sticky md:top-0">
@@ -741,7 +1114,7 @@ export function SpendliApp() {
               <span>{monthRange.label}</span>
             </div>
             <p className="mt-1.5 text-xs font-normal text-[#000000]">
-              Signed in as{" "}
+              Logged in as{" "}
               <span className="font-medium text-[#000000]">
                 {profile.full_name}
               </span>
@@ -811,7 +1184,7 @@ export function SpendliApp() {
                 members={members}
                 jars={jars}
                 monthExpenses={monthExpenses}
-                suggestions={suggestions}
+                bills={billViews}
                 vendors={vendors}
                 shoppingList={shoppingList}
                 marketRequests={marketRequests}
@@ -826,7 +1199,7 @@ export function SpendliApp() {
                   profile={profile}
                   onOpenProfile={() => setActiveTab("profile")}
                   onOpenReports={() => setActiveTab("reports")}
-                  onSignOut={handleSignOut}
+                  onSignOut={() => setLoggingOut(true)}
                 />
               </div>
             </div>
@@ -866,6 +1239,26 @@ export function SpendliApp() {
           </div>
         )}
 
+        {inviteNotice && (
+          <NoticeStrip onClose={() => setInviteNotice(false)}>
+            You opened an invite, but you are already in {household.name}. To
+            join another family, leave this one first on the Family page.
+          </NoticeStrip>
+        )}
+        {newRequests.length > 0 && activeTab !== "family" && (
+          <NoticeStrip
+            actionLabel="Answer"
+            onAction={() => setActiveTab("family")}
+            onClose={() =>
+              setClosedRequests((now) => [...now, ...newRequests.map(requestKey)])
+            }
+          >
+            {newRequests.length === 1
+              ? `${newRequests[0].full_name} wants to join your family`
+              : `${newRequests.length} people want to join your family`}
+          </NoticeStrip>
+        )}
+
         {/* Fluid Content Area */}
         <main className="flex w-full flex-1 flex-col gap-4 px-4 pb-28 pt-4 sm:gap-6 sm:px-6 lg:px-8 xl:px-10 md:pb-6 md:pt-6">
           {activeTab === "home" && (
@@ -875,15 +1268,31 @@ export function SpendliApp() {
               members={members}
               jars={jars}
               monthExpenses={monthExpenses}
-              suggestions={suggestions}
+              recentExpenses={visibleExpenses}
+              suggestions={toSuggestions(billViews)}
+              billViews={billViews}
+              billMatches={billMatches}
+              onNotThisBill={sayNotThisBill}
+              onOpenBill={(id) => {
+                setOpenBillId(id);
+                setActiveTab("forecast");
+              }}
               vendors={vendors}
               shoppingList={shoppingList}
               marketRequests={marketRequests}
-              subscriptions={subscriptions}
               pantryCycles={pantryCycles}
               goalJars={goalJars}
               monthLabel={monthRange.label}
-              onNavigateTab={setActiveTab}
+              onNavigateTab={(tab) => {
+                // "See Full Month" on Home is about this month
+                setReportsThisMonth(tab === "reports");
+                setActiveTab(tab);
+              }}
+              onOpenBudget={(jarId) => {
+                setFocusJarId(jarId);
+                setActiveTab("jars");
+              }}
+              onDeleteExpense={deleteExpense}
               onRefresh={loadWorkspace}
             />
           )}
@@ -894,7 +1303,8 @@ export function SpendliApp() {
               household={household}
               jars={jars}
               priceBookEntries={priceBookEntries}
-              recentExpenses={allExpenses.slice(0, 40)}
+              recentExpenses={visibleExpenses}
+              startJarId={addToJarId}
               onExpenseAdded={loadWorkspace}
             />
           )}
@@ -903,21 +1313,53 @@ export function SpendliApp() {
             <ForecastTab
               profile={profile}
               household={household}
+              members={members}
               jars={jars}
-              allExpenses={allExpenses}
-              suggestions={suggestions}
-              subscriptions={subscriptions}
-              monthLabel={monthRange.label}
+              bills={bills}
+              views={billViews}
+              payments={billPayments}
+              helpers={helpers}
+              recentExpenses={visibleExpenses}
+              matches={billMatches}
+              onNotThisBill={sayNotThisBill}
+              problem={billsProblem}
+              openBillId={openBillId}
+              onOpenHelpers={() => setActiveTab("vendors")}
               onRefresh={loadWorkspace}
             />
           )}
 
           {activeTab === "jars" && (
             <JarsTab
+              profile={profile}
+              members={members}
               household={household}
               jars={jars}
               goalJars={goalJars}
               monthExpenses={monthExpenses}
+              recentExpenses={visibleExpenses}
+              focusJarId={focusJarId}
+              onFocusHandled={clearFocusJar}
+              onAddSpend={(jarId) => {
+                setAddToJarId(jarId);
+                setActiveTab("add");
+              }}
+              onDeleteBudget={(jar, moveToId) =>
+                startDelete({
+                  id: jar.id,
+                  name: jar.name,
+                  run: () => deleteBudget(jar, moveToId, profile.id),
+                })
+              }
+              onDeleteGoal={(goal, place) =>
+                startDelete({
+                  id: goal.id,
+                  name: goal.title,
+                  run: () =>
+                    deleteGoal(goal, householdRef.current ?? household, place),
+                })
+              }
+              onNavigateTab={setActiveTab}
               onRefresh={loadWorkspace}
             />
           )}
@@ -926,8 +1368,17 @@ export function SpendliApp() {
             <VendorsTab
               profile={profile}
               household={household}
+              members={members}
               jars={jars}
-              vendors={vendors}
+              helpers={helpers}
+              problem={helpersProblem}
+              onDeleteHelper={(vendor) =>
+                startDelete({
+                  id: vendor.id,
+                  name: vendor.name,
+                  run: () => deleteHelper(vendor),
+                })
+              }
               onRefresh={loadWorkspace}
             />
           )}
@@ -939,6 +1390,36 @@ export function SpendliApp() {
               members={members}
               jars={jars}
               items={shoppingList}
+              expenses={visibleExpenses}
+              marketRequests={marketRequests}
+              pantryCycles={pantryCycles}
+              priceBookEntries={priceBookEntries}
+              waiting={waitingTicks}
+              onToggle={toggleShoppingItem}
+              onForgetTicks={forgetTicks}
+              onAdded={(added, urgent) =>
+                alertAdded(household.id, profile.full_name, added, urgent)
+              }
+              onDeleteItem={(item) =>
+                startDelete({
+                  id: item.id,
+                  name: item.item_name,
+                  run: () => deleteShoppingItem(item.id),
+                })
+              }
+              onClearBought={(bought) => {
+                const upTo = bought
+                  .map((i) => i.settled_at ?? "")
+                  .sort()
+                  .pop();
+                if (!upTo) return;
+                startDelete({
+                  id: `bought-${upTo}`,
+                  name: "bought things",
+                  alsoHide: bought.map((i) => i.id),
+                  run: () => clearBought(household.id, upTo),
+                });
+              }}
               onRefresh={loadWorkspace}
             />
           )}
@@ -951,6 +1432,7 @@ export function SpendliApp() {
               jars={jars}
               marketRequests={marketRequests}
               priceBookEntries={priceBookEntries}
+              onDeleteList={deleteList}
               onRefresh={loadWorkspace}
             />
           )}
@@ -961,56 +1443,65 @@ export function SpendliApp() {
               household={household}
               members={members}
               jars={jars}
+              startThisMonth={reportsThisMonth}
+              hiddenIds={hiddenIds}
+              version={allExpenses}
+              onDeleteExpense={deleteExpense}
+              onRefresh={loadWorkspace}
             />
           )}
 
           {activeTab === "profile" && (
             <ProfileView
-              profile={profile}
+              profile={myProfile}
               household={household}
-              members={members}
+              onUnsaved={noteUnsaved}
+              onOpenFamily={() => setActiveTab("family")}
               onRefresh={loadWorkspace}
-              onSignOut={handleSignOut}
+              onSignOut={() => setLoggingOut(true)}
             />
           )}
 
           {activeTab === "family" && (
             <FamilyTab
-              profile={profile}
+              profile={myProfile}
+              members={allMembers}
               household={household}
-              members={members}
+              jars={jars}
+              requests={joinRequests}
               monthExpenses={monthExpenses}
+              recentExpenses={visibleExpenses}
               monthLabel={monthRange.label}
+              version={allExpenses}
+              onOpenProfile={() => setActiveTab("profile")}
               onRefresh={loadWorkspace}
-              onSignOut={handleSignOut}
+              onLeft={handleLeftFamily}
             />
           )}
 
-          {/* Compact Body Panel Footer Card */}
-          <Card className="shrink-0 bg-[#FFFFFF]">
-            <CardContent className="flex flex-col items-center justify-between gap-2 px-5 pb-3.5 pt-3.5 text-center sm:flex-row sm:px-6 sm:pb-3.5 sm:pt-3.5 sm:text-left">
-              <p className="text-xs font-normal text-[#000000]">
-                Copyright © 2026-27{" "}
-                <span className="font-medium text-[#000000]">Jahangir A</span>.
-              </p>
-
-              <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 sm:justify-end">
-                <button
-                  type="button"
-                  onClick={() => setPrivacyOpen(true)}
-                  className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-[#390099] transition-colors hover:bg-[#390099]/10"
-                >
-                  <ShieldCheck className="h-4 w-4" />
+          {/* Footer: privacy promise and copyright only */}
+          <footer className="mt-auto flex shrink-0 flex-col items-center pt-4 text-center">
+            <span
+              aria-hidden="true"
+              className="h-1 w-12 rounded-full bg-gradient-to-r from-[#390099] via-[#9e0059] to-[#ff5400]"
+            />
+            <button
+              type="button"
+              onClick={() => setPrivacyOpen(true)}
+              className="group mt-2 inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-xs font-normal text-[#000000]/75 transition-colors hover:bg-[#390099]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#390099]"
+            >
+              <ShieldCheck className="h-4 w-4 shrink-0 text-[#390099]" />
+              <span>
+                Private to your family.{" "}
+                <span className="font-medium text-[#390099] underline-offset-4 group-hover:underline">
                   Privacy Policy
-                </button>
-                <span className="hidden text-xs text-[#919EAB] sm:inline">•</span>
-                <p className="text-xs font-normal text-[#000000] sm:text-right">
-                  Crafted by{" "}
-                  <span className="font-medium text-[#000000]">Jahangir A</span>
-                </p>
-              </div>
-            </CardContent>
-          </Card>
+                </span>
+              </span>
+            </button>
+            <p className="text-xs font-normal text-[#000000]/65">
+              © 2026-27 Jahangir A
+            </p>
+          </footer>
         </main>
       </div>
 
@@ -1025,7 +1516,7 @@ export function SpendliApp() {
           <div className="mt-3 space-y-3 text-sm font-normal text-[#000000]">
             <p>
               <span className="font-medium">Private Family Data:</span>{" "}
-              Your expenses, Monthly Budgets, bill &amp; payment records, shopping
+              Your expenses, Monthly Budgets, helper &amp; monthly pay records, shopping
               list, and Bring Home lists are kept strictly inside your own family
               account.
             </p>
@@ -1048,11 +1539,28 @@ export function SpendliApp() {
 
       {/* Mobile Floating Dock Navigation Bar */}
       <AskSpendliPanel
-        jars={jars}
+        data={{
+          today: getTodayIso(),
+          utcOffset: new Date().getTimezoneOffset(),
+          me: profile,
+          household,
+          members,
+          jars,
+          goals: goalJars,
+          expenses: visibleExpenses,
+          vendors,
+          ...forAskSpendli(billViews),
+          pantry: pantryCycles,
+          prices: priceBookEntries,
+          marketRequests,
+          shopping: shoppingList,
+        }}
         tab={activeTab}
         open={askOpen}
-        onClose={() => setAskOpen(false)}
+        onClose={closeAsk}
         onToggle={() => setAskOpen((open) => !open)}
+        onNavigateTab={setActiveTab}
+        onRefresh={loadWorkspace}
       />
 
       <nav
@@ -1104,7 +1612,7 @@ export function SpendliApp() {
                   <div className="relative">
                     <Icon className="h-5 w-5 shrink-0 text-[#9e0059]" />
                     {item.id === "market" && openMarketCount > 0 && (
-                      <span className="absolute -right-1.5 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#ff0054] px-1 text-[9px] font-medium text-[#FFFFFF]">
+                      <span className="absolute -right-1.5 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#390099] px-1 text-[9px] font-medium text-[#FFFFFF]">
                         {openMarketCount}
                       </span>
                     )}
@@ -1186,7 +1694,7 @@ export function SpendliApp() {
                   <div className="relative">
                     <Icon className="h-5 w-5 shrink-0 text-[#9e0059]" />
                     {item.id === "market" && openMarketCount > 0 && (
-                      <span className="absolute -right-1.5 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#ff0054] px-1 text-[9px] font-medium text-[#FFFFFF]">
+                      <span className="absolute -right-1.5 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#390099] px-1 text-[9px] font-medium text-[#FFFFFF]">
                         {openMarketCount}
                       </span>
                     )}
@@ -1199,6 +1707,16 @@ export function SpendliApp() {
         </div>
       </nav>
       {mobileSidebarDrawer}
+      <UndoToast
+        toast={budgetToast ?? listToast ?? undoToast}
+        onDismiss={
+          budgetToast
+            ? dismissBudgetToast
+            : listToast
+              ? dismissListToast
+              : dismissUndoToast
+        }
+      />
     </div>
   );
 }

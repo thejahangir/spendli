@@ -1,578 +1,670 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
-  AlertTriangle,
-  Banknote,
   Check,
-  Landmark,
-  RefreshCw,
-  SkipForward,
-  Sparkles,
-  TrendingDown,
-  TrendingUp,
+  ChevronDown,
+  ChevronRight,
+  Plus,
+  ReceiptText,
+  Repeat,
+  TriangleAlert,
+  UserRound,
+  X,
 } from "lucide-react";
+import { BillDetails } from "@/components/bills/bill-details";
+import { AddBillsDialog, EditBillDialog } from "@/components/bills/bill-forms";
+import { BillMatchNote } from "@/components/bills/bill-notes";
+import { PayBillDialog } from "@/components/bills/pay-bill-dialog";
+import { Pill } from "@/components/budgets/parts";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { UndoToast, type UndoToastState } from "@/components/ui/undo-toast";
+import { changeBill, undoBillPayment } from "@/lib/bill-actions";
+import {
+  billKey,
+  dateText,
+  dueGroup,
+  dueText,
+  findBills,
+  matchId,
+  USUAL_BILLS,
+  yearlyCost,
+  type BillMatch,
+  type BillView,
+  type DueGroup,
+} from "@/lib/bills";
+import { errorText } from "@/lib/budget-actions";
+import type { HelperView } from "@/lib/helper-pay";
+import { addMonths, currentMonth } from "@/lib/past-months";
+import { usePastSpends } from "@/lib/use-past-spends";
+import { formatCurrency } from "@/lib/utils";
 import type {
-  AISuggestion,
+  Bill,
+  BillPayment,
   BudgetJar,
   Expense,
   Household,
-  PaymentMethod,
   Profile,
-  RecurringSubscription,
 } from "@/types/database";
-import {
-  computePriceTrendInsights,
-  deductPurseForExpense,
-} from "@/lib/household-actions";
-import { formatCurrency, formatShortDate, getTodayIso } from "@/lib/utils";
-import { expensePhoneAlert, pushFamilyAlert } from "@/lib/native-notify";
-import { createClient } from "@/lib/supabase/client";
-import { UpcomingSubscriptionsCard } from "@/components/upcoming-subscriptions-card";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Collapse } from "@/components/ui/collapse";
+
+const CLOSED_KEY = "spendli_found_bills_closed";
 
 interface ForecastTabProps {
   profile: Profile;
   household: Household;
+  members: Profile[];
   jars: BudgetJar[];
-  allExpenses: Expense[];
-  suggestions: AISuggestion[];
-  subscriptions?: RecurringSubscription[];
-  monthLabel: string;
+  /** Stopped ones too */
+  bills: Bill[];
+  views: BillView[];
+  payments: BillPayment[];
+  helpers: HelperView[];
+  /** The last two months */
+  recentExpenses: Expense[];
+  matches: BillMatch[];
+  onNotThisBill: (id: string) => void;
+  /** not-set-up: migration 015 has not been run in Supabase yet */
+  problem: "not-set-up" | "not-loaded" | null;
+  /** Tapped on Home, so its window opens right away */
+  openBillId: string | null;
+  onOpenHelpers: () => void;
   onRefresh: () => Promise<void>;
+}
+
+type OpenDialog =
+  | { kind: "add"; startWith?: string }
+  | { kind: "details" | "pay" | "edit"; id: string };
+
+const GROUP_TITLES: Record<DueGroup, string> = {
+  late: "Late",
+  week: "In the next 7 days",
+  month: "Later this month",
+  after: "After this month",
+};
+
+function Row({
+  icon: Icon,
+  name,
+  line,
+  amount,
+  isLate,
+  isDone,
+  onOpen,
+  onPay,
+}: {
+  icon: typeof ReceiptText;
+  name: string;
+  line: string;
+  /** 0 = not known */
+  amount: number;
+  isLate?: boolean;
+  isDone?: boolean;
+  onOpen?: () => void;
+  onPay?: () => void;
+}) {
+  const content = (
+    <>
+      <span
+        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+          isDone
+            ? "bg-[#008000]/10 text-[#008000]"
+            : "bg-[#390099]/10 text-[#390099]"
+        }`}
+      >
+        <Icon className="h-5 w-5" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-baseline justify-between gap-2">
+          <span className="truncate text-sm font-medium text-[#000000]">
+            {name}
+          </span>
+          {amount > 0 && (
+            <span className="shrink-0 text-sm font-medium tabular-nums text-[#000000]">
+              {formatCurrency(amount)}
+            </span>
+          )}
+        </span>
+        <span
+          className={`flex items-center gap-1 text-xs ${
+            isLate ? "font-medium text-[#ff0054]" : "text-[#000000]/75"
+          }`}
+        >
+          {isLate && <TriangleAlert className="h-3.5 w-3.5 shrink-0" />}
+          {line}
+        </span>
+      </span>
+    </>
+  );
+  const boxClass =
+    "flex min-h-[64px] min-w-0 flex-1 items-center gap-3 rounded-2xl py-2.5 pl-3.5 pr-2 text-left";
+  return (
+    <li className="flex items-center rounded-2xl border border-[#DFE3E8] bg-[#FFFFFF] pr-3">
+      {onOpen ? (
+        <button type="button" onClick={onOpen} className={boxClass}>
+          {content}
+        </button>
+      ) : (
+        <div className={boxClass}>{content}</div>
+      )}
+      {onPay ? (
+        <button
+          type="button"
+          aria-label={`Pay ${name}`}
+          onClick={onPay}
+          className="inline-flex min-h-[44px] shrink-0 items-center rounded-xl bg-[#390099] px-4 text-xs font-medium text-[#FFFFFF] hover:bg-[#2a0073]"
+        >
+          Pay
+        </button>
+      ) : (
+        onOpen && (
+          <ChevronRight
+            aria-hidden
+            className="h-4 w-4 shrink-0 text-[#000000]/65"
+          />
+        )
+      )}
+    </li>
+  );
+}
+
+const listClass = "grid grid-cols-1 gap-2.5 md:grid-cols-2 md:gap-3";
+
+/** A list that opens on tap */
+function Folded({ title, children }: { title: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <section aria-label={title} className="space-y-2">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className="flex min-h-[44px] w-full items-center justify-between gap-3 text-left text-base font-medium text-[#000000]"
+      >
+        {title}
+        <ChevronDown
+          className={`h-5 w-5 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
+        />
+      </button>
+      <Collapse open={open}>
+        <ul className={listClass}>{children}</ul>
+      </Collapse>
+    </section>
+  );
 }
 
 export function ForecastTab({
   profile,
   household,
+  members,
   jars,
-  allExpenses,
-  suggestions,
-  subscriptions = [],
-  monthLabel,
+  bills,
+  views,
+  payments,
+  helpers,
+  recentExpenses,
+  matches,
+  onNotThisBill,
+  problem,
+  openBillId,
+  onOpenHelpers,
   onRefresh,
 }: ForecastTabProps) {
-  const [generating, setGenerating] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [payingItem, setPayingItem] = useState<AISuggestion | null>(null);
-  const [paidAmount, setPaidAmount] = useState("");
-  const [paidJarId, setPaidJarId] = useState("");
-  const [paidPurse, setPaidPurse] = useState<PaymentMethod>("bank");
-  const [savingPaid, setSavingPaid] = useState(false);
-
-  const todayIso = getTodayIso();
-  const jarMap = new Map(jars.map((j) => [j.id, j]));
-  const trendInsights = computePriceTrendInsights(allExpenses);
-
-  const pendingItems = suggestions.filter((s) => s.status === "pending");
-  const completedItems = suggestions.filter((s) => s.status !== "pending");
-  const totalExpectedPending = pendingItems.reduce(
-    (sum, s) => sum + Number(s.predicted_amount || 0),
-    0
+  const [dialog, setDialog] = useState<OpenDialog | null>(
+    openBillId ? { kind: "details", id: openBillId } : null
   );
+  const [toast, setToast] = useState<UndoToastState | null>(null);
+  const [closedFound, setClosedFound] = useState("");
+  const isReady = problem === null;
 
-  async function handleGenerateChecklist() {
-    setError(null);
-    setGenerating(true);
-    try {
-      const res = await fetch("/api/predict-expenses", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          householdId: household.id,
-          monthLabel,
-          recentExpenses: allExpenses.map((e) => ({
-            amount: e.amount,
-            category: e.category,
-            note: e.note,
-            expense_date: e.expense_date,
-            is_recurring: e.is_recurring,
-            jar_id: e.jar_id,
-          })),
-          jars: jars.map((j) => ({ id: j.id, name: j.name })),
-        }),
-      });
+  useEffect(() => {
+    setClosedFound(window.localStorage.getItem(CLOSED_KEY) ?? "");
+  }, []);
 
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || "Could not prepare your upcoming bills checklist.");
-        return;
-      }
+  // The last year, loaded once: for bills not added yet, and for older payments
+  const month = currentMonth();
+  const { byMonth } = usePastSpends(
+    household.id,
+    addMonths(month, -12),
+    month,
+    household.id
+  );
+  const pastSpends = useMemo(
+    () =>
+      Object.keys(byMonth).length
+        ? Object.values(byMonth)
+            .flat()
+            .filter((e) => !e.is_private)
+        : null,
+    [byMonth]
+  );
+  const found = useMemo(
+    () =>
+      findBills(
+        pastSpends ?? [],
+        bills,
+        helpers.map((h) => h.vendor)
+      ),
+    [pastSpends, bills, helpers]
+  );
+  const foundNames = found.map((f) => f.name).join("|");
 
-      const supabase = createClient();
-      await supabase
-        .from("ai_suggestions")
-        .delete()
-        .eq("household_id", household.id)
-        .eq("status", "pending");
+  const helperGroup = (h: HelperView) => dueGroup(h.dueDate);
+  const dueHelpers = helpers.filter((h) => h.state !== "done");
+  const dueBills = views.filter((v) => v.group !== "after");
+  const unpaid = [
+    ...dueBills.map((v) => ({
+      name: v.bill.name,
+      date: v.bill.due_date,
+      amount: v.amount,
+    })),
+    ...dueHelpers.map((h) => ({
+      name: h.vendor.name,
+      date: h.dueDate,
+      amount: h.rate > 0 ? h.toPay : 0,
+    })),
+  ].sort((a, b) => a.date.localeCompare(b.date));
+  const total = unpaid.reduce((sum, b) => sum + b.amount, 0);
+  const hasOpenAmount = unpaid.some((b) => b.amount <= 0);
+  const late = unpaid.filter((b) => dueGroup(b.date) === "late").length;
+  const next = unpaid.find((b) => dueGroup(b.date) !== "late");
 
-      const toInsert = (
-        data.suggestions as Array<{
-          title: string;
-          predicted_amount: number;
-          category: string;
-          jar_id: string | null;
-          expected_date: string;
-        }>
-      ).map((item) => ({
-        household_id: household.id,
-        jar_id: item.jar_id || null,
-        title: item.title,
-        predicted_amount: item.predicted_amount,
-        category: item.category,
-        expected_date: item.expected_date,
-        status: "pending",
-      }));
+  const inMonth = (iso: string) => iso.slice(0, 7) === month;
+  const paidBills = payments.filter((p) => inMonth(p.paid_on));
+  const paidHelpers = helpers.flatMap((h) =>
+    h.payments
+      .filter((p) => p.kind !== "skip" && inMonth(p.paid_on))
+      .map((payment) => ({ payment, view: h }))
+  );
+  const paidTotal = [
+    ...paidBills,
+    ...paidHelpers.map((h) => h.payment),
+  ].reduce((sum, p) => sum + Number(p.amount || 0), 0);
 
-      if (toInsert.length > 0) {
-        const { error: insertErr } = await supabase
-          .from("ai_suggestions")
-          .insert(toInsert);
-        if (insertErr) {
-          setError(insertErr.message);
-          return;
+  const money =
+    Number(household.cash_in_hand_balance || 0) +
+    Number(household.bank_balance || 0);
+  // Families who do not keep their balance in Spendli have zero here
+  const isShort = money > 0 && total > money;
+
+  const subscriptions = views.filter((v) => v.bill.is_subscription);
+  const subscriptionCost = subscriptions.reduce((t, v) => t + yearlyCost(v), 0);
+  const stopped = bills.filter((b) => b.status === "stopped");
+
+  const open =
+    dialog && dialog.kind !== "add"
+      ? views.find((v) => v.bill.id === dialog.id)
+      : undefined;
+  const close = () => setDialog(null);
+
+  const showUndo = (paymentId: string, message: string) =>
+    setToast({
+      id: paymentId,
+      message,
+      tone: "success",
+      onUndo: async () => {
+        try {
+          await undoBillPayment(paymentId);
+        } catch (problem) {
+          setToast({
+            id: `undo-${paymentId}`,
+            message: errorText(problem, "Could not undo. Please try again."),
+            tone: "error",
+          });
         }
-      }
+        await onRefresh();
+      },
+    });
 
-      await onRefresh();
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Could not load predictions."
-      );
-    } finally {
-      setGenerating(false);
-    }
-  }
-
-  function openMarkPaidModal(item: AISuggestion) {
-    setPayingItem(item);
-    setPaidAmount(String(Math.round(Number(item.predicted_amount || 0))));
-    setPaidJarId(item.jar_id || jars[0]?.id || "");
-    setPaidPurse("bank");
-  }
-
-  async function handleConfirmPaid(e: React.FormEvent) {
-    e.preventDefault();
-    if (!payingItem) return;
-
-    const finalAmount = Number(paidAmount);
-    if (!Number.isFinite(finalAmount) || finalAmount <= 0) return;
-
-    setSavingPaid(true);
+  async function startAgain(bill: Bill) {
     try {
-      const supabase = createClient();
-      const { error: expErr } = await supabase.from("expenses").insert({
-        household_id: household.id,
-        jar_id: paidJarId || null,
-        user_id: profile.id,
-        amount: finalAmount,
-        category: payingItem.category,
-        note: payingItem.title,
-        expense_date: todayIso,
-        is_recurring: true,
-        is_private: false,
-        payment_method: paidPurse,
+      await changeBill(bill, { status: "active" });
+    } catch (problem) {
+      setToast({
+        id: `start-${bill.id}`,
+        message: errorText(problem, "Could not save. Please try again."),
+        tone: "error",
       });
-
-      if (expErr) {
-        setError(expErr.message);
-        return;
-      }
-
-      await deductPurseForExpense(household, finalAmount, paidPurse);
-      pushFamilyAlert({
-        householdId: household.id,
-        ...expensePhoneAlert(
-          profile.full_name,
-          finalAmount,
-          payingItem.category,
-          payingItem.title
-        ),
-      });
-
-      await supabase
-        .from("ai_suggestions")
-        .update({ status: "paid" })
-        .eq("id", payingItem.id);
-
-      setPayingItem(null);
-      await onRefresh();
-    } finally {
-      setSavingPaid(false);
     }
-  }
-
-  async function handleSkip(id: string) {
-    const supabase = createClient();
-    await supabase
-      .from("ai_suggestions")
-      .update({ status: "dismissed" })
-      .eq("id", id);
     await onRefresh();
   }
 
-  return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-xl font-medium text-[#000000]">Upcoming Bills</h2>
-        <p className="text-sm font-normal text-[#000000]">
-          Bills expected for {monthLabel} based on your home routine
-        </p>
-      </div>
+  const billRow = (view: BillView) => (
+    <Row
+      key={view.bill.id}
+      icon={view.bill.is_subscription ? Repeat : ReceiptText}
+      name={view.bill.name}
+      line={dueText(view.bill.due_date)}
+      amount={view.amount}
+      isLate={view.group === "late"}
+      onOpen={() => setDialog({ kind: "details", id: view.bill.id })}
+      onPay={
+        view.group === "after"
+          ? undefined
+          : () => setDialog({ kind: "pay", id: view.bill.id })
+      }
+    />
+  );
 
-      {/* Price-Trend Insight Banner */}
-      {trendInsights.length > 0 && (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {trendInsights.map((insight) => {
-            const isPositive = insight.tone === "positive";
-            const isWarning = insight.tone === "warning";
-            return (
-              <div
-                key={insight.id}
-                className="flex items-center gap-3 rounded-2xl border border-[#DFE3E8] bg-[#FFFFFF] px-4 py-3.5 shadow-[0_0_2px_0_rgba(145,158,171,0.18),0_10px_20px_-4px_rgba(145,158,171,0.10)]"
-              >
-                <div
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-                    isPositive
-                      ? "bg-[#9e0059]/10 text-[#9e0059]"
-                      : isWarning
-                      ? "bg-[#ff0054]/10 text-[#ff0054]"
-                      : "bg-[#390099]/10 text-[#390099]"
-                  }`}
-                >
-                  {isPositive ? (
-                    <TrendingDown className="h-5 w-5" />
-                  ) : isWarning ? (
-                    <TrendingUp className="h-5 w-5" />
-                  ) : (
-                    <Sparkles className="h-5 w-5" />
-                  )}
-                </div>
-                <p className="text-sm font-medium text-[#000000]">
-                  {insight.message}
-                </p>
-              </div>
-            );
-          })}
-        </div>
+  const isEmpty = views.length === 0 && helpers.length === 0;
+  const taken = new Set(helpers.map((h) => billKey(h.vendor.name)));
+  const foundKeys = new Set(found.map((f) => billKey(f.name)));
+
+  return (
+    <div className="space-y-5">
+      {!isReady && (
+        <p
+          role="status"
+          className="rounded-xl border border-[#ff0054]/40 bg-[#ff0054]/5 p-3 text-sm font-medium text-[#ff0054]"
+        >
+          {problem === "not-loaded"
+            ? "Could not load your bills. Check your internet and open Spendli again."
+            : "This page is being updated. Your bills will show here a little later."}
+        </p>
       )}
 
-      {/* Summary Banner Card (Sleek single-row KPI + Refresh on mobile, full banner on desktop) */}
-      <Card>
-        <CardContent className="px-4 pb-4 pt-4 sm:px-6 sm:pb-6 sm:pt-6">
-          {/* Mobile (< sm) Compact World-Class Summary Row */}
-          <div className="flex items-center justify-between gap-3 sm:hidden">
+      {isEmpty ? (
+        isReady && (
+          <Card>
+            <CardContent className="space-y-4 px-4 pb-5 pt-5 sm:px-6">
+              <div>
+                <h2 className="text-base font-medium text-[#000000]">
+                  Which bills do you pay?
+                </h2>
+                <p className="text-sm text-[#000000]/75">
+                  Add them once. Spendli brings them back on time and keeps what
+                  you paid.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {found.map((f) => (
+                  <Pill
+                    key={f.name}
+                    active={false}
+                    onClick={() => setDialog({ kind: "add", startWith: f.name })}
+                  >
+                    {f.name} • {formatCurrency(f.amount)}
+                  </Pill>
+                ))}
+                {USUAL_BILLS.filter(
+                  (b) =>
+                    !taken.has(billKey(b.name)) && !foundKeys.has(billKey(b.name))
+                ).map((b) => (
+                  <Pill
+                    key={b.name}
+                    active={false}
+                    onClick={() => setDialog({ kind: "add", startWith: b.name })}
+                  >
+                    {b.name}
+                  </Pill>
+                ))}
+                <Pill
+                  active={false}
+                  onClick={() => setDialog({ kind: "add", startWith: "" })}
+                >
+                  Another bill
+                </Pill>
+              </div>
+            </CardContent>
+          </Card>
+        )
+      ) : (
+        <Card>
+          <CardContent className="flex items-center justify-between gap-3 px-4 pb-4 pt-4 sm:px-6 sm:pb-5 sm:pt-5">
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#9e0059]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#9e0059]">
-                  <Sparkles className="h-3 w-3" />
-                  Pending ({pendingItems.length})
-                </span>
-              </div>
-              <p className="mt-1.5 text-2xl font-medium tracking-tight tabular-nums text-[#000000]">
-                ~{formatCurrency(totalExpectedPending)}
+              <p className="text-sm text-[#000000]">
+                {unpaid.length === 0 ? "This month" : "Still to pay"}
               </p>
-              <p className="mt-0.5 text-[11px] font-normal text-[#000000]/70">
-                Expected for {monthLabel}
+              <p className="text-[28px] font-medium leading-tight tabular-nums text-[#000000]">
+                {unpaid.length === 0
+                  ? "All paid"
+                  : total > 0
+                    ? formatCurrency(total)
+                    : `${unpaid.length} left`}
               </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleGenerateChecklist}
-              disabled={generating}
-              className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl bg-[#390099] px-4 text-xs font-medium text-[#FFFFFF] shadow-sm transition-colors hover:bg-[#2a0073] disabled:opacity-50"
-            >
-              <RefreshCw
-                className={`h-4 w-4 ${generating ? "animate-spin" : ""}`}
-              />
-              {generating
-                ? "Checking..."
-                : pendingItems.length > 0
-                ? "Refresh"
-                : "Find Bills"}
-            </button>
-          </div>
-
-          {/* Desktop / Tablet (sm+) Full Banner */}
-          <div className="hidden flex-col justify-between gap-4 sm:flex md:flex-row md:items-center">
-            <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#9e0059] px-3 py-1 text-xs font-medium text-[#FFFFFF]">
-                <Sparkles className="h-3.5 w-3.5" />
-                Upcoming Bills
-              </span>
-              <h2 className="mt-2.5 text-xl font-medium text-[#000000]">
-                {monthLabel} Checklist
-              </h2>
-              <p className="mt-0.5 text-sm font-normal text-[#000000]">
-                Expected bills based on your family&rsquo;s monthly routine
+              <p className="text-sm text-[#000000]/75">
+                {[
+                  late > 0 ? `${late} late` : "",
+                  next ? `Next: ${next.name}, ${dateText(next.date)}` : "",
+                  hasOpenAmount && total > 0
+                    ? "plus bills without an amount"
+                    : "",
+                  paidTotal > 0
+                    ? `${formatCurrency(paidTotal)} already paid`
+                    : "",
+                ]
+                  .filter(Boolean)
+                  .join(" • ")}
               </p>
-            </div>
-
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-              <div className="rounded-xl border border-[#919EAB]/20 bg-[#F8F9FA] px-4 py-2.5 text-left sm:text-right">
-                <p className="text-xs font-normal text-[#000000]">
-                  Pending ({pendingItems.length})
+              {isShort && (
+                <p className="mt-1 flex items-start gap-1.5 text-sm font-medium text-[#ff0054]">
+                  <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+                  Your cash and bank have {formatCurrency(money)}. That is{" "}
+                  {formatCurrency(total - money)} short.
                 </p>
-                <p className="text-xl font-medium tabular-nums text-[#000000]">
-                  ~{formatCurrency(totalExpectedPending)}
-                </p>
-              </div>
-
+              )}
+            </div>
+            {isReady && (
               <Button
                 type="button"
-                variant="green"
-                size="lg"
-                onClick={handleGenerateChecklist}
-                disabled={generating}
+                className="shrink-0"
+                onClick={() => setDialog({ kind: "add" })}
               >
-                <RefreshCw
-                  className={`h-4 w-4 ${generating ? "animate-spin" : ""}`}
-                />
-                {generating
-                  ? "Checking bills..."
-                  : pendingItems.length > 0
-                  ? "Refresh Checklist"
-                  : "Find Bills"}
+                <Plus className="h-4 w-4" />
+                Add
               </Button>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {error && (
-        <div className="rounded-xl border border-[#ff0054]/40 bg-[#ff0054]/5 p-3 text-sm font-medium text-[#ff0054]">
-          {error}
-        </div>
-      )}
-
-      {/* Fluid Checklist Grid */}
-      {pendingItems.length === 0 ? (
-        <Card className="border-dashed border-[#9e0059]/35">
-          <CardContent className="py-12 text-center">
-            <Sparkles className="mx-auto mb-2 h-7 w-7 text-[#9e0059]" />
-            <p className="text-base font-medium text-[#000000]">
-              No pending bills on your checklist
-            </p>
-            <p className="mt-1 text-sm font-normal text-[#000000]">
-              Tap &ldquo;Find Bills&rdquo; above to see upcoming bills like Milk,
-              Electricity, and Maid.
-            </p>
+            )}
           </CardContent>
         </Card>
-      ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {pendingItems.map((item) => {
-            const isDue = item.expected_date <= todayIso;
-            const jar = item.jar_id ? jarMap.get(item.jar_id) : null;
+      )}
 
+      {matches.map((match) => (
+        <BillMatchNote
+          key={matchId(match)}
+          match={match}
+          onNo={onNotThisBill}
+          onRefresh={onRefresh}
+        />
+      ))}
+
+      {isReady && !isEmpty && found.length > 0 && foundNames !== closedFound && (
+        <div className="flex items-center gap-1 rounded-2xl border border-[#390099]/30 bg-[#390099]/5 py-1 pl-4 pr-1 text-sm text-[#000000] dark:border-[#b79cff]/40 dark:bg-[#b79cff]/10">
+          <span className="min-w-0 flex-1 py-2">
+            {found.length === 1
+              ? `${found[0].name} is in your spends, but not in this list.`
+              : `${found.length} bills are in your spends, but not in this list.`}
+          </span>
+          <button
+            type="button"
+            onClick={() => setDialog({ kind: "add" })}
+            className="min-h-[44px] shrink-0 px-3 font-medium text-[#390099]"
+          >
+            See
+          </button>
+          <button
+            type="button"
+            aria-label="Close this message"
+            onClick={() => {
+              setClosedFound(foundNames);
+              window.localStorage.setItem(CLOSED_KEY, foundNames);
+            }}
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
+      {(["late", "week", "month"] as const).map((group) => {
+        const groupBills = dueBills.filter((v) => v.group === group);
+        const groupHelpers = dueHelpers.filter((h) => helperGroup(h) === group);
+        if (!groupBills.length && !groupHelpers.length) return null;
+        return (
+          <section
+            key={group}
+            aria-label={GROUP_TITLES[group]}
+            className="space-y-2.5"
+          >
+            <h2 className="text-base font-medium text-[#000000]">
+              {GROUP_TITLES[group]}
+            </h2>
+            <ul className={listClass}>
+              {groupBills.map(billRow)}
+              {groupHelpers.map((h) => (
+                <Row
+                  key={h.vendor.id}
+                  icon={UserRound}
+                  name={h.vendor.name}
+                  line={`${dueText(h.dueDate)} • Pay in Helpers`}
+                  amount={h.rate > 0 ? h.toPay : 0}
+                  isLate={group === "late"}
+                  onOpen={onOpenHelpers}
+                />
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+
+      {(paidBills.length > 0 || paidHelpers.length > 0) && (
+        <Folded
+          title={`Paid this month (${paidBills.length + paidHelpers.length})`}
+        >
+          {paidBills.map((p) => {
+            const bill = bills.find((b) => b.id === p.bill_id);
             return (
-              <Card
-                key={item.id}
-                className="overflow-hidden border-[#DFE3E8] transition-shadow hover:shadow-md"
-              >
-                <CardContent className="flex h-full flex-col justify-between gap-4 px-4 pb-4 pt-4 sm:px-6 sm:pb-6 sm:pt-6">
-                  <div className="space-y-2.5">
-                    {/* Top Status & Date Row */}
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="inline-flex items-center rounded-full bg-[#9e0059]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#9e0059]">
-                          Monthly Bill
-                        </span>
-                        {isDue && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#ff0054]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#ff0054]">
-                            <AlertTriangle className="h-3 w-3" />
-                            Due Now
-                          </span>
-                        )}
-                      </div>
-                      <span className="shrink-0 text-xs font-normal text-[#000000]/65">
-                        {formatShortDate(item.expected_date)}
-                      </span>
-                    </div>
-
-                    {/* Title + Budget vs Prominent Approx Amount */}
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0 flex-1">
-                        <h3 className="text-base font-medium leading-snug text-[#000000]">
-                          {item.title}
-                        </h3>
-                        <p className="mt-0.5 truncate text-xs font-normal text-[#000000]/70">
-                          {jar?.name || item.category}
-                        </p>
-                      </div>
-
-                      <div className="shrink-0 text-right">
-                        <p className="text-xl font-medium tracking-tight tabular-nums text-[#000000] sm:text-lg">
-                          ~{formatCurrency(Number(item.predicted_amount))}
-                        </p>
-                        <p className="text-[11px] font-normal text-[#000000]/60">
-                          Approx.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Balanced Action Footer */}
-                  <div className="grid grid-cols-12 gap-2.5 border-t border-dashed border-[#919EAB]/25 pt-3 sm:flex sm:items-center sm:justify-between">
-                    <button
-                      type="button"
-                      onClick={() => handleSkip(item.id)}
-                      className="col-span-5 inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-[#DFE3E8] bg-[#F8F9FA] px-3 text-xs font-medium text-[#000000] transition-colors hover:bg-[#FFFFFF] sm:h-10 sm:border-0 sm:bg-transparent sm:hover:bg-[#F8F9FA]"
-                    >
-                      <SkipForward className="h-3.5 w-3.5" />
-                      Skip
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => openMarkPaidModal(item)}
-                      className="col-span-7 inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[#390099] px-4 text-sm font-medium text-[#FFFFFF] shadow-sm transition-colors hover:bg-[#2a0073]"
-                    >
-                      <Check className="h-4 w-4" />
-                      Mark Paid
-                    </button>
-                  </div>
-                </CardContent>
-              </Card>
+              <Row
+                key={p.id}
+                icon={Check}
+                name={bill?.name ?? "Bill"}
+                line={
+                  p.kind === "skip"
+                    ? "Skipped this time"
+                    : `Paid on ${dateText(p.paid_on)}`
+                }
+                amount={Number(p.amount)}
+                isDone={p.kind !== "skip"}
+                onOpen={
+                  bill?.status === "active"
+                    ? () => setDialog({ kind: "details", id: bill.id })
+                    : undefined
+                }
+              />
             );
           })}
-        </div>
+          {paidHelpers.map(({ payment, view }) => (
+            <Row
+              key={payment.id}
+              icon={Check}
+              name={view.vendor.name}
+              line={`Paid on ${dateText(payment.paid_on)} • Helpers`}
+              amount={Number(payment.amount)}
+              isDone
+              onOpen={onOpenHelpers}
+            />
+          ))}
+        </Folded>
       )}
 
-      {/* Completed / Skipped History */}
-      {completedItems.length > 0 && (
-        <div className="space-y-3 pt-2">
-          <h3 className="text-base font-medium text-[#000000]">
-            Handled This Month
-          </h3>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {completedItems.slice(0, 9).map((item) => (
-              <div
-                key={item.id}
-                className="flex items-center justify-between rounded-2xl border border-[#919EAB]/20 bg-[#FFFFFF] px-4 py-3.5 text-sm shadow-sm"
-              >
-                <span className="font-medium text-[#000000]">{item.title}</span>
-                <span
-                  className={`rounded-full px-3 py-1 text-xs font-medium ${
-                    item.status === "paid"
-                      ? "bg-[#9e0059]/10 text-[#9e0059]"
-                      : "bg-[#F8F9FA] text-[#000000]"
-                  }`}
-                >
-                  {item.status === "paid" ? "Paid" : "Skipped"}
-                </span>
-              </div>
+      {views.some((v) => v.group === "after") && (
+        <Folded
+          title={`After this month (${views.filter((v) => v.group === "after").length})`}
+        >
+          {views.filter((v) => v.group === "after").map(billRow)}
+        </Folded>
+      )}
+
+      {subscriptions.length > 0 && (
+        <Folded
+          title={
+            subscriptionCost > 0
+              ? `Subscriptions cost ${formatCurrency(subscriptionCost)} a year`
+              : `Subscriptions (${subscriptions.length})`
+          }
+        >
+          {[...subscriptions]
+            .sort((a, b) => yearlyCost(b) - yearlyCost(a))
+            .map((v) => (
+              <Row
+                key={v.bill.id}
+                icon={Repeat}
+                name={v.bill.name}
+                line="In a year"
+                amount={yearlyCost(v)}
+                onOpen={() => setDialog({ kind: "details", id: v.bill.id })}
+              />
             ))}
-          </div>
-        </div>
+        </Folded>
       )}
 
-      {/* Silent Subscription & Repeat Charge Detector */}
-      <UpcomingSubscriptionsCard
-        subscriptions={subscriptions}
-        onRefresh={onRefresh}
-        variant="full"
-      />
-
-      {/* Mark Paid Confirmation Dialog */}
-      <Dialog
-        open={Boolean(payingItem)}
-        onOpenChange={(open) => !open && setPayingItem(null)}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Confirm Paid Bill</DialogTitle>
-          </DialogHeader>
-          {payingItem && (
-            <form onSubmit={handleConfirmPaid} className="mt-3 space-y-4">
-              <p className="text-base font-medium text-[#000000]">
-                {payingItem.title}
-              </p>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="finalPaidAmount">Final Amount Paid (₹)</Label>
-                <Input
-                  id="finalPaidAmount"
-                  type="number"
-                  inputMode="decimal"
-                  value={paidAmount}
-                  onChange={(e) => setPaidAmount(e.target.value)}
-                  className="text-2xl font-medium"
-                  required
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setPaidPurse("cash")}
-                  className={`flex h-10 items-center justify-center gap-1.5 rounded-xl border text-xs font-medium sm:text-sm ${
-                    paidPurse === "cash"
-                      ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
-                      : "border-[#E5E7EB] bg-[#F8F9FA] text-[#000000]"
-                  }`}
-                >
-                  <Banknote className="h-4 w-4" />
-                  Cash
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPaidPurse("bank")}
-                  className={`flex h-10 items-center justify-center gap-1.5 rounded-xl border text-xs font-medium sm:text-sm ${
-                    paidPurse === "bank"
-                      ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
-                      : "border-[#E5E7EB] bg-[#F8F9FA] text-[#000000]"
-                  }`}
-                >
-                  <Landmark className="h-4 w-4" />
-                  Bank / UPI
-                </button>
-              </div>
-
-              {jars.length > 0 && (
-                <div className="space-y-2">
-                  <Label>Budget Jar</Label>
-                  <div className="flex flex-wrap gap-2">
-                    {jars.map((jar) => (
-                      <button
-                        key={jar.id}
-                        type="button"
-                        onClick={() => setPaidJarId(jar.id)}
-                        className={`h-8 rounded-full border px-3 text-xs font-medium transition-colors ${
-                          paidJarId === jar.id
-                            ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
-                            : "border-[#919EAB]/20 bg-[#F8F9FA] text-[#000000]"
-                        }`}
-                      >
-                        {jar.name}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <Button
-                type="submit"
-                variant="green"
-                size="lg"
-                className="w-full"
-                disabled={savingPaid}
+      {stopped.length > 0 && (
+        <Folded title={`Stopped (${stopped.length})`}>
+          {stopped.map((bill) => (
+            <li
+              key={bill.id}
+              className="flex min-h-[56px] items-center justify-between gap-3 rounded-2xl border border-[#DFE3E8] bg-[#FFFFFF] pl-4 pr-2 text-sm text-[#000000]"
+            >
+              <span className="min-w-0 truncate">{bill.name}</span>
+              <button
+                type="button"
+                aria-label={`Start ${bill.name} again`}
+                onClick={() => startAgain(bill)}
+                className="min-h-[44px] shrink-0 px-2 text-sm font-medium text-[#390099]"
               >
-                {savingPaid ? "Logging expense..." : "Save Paid Expense"}
-              </Button>
-            </form>
-          )}
-        </DialogContent>
-      </Dialog>
+                Start again
+              </button>
+            </li>
+          ))}
+        </Folded>
+      )}
+
+      {dialog?.kind === "add" && (
+        <AddBillsDialog
+          householdId={household.id}
+          jars={jars}
+          bills={views}
+          helpers={helpers}
+          found={found}
+          startWith={dialog.startWith}
+          onClose={close}
+          onRefresh={onRefresh}
+        />
+      )}
+      {open && dialog?.kind === "details" && (
+        <BillDetails
+          view={open}
+          members={members}
+          pastSpends={pastSpends}
+          onPay={() => setDialog({ kind: "pay", id: open.bill.id })}
+          onEdit={() => setDialog({ kind: "edit", id: open.bill.id })}
+          onClose={close}
+          onSkipped={showUndo}
+          onRefresh={onRefresh}
+        />
+      )}
+      {open && dialog?.kind === "pay" && (
+        <PayBillDialog
+          view={open}
+          profile={profile}
+          household={household}
+          jars={jars}
+          spends={recentExpenses}
+          payments={payments}
+          onClose={close}
+          onPaid={showUndo}
+          onRefresh={onRefresh}
+        />
+      )}
+      {open && dialog?.kind === "edit" && (
+        <EditBillDialog
+          view={open}
+          jars={jars}
+          onClose={close}
+          onRefresh={onRefresh}
+        />
+      )}
+      <UndoToast toast={toast} onDismiss={() => setToast(null)} />
     </div>
   );
 }

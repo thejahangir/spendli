@@ -1,8 +1,13 @@
 "use client";
 
-import { useState } from "react";
-import { CheckCircle2, Lock } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
+import { useEffect, useState, type FormEvent } from "react";
+import { Check } from "lucide-react";
+import { focusWindow } from "@/components/bills/bill-forms";
+import { ErrorNote, useSaving } from "@/components/budgets/parts";
+import {
+  NewPasswordFields,
+  passwordProblem,
+} from "@/components/profile/new-password-fields";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -10,8 +15,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PasswordInput } from "@/components/ui/password-input";
+import { checkPassword, saveNewPassword } from "@/lib/profile-actions";
+import { createClient } from "@/lib/supabase/client";
 
 interface ChangePasswordModalProps {
   open: boolean;
@@ -22,111 +29,119 @@ export function ChangePasswordModal({
   open,
   onOpenChange,
 }: ChangePasswordModalProps) {
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
+  const [busy, setBusy] = useState(false);
+  return (
+    <Dialog open={open} onOpenChange={(next) => !busy && onOpenChange(next)}>
+      <DialogContent aria-describedby={undefined} onOpenAutoFocus={focusWindow}>
+        <DialogHeader>
+          <DialogTitle>Change password</DialogTitle>
+        </DialogHeader>
+        <PasswordForm onBusy={setBusy} onClose={() => onOpenChange(false)} />
+      </DialogContent>
+    </Dialog>
+  );
+}
 
-  async function handleSubmit(e: React.FormEvent) {
+function PasswordForm({
+  onBusy,
+  onClose,
+}: {
+  onBusy: (busy: boolean) => void;
+  onClose: () => void;
+}) {
+  const [email, setEmail] = useState("");
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState({ first: "", again: "" });
+  const [done, setDone] = useState<string | null>(null);
+  const { saving, error, setError, save } = useSaving(
+    "Could not change the password. Check your internet and try again."
+  );
+
+  useEffect(() => {
+    createClient()
+      .auth.getSession()
+      .then(({ data }) => setEmail(data.session?.user.email ?? ""));
+  }, []);
+
+  async function submit(e: FormEvent) {
     e.preventDefault();
-    setError(null);
-    setSuccess(false);
-
-    if (newPassword.length < 6) {
-      setError("Password must be at least 6 characters.");
+    const problem = current
+      ? passwordProblem(next)
+      : "Please enter your current password.";
+    if (problem) {
+      setError(problem);
       return;
     }
+    onBusy(true);
+    await save(async () => {
+      await checkPassword(email, current);
+      const { othersOut } = await saveNewPassword(next.first);
+      setDone(
+        othersOut
+          ? "Your other phones are being logged out. Use the new password there."
+          : "Your other phones may still be logged in."
+      );
+    });
+    onBusy(false);
+  }
 
-    if (newPassword !== confirmPassword) {
-      setError("Both passwords do not match.");
-      return;
-    }
-
-    setSaving(true);
-    try {
-      const supabase = createClient();
-      const { error: updateErr } = await supabase.auth.updateUser({
-        password: newPassword,
-      });
-
-      if (updateErr) {
-        setError(updateErr.message);
-        return;
-      }
-
-      setSuccess(true);
-      setNewPassword("");
-      setConfirmPassword("");
-      setTimeout(() => {
-        setSuccess(false);
-        onOpenChange(false);
-      }, 1500);
-    } finally {
-      setSaving(false);
-    }
+  if (done) {
+    return (
+      <div className="mt-3 space-y-4">
+        <div role="status" className="space-y-1 text-sm text-[#000000]">
+          <p className="flex items-center gap-2 text-base font-medium">
+            <Check className="h-5 w-5 text-[#008000]" />
+            Your password is changed
+          </p>
+          <p>{done}</p>
+        </div>
+        <Button type="button" size="lg" className="w-full" onClick={onClose}>
+          Done
+        </Button>
+      </div>
+    );
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Lock className="h-5 w-5 text-[#390099]" />
-            Change Password
-          </DialogTitle>
-        </DialogHeader>
-
-        <form onSubmit={handleSubmit} className="mt-3 space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="newPassword">New Password</Label>
-            <Input
-              id="newPassword"
-              type="password"
-              placeholder="At least 6 characters"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              minLength={6}
-              required
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="confirmPassword">Confirm New Password</Label>
-            <Input
-              id="confirmPassword"
-              type="password"
-              placeholder="Type password again"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              minLength={6}
-              required
-            />
-          </div>
-
-          {error && (
-            <div className="rounded-xl border border-[#ff0054]/40 bg-[#ff0054]/5 p-3 text-sm font-medium text-[#ff0054]">
-              {error}
-            </div>
-          )}
-
-          {success && (
-            <div className="flex items-center gap-2 rounded-xl border border-[#9e0059]/40 bg-[#9e0059]/5 p-3 text-sm font-medium text-[#9e0059]">
-              <CheckCircle2 className="h-5 w-5 text-[#9e0059]" />
-              Password updated!
-            </div>
-          )}
-
-          <Button
-            type="submit"
-            size="lg"
-            className="w-full"
-            disabled={saving}
-          >
-            {saving ? "Updating..." : "Update Password"}
-          </Button>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <form noValidate onSubmit={submit} className="mt-3 space-y-4">
+      {/* So the phone remembers the new password for the right account */}
+      <input
+        type="email"
+        name="email"
+        autoComplete="username"
+        value={email}
+        readOnly
+        hidden
+      />
+      <div className="space-y-1.5">
+        <Label htmlFor="current-password">Current password</Label>
+        <PasswordInput
+          id="current-password"
+          autoComplete="current-password"
+          value={current}
+          onChange={(e) => {
+            setCurrent(e.target.value);
+            setError(null);
+          }}
+        />
+        <p className="text-xs text-[#000000]/75">
+          Forgot it? Log out, then tap &ldquo;Forgot password?&rdquo;.
+        </p>
+      </div>
+      <NewPasswordFields
+        value={next}
+        onChange={(value) => {
+          setNext(value);
+          setError(null);
+        }}
+      />
+      <p className="text-xs text-[#000000]/75">
+        Your other phones will be logged out.
+      </p>
+      <ErrorNote text={error} />
+      <Button type="submit" size="lg" className="w-full" disabled={saving}>
+        {saving ? "Changing..." : "Change Password"}
+      </Button>
+    </form>
   );
 }

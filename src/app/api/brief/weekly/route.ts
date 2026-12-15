@@ -458,7 +458,7 @@ export async function GET(request: NextRequest) {
     } = await supabase.auth.getUser();
 
     if (authErr || !user) {
-      return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
+      return NextResponse.json({ error: "Please log in first." }, { status: 401 });
     }
 
     const { data: profileRow } = await supabase
@@ -559,7 +559,7 @@ export async function POST(request: NextRequest) {
     } = await supabase.auth.getUser();
 
     if (authErr || !user) {
-      return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
+      return NextResponse.json({ error: "Please log in first." }, { status: 401 });
     }
 
     const { data: profileRow } = await supabase
@@ -635,7 +635,7 @@ export async function PATCH(request: NextRequest) {
     } = await supabase.auth.getUser();
 
     if (authErr || !user) {
-      return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
+      return NextResponse.json({ error: "Please log in first." }, { status: 401 });
     }
 
     const body = (await request.json()) as {

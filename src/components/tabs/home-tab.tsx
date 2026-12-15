@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   AlertTriangle,
   ArrowUpRight,
@@ -15,8 +15,6 @@ import {
   ShoppingBag,
   ShoppingCart,
   Sparkles,
-  TrendingUp,
-  Wallet,
   X,
 } from "lucide-react";
 import type {
@@ -29,28 +27,31 @@ import type {
   PantryCycle,
   PaymentMethod,
   Profile,
-  RecurringSubscription,
   ShoppingItem,
   Vendor,
 } from "@/types/database";
-import {
-  adjustHouseholdBalances,
-  deductPurseForExpense,
-  findJarByHints,
-} from "@/lib/household-actions";
+import { getCheckInOptions, type CheckInOption } from "@/lib/check-in-options";
+import { deductPurseForExpense } from "@/lib/household-actions";
 import { getCategoryTheme } from "@/lib/category-theme";
+import { getUpcomingRefillItems } from "@/lib/smart-saving-helpers";
 import { formatCurrency, getTodayIso } from "@/lib/utils";
 import { expensePhoneAlert, pushFamilyAlert } from "@/lib/native-notify";
 import { createClient } from "@/lib/supabase/client";
 import { MonthEndCelebrationCard } from "@/components/month-end-celebration-card";
-import { PantryRefillCard } from "@/components/pantry-refill-card";
+import { NeedsAttentionCard } from "@/components/needs-attention-card";
+import { PantryRefillItem } from "@/components/pantry-refill-item";
 import { PurseBalanceCards } from "@/components/purse-balance-cards";
 import { RainyDayCard } from "@/components/rainy-day-card";
 import { RecentActivityCard } from "@/components/recent-activity-card";
 import { SummaryShareModal } from "@/components/summary-share-modal";
-import { UpcomingSubscriptionsCard } from "@/components/upcoming-subscriptions-card";
+import { BillMatchNote, BillReminder } from "@/components/bills/bill-notes";
+import {
+  isReminded,
+  matchId,
+  type BillMatch,
+  type BillView,
+} from "@/lib/bills";
 import { WeeklyBriefCard } from "@/components/weekly-brief-card";
-import { UndoToast, type UndoToastState } from "@/components/ui/undo-toast";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -81,23 +82,25 @@ interface HomeTabProps {
   members: Profile[];
   jars: BudgetJar[];
   monthExpenses: Expense[];
+  recentExpenses: Expense[];
   suggestions: AISuggestion[];
   vendors: Vendor[];
   shoppingList: ShoppingItem[];
   marketRequests: MarketRequest[];
-  subscriptions?: RecurringSubscription[];
+  billViews: BillView[];
+  billMatches: BillMatch[];
+  onNotThisBill: (id: string) => void;
+  onOpenBill: (id: string) => void;
   pantryCycles?: PantryCycle[];
   goalJars?: GoalJar[];
   monthLabel: string;
   onNavigateTab: (tab: AppTabId) => void;
+  onOpenBudget: (jarId: string) => void;
+  onDeleteExpense: (expense: Expense) => void;
   onRefresh: () => Promise<void>;
 }
 
-const CHECKIN_OPTIONS = [
-  { label: "Groceries", hints: ["grocer", "kitchen", "food"] },
-  { label: "Milk", hints: ["grocer", "kitchen", "milk"] },
-  { label: "Maid", hints: ["maid", "help", "daily"] },
-];
+const CHECKIN_START_HOUR = 17; // 5 PM
 
 export function HomeTab({
   profile,
@@ -105,41 +108,41 @@ export function HomeTab({
   members,
   jars,
   monthExpenses,
+  recentExpenses,
   suggestions,
   vendors,
   shoppingList,
   marketRequests,
-  subscriptions = [],
+  billViews,
+  billMatches,
+  onNotThisBill,
+  onOpenBill,
   pantryCycles = [],
   goalJars = [],
   monthLabel,
   onNavigateTab,
+  onOpenBudget,
+  onDeleteExpense,
   onRefresh,
 }: HomeTabProps) {
   const [summaryOpen, setSummaryOpen] = useState(false);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [optimisticDeletedIds, setOptimisticDeletedIds] = useState<
-    Record<string, boolean>
-  >({});
-  const [undoToast, setUndoToast] = useState<UndoToastState | null>(null);
-  const deleteTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(
-    new Map()
-  );
 
-  // Clear pending delete timers on unmount
+  // Keep the clock fresh so the evening check-in appears even if the app stays open
+  const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    const timers = deleteTimersRef.current;
-    return () => {
-      for (const t of timers.values()) clearTimeout(t);
-    };
+    const timer = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(timer);
   }, []);
 
   // Daily Check-In state
   const todayIso = getTodayIso();
   const checkInKey = `spendli_checkin_${household.id}_${profile.id}_${todayIso}`;
   const [checkInDismissed, setCheckInDismissed] = useState(true);
-  const [checkInCategory, setCheckInCategory] = useState<string | null>(null);
-  const [checkInAmount, setCheckInAmount] = useState("150");
+  const [checkInOption, setCheckInOption] = useState<CheckInOption | null>(
+    null
+  );
+  const [checkInAmount, setCheckInAmount] = useState("");
+  const [checkInError, setCheckInError] = useState<string | null>(null);
   const [checkInPurse, setCheckInPurse] = useState<PaymentMethod>("cash");
   const [savingCheckIn, setSavingCheckIn] = useState(false);
 
@@ -157,63 +160,87 @@ export function HomeTab({
     setCheckInDismissed(true);
   }
 
-  function openCheckInQuickLog(label: string) {
-    setCheckInCategory(label);
-    setCheckInAmount(label === "Milk" ? "60" : label === "Home Help" ? "200" : "250");
+  // Closed alerts stay hidden for today, unless the number of problems goes up
+  const alertsKey = `spendli_alerts_${household.id}_${profile.id}_${todayIso}`;
+  const [closedAlerts, setClosedAlerts] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    try {
+      setClosedAlerts(
+        JSON.parse(window.localStorage.getItem(alertsKey) || "{}") || {}
+      );
+    } catch {
+      setClosedAlerts({});
+    }
+  }, [alertsKey]);
+
+  function closeAlert(tab: AppTabId, count: number) {
+    const next = { ...closedAlerts, [tab]: count };
+    setClosedAlerts(next);
+    try {
+      window.localStorage.setItem(alertsKey, JSON.stringify(next));
+    } catch {
+      // Storage unavailable: the alert still closes until the page reloads
+    }
+  }
+
+  function openCheckInQuickLog(option: CheckInOption) {
+    setCheckInOption(option);
+    setCheckInAmount(String(option.amount));
     setCheckInPurse("cash");
+    setCheckInError(null);
   }
 
   async function handleSaveQuickCheckIn(e: React.FormEvent) {
     e.preventDefault();
-    if (!checkInCategory) return;
+    if (!checkInOption) return;
     const amt = Number(checkInAmount);
     if (!Number.isFinite(amt) || amt <= 0) return;
 
-    const opt = CHECKIN_OPTIONS.find((o) => o.label === checkInCategory);
-    const jarId = findJarByHints(jars, opt?.hints || ["kitchen", "grocer"]);
+    const { label, category, item, jarId } = checkInOption;
+    const note = item || `Evening check-in (${label})`;
 
     setSavingCheckIn(true);
+    setCheckInError(null);
     try {
-      const supabase = createClient();
-      const { error } = await supabase.from("expenses").insert({
+      const { error } = await createClient().from("expenses").insert({
         household_id: household.id,
         jar_id: jarId,
         user_id: profile.id,
         amount: amt,
-        category: checkInCategory,
-        note: `Evening check-in (${checkInCategory})`,
+        category,
+        note,
         expense_date: todayIso,
         is_recurring: false,
         is_private: false,
         payment_method: checkInPurse,
       });
+      if (error) throw error;
+    } catch {
+      setCheckInError(
+        "Could not save this spend. Please check your internet and try again."
+      );
+      setSavingCheckIn(false);
+      return;
+    }
 
-      if (!error) {
-        await deductPurseForExpense(household, amt, checkInPurse);
-        pushFamilyAlert({
-          householdId: household.id,
-          ...expensePhoneAlert(
-            profile.full_name,
-            amt,
-            checkInCategory,
-            `Evening check-in (${checkInCategory})`
-          ),
-        });
-        dismissCheckInToday();
-        setCheckInCategory(null);
-        await onRefresh();
-      }
+    // Saved: close now so a slow refresh can never lead to a second entry
+    dismissCheckInToday();
+    setCheckInOption(null);
+    pushFamilyAlert({
+      householdId: household.id,
+      ...expensePhoneAlert(profile.full_name, amt, category, note),
+    });
+    try {
+      await deductPurseForExpense(household, amt, checkInPurse);
+      await onRefresh();
     } finally {
       setSavingCheckIn(false);
     }
   }
 
-  const visibleMonthExpenses = monthExpenses.filter(
-    (e) => !optimisticDeletedIds[e.id]
-  );
-
-  const sharedExpenses = visibleMonthExpenses.filter((e) => !e.is_private);
-  const myPrivateTotal = visibleMonthExpenses
+  const sharedExpenses = monthExpenses.filter((e) => !e.is_private);
+  const myPrivateTotal = monthExpenses
     .filter((e) => e.is_private && e.user_id === profile.id)
     .reduce((sum, e) => sum + Number(e.amount || 0), 0);
 
@@ -226,14 +253,34 @@ export function HomeTab({
   const isBudgetHigh = spentPct > 85;
   const remaining = budgetLimit - totalSharedSpent;
 
-  const warningJarsCount = jars.filter((jar) => {
-    const spent = sharedExpenses
-      .filter((e) => e.jar_id === jar.id)
-      .reduce((sum, e) => sum + Number(e.amount || 0), 0);
-    return (
-      jar.monthly_limit > 0 && (spent / Number(jar.monthly_limit)) * 100 > 85
-    );
-  }).length;
+  const hasBudget = budgetLimit > 0;
+  const daysLeftInMonth =
+    new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() -
+    now.getDate() +
+    1;
+  const isLastDay = daysLeftInMonth === 1;
+  const dailyGuide = formatCurrency(
+    Math.floor(Math.max(0, remaining) / daysLeftInMonth)
+  );
+  const budgetHint =
+    remaining < 0
+      ? isLastDay
+        ? "Try to buy only what you need today, the last day of the month."
+        : `Try to buy only what you need for the next ${daysLeftInMonth} days.`
+      : isLastDay
+        ? `${dailyGuide} for today, the last day of the month.`
+        : `About ${dailyGuide} a day for the next ${daysLeftInMonth} days.`;
+
+  const budgetsByFullness = jars
+    .map((jar) => {
+      const spent = sharedExpenses
+        .filter((e) => e.jar_id === jar.id)
+        .reduce((sum, e) => sum + Number(e.amount || 0), 0);
+      const limit = Number(jar.monthly_limit || 0);
+      return { jar, spent, limit, pct: limit > 0 ? (spent / limit) * 100 : 0 };
+    })
+    .sort((a, b) => b.pct - a.pct || b.spent - a.spent);
+  const warningJarsCount = budgetsByFullness.filter((b) => b.pct > 85).length;
 
   const pendingSuggestions = suggestions.filter((s) => s.status === "pending");
   const overdueBillsCount = pendingSuggestions.filter(
@@ -255,84 +302,108 @@ export function HomeTab({
     0
   );
 
-  function handleDeleteExpense(expense: Expense) {
-    // 1. Optimistically remove expense immediately and offer 5-second Undo
-    setOptimisticDeletedIds((prev) => ({ ...prev, [expense.id]: true }));
-
-    const commitTimer = setTimeout(async () => {
-      deleteTimersRef.current.delete(expense.id);
-      setDeletingId(expense.id);
-      try {
-        const supabase = createClient();
-        const { error } = await supabase
-          .from("expenses")
-          .delete()
-          .eq("id", expense.id);
-        if (error) {
-          // Graceful rollback on failure
-          setOptimisticDeletedIds((prev) => {
-            const copy = { ...prev };
-            delete copy[expense.id];
-            return copy;
-          });
-          setUndoToast({
-            id: `err-${expense.id}`,
-            message: "Could not delete expense - restored.",
-            tone: "error",
-          });
-          return;
-        }
-        const amt = Number(expense.amount || 0);
-        if (amt > 0) {
-          await adjustHouseholdBalances(household, {
-            cashDelta: expense.payment_method === "cash" ? amt : 0,
-            bankDelta: expense.payment_method !== "cash" ? amt : 0,
-          });
-        }
-        await onRefresh();
-      } catch {
-        setOptimisticDeletedIds((prev) => {
-          const copy = { ...prev };
-          delete copy[expense.id];
-          return copy;
-        });
-        setUndoToast({
-          id: `err-${expense.id}`,
-          message: "Network issue - restored deleted expense.",
-          tone: "error",
-        });
-      } finally {
-        setDeletingId(null);
-      }
-    }, 5000);
-
-    deleteTimersRef.current.set(expense.id, commitTimer);
-
-    setUndoToast({
-      id: `del-${expense.id}-${Date.now()}`,
-      message: `Removed ${expense.note || expense.category} (${formatCurrency(
-        Number(expense.amount || 0)
-      )})`,
-      tone: "default",
-      onUndo: () => {
-        const t = deleteTimersRef.current.get(expense.id);
-        if (t) {
-          clearTimeout(t);
-          deleteTimersRef.current.delete(expense.id);
-        }
-        setOptimisticDeletedIds((prev) => {
-          const copy = { ...prev };
-          delete copy[expense.id];
-          return copy;
-        });
-      },
-    });
-  }
-
   const firstName = (profile.full_name || "Friend").split(" ")[0];
-  const hourNow = new Date().getHours();
+  const hourNow = now.getHours();
   const greeting =
     hourNow < 12 ? "Good morning" : hourNow < 17 ? "Good afternoon" : "Good evening";
+
+  const showCheckIn =
+    !checkInDismissed &&
+    hourNow >= CHECKIN_START_HOUR &&
+    !monthExpenses.some(
+      (e) => e.user_id === profile.id && e.expense_date === todayIso
+    );
+
+  const matchedBills = new Set(billMatches.map((m) => m.view.bill.id));
+  const remindedBills = billViews.filter(
+    (v) => isReminded(v) && !matchedBills.has(v.bill.id)
+  );
+
+  const attentionItems = [
+    ...(showCheckIn ? [{ key: "check-in", node: renderCheckIn() }] : []),
+    ...billMatches.map((match) => ({
+      key: `match-${matchId(match)}`,
+      node: (
+        <BillMatchNote match={match} onNo={onNotThisBill} onRefresh={onRefresh} />
+      ),
+    })),
+    ...remindedBills.map((view) => ({
+      key: `bill-${view.bill.id}`,
+      node: <BillReminder view={view} onOpen={() => onOpenBill(view.bill.id)} />,
+    })),
+    ...getUpcomingRefillItems(pantryCycles).map((cycle) => ({
+      key: `refill-${cycle.id}`,
+      node: (
+        <PantryRefillItem
+          cycle={cycle}
+          profile={profile}
+          household={household}
+          marketRequests={marketRequests}
+          onRefresh={onRefresh}
+        />
+      ),
+    })),
+  ];
+
+  function renderCheckIn() {
+    return (
+      <div className="space-y-2.5 rounded-2xl border border-[#DFE3E8] bg-[#F8F9FA] p-3.5">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm font-medium text-[#000000]">
+            Did you spend anything today?
+          </p>
+          <button
+            type="button"
+            aria-label="Close today's check-in"
+            onClick={dismissCheckInToday}
+            className="-my-2 -mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#000000] hover:bg-[#FFFFFF]"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+          {getCheckInOptions(recentExpenses, jars).map((opt) => (
+            <button
+              key={opt.label}
+              type="button"
+              onClick={() => openCheckInQuickLog(opt)}
+              className="min-h-[44px] truncate rounded-full border border-[#390099]/40 bg-[#FFFFFF] px-3 text-xs font-medium text-[#000000] transition-colors hover:bg-[#390099] hover:text-[#FFFFFF]"
+            >
+              + {opt.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={dismissCheckInToday}
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-[#9e0059]/35 bg-[#9e0059]/10 px-3 text-xs font-medium text-[#9e0059] transition-colors hover:bg-[#9e0059] hover:text-[#FFFFFF]"
+          >
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            No Spend Today
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const alerts: Array<{ text: string; tab: AppTabId; count: number }> = [];
+  if (overdueBillsCount > (closedAlerts.forecast ?? 0)) {
+    alerts.push({
+      text: `${overdueBillsCount} ${
+        overdueBillsCount === 1 ? "bill" : "bills"
+      } due now`,
+      tab: "forecast",
+      count: overdueBillsCount,
+    });
+  }
+  if (warningJarsCount > (closedAlerts.jars ?? 0)) {
+    alerts.push({
+      text: `${warningJarsCount} ${
+        warningJarsCount === 1 ? "budget" : "budgets"
+      } almost full or over`,
+      tab: "jars",
+      count: warningJarsCount,
+    });
+  }
 
   return (
     <div className="flex flex-1 flex-col gap-4 sm:gap-5 md:gap-6">
@@ -346,6 +417,40 @@ export function HomeTab({
           </p>
         </div>
       </div>
+
+      {/* Important alerts come first so nobody misses them */}
+      {alerts.length > 0 && (
+        <div
+          role="region"
+          aria-label="Important alerts"
+          className="flex flex-col gap-2 sm:flex-row"
+        >
+          {alerts.map((alert) => (
+            <div
+              key={alert.tab}
+              className="flex flex-1 items-center rounded-xl border border-[#ff0054]/30 bg-[#ff0054]/10 text-[#ff0054]"
+            >
+              <button
+                type="button"
+                onClick={() => onNavigateTab(alert.tab)}
+                className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 rounded-l-xl py-2 pl-3.5 pr-2 text-left text-sm font-medium transition-colors hover:bg-[#ff0054]/10"
+              >
+                <AlertTriangle className="h-4 w-4 shrink-0" />
+                <span className="flex-1">{alert.text}</span>
+                <ArrowUpRight className="h-4 w-4 shrink-0" />
+              </button>
+              <button
+                type="button"
+                aria-label={`Close alert: ${alert.text}`}
+                onClick={() => closeAlert(alert.tab, alert.count)}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-r-xl transition-colors hover:bg-[#ff0054]/10"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Sunday Evening 60-Second Household Brief */}
       <WeeklyBriefCard
@@ -361,13 +466,19 @@ export function HomeTab({
           <div className="pointer-events-none absolute -bottom-12 left-1/3 h-32 w-32 rounded-full bg-[#9e0059]/30 blur-xl" />
 
           <div className="relative flex h-full flex-col justify-between space-y-4">
-            <div className="flex items-start justify-between gap-2 sm:items-center sm:gap-3">
+            <div className="flex items-start justify-between gap-2 sm:gap-3">
               <div className="min-w-0">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-medium text-white backdrop-blur-sm">
-                  {household.name} • {monthLabel}
-                </span>
-                <p className="mt-1.5 text-xs font-normal text-white/85">
-                  Family monthly spending so far
+                <p className="text-sm font-normal text-white/90">
+                  {!hasBudget
+                    ? "Family spending this month"
+                    : remaining >= 0
+                      ? "Money left this month"
+                      : "Over your budget by"}
+                </p>
+                <p className="mt-1 text-3xl font-medium tracking-tight tabular-nums text-white sm:text-4xl">
+                  {formatCurrency(
+                    hasBudget ? Math.abs(remaining) : totalSharedSpent
+                  )}
                 </p>
               </div>
               <button
@@ -381,38 +492,39 @@ export function HomeTab({
               </button>
             </div>
 
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <span className="text-3xl font-medium tracking-tight tabular-nums text-white sm:text-4xl">
-                {formatCurrency(totalSharedSpent)}
-              </span>
-              <span
-                className={`rounded-full px-3 py-1 text-xs font-medium backdrop-blur-sm ${remaining < 0 || isBudgetHigh
-                    ? "bg-[#ff0054] text-white"
-                    : "bg-[#9e0059] text-white"
-                  }`}
+            {hasBudget ? (
+              <>
+                <p className="text-sm font-medium text-white">{budgetHint}</p>
+
+                <div className="space-y-2">
+                  <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-white/25">
+                    <div
+                      className="h-full rounded-full transition-all duration-300"
+                      style={{
+                        width: `${Math.min(100, Math.max(0, spentPct))}%`,
+                        backgroundColor: isBudgetHigh ? "#fca5a5" : "#ffffff",
+                      }}
+                    />
+                  </div>
+                  <div className="flex items-center justify-between gap-2 text-xs font-medium text-white/90">
+                    <span>
+                      {formatCurrency(totalSharedSpent)} spent (
+                      {Math.round(spentPct)}%)
+                    </span>
+                    <span>{formatCurrency(budgetLimit)} monthly budget</span>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onNavigateTab("family")}
+                className="inline-flex min-h-[44px] items-center gap-2 self-start rounded-xl bg-white/20 px-4 text-sm font-medium text-white transition-colors hover:bg-white/30"
               >
-                {remaining >= 0
-                  ? `${formatCurrency(remaining)} left`
-                  : `${formatCurrency(Math.abs(remaining))} over`}
-              </span>
-            </div>
-
-            <div className="space-y-2">
-              <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-white/25">
-                <div
-                  className="h-full rounded-full transition-all duration-300"
-                  style={{
-                    width: `${Math.min(100, Math.max(0, spentPct))}%`,
-                    backgroundColor: isBudgetHigh ? "#fca5a5" : "#ffffff",
-                  }}
-                />
-              </div>
-
-              <div className="flex items-center justify-between gap-2 text-xs font-medium text-white/90">
-                <span>{formatCurrency(totalSharedSpent)} spent</span>
-                <span>{formatCurrency(budgetLimit)} monthly budget</span>
-              </div>
-            </div>
+                Set your monthly budget
+                <ArrowUpRight className="h-4 w-4" />
+              </button>
+            )}
           </div>
         </div>
 
@@ -449,143 +561,22 @@ export function HomeTab({
         onRefresh={onRefresh}
       />
 
-      {/* Zero-Typing Daily Evening Check-In Card */}
-      {!checkInDismissed && (
-        <Card className="bg-[#FFFFFF]">
-          <CardContent className="space-y-3 px-4 pb-3.5 pt-3.5 sm:px-6 sm:pb-5 sm:pt-5">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#390099]/10 px-2.5 py-0.5 text-xs font-medium text-[#390099]">
-                  Today&apos;s Spend?
-                </span>
-                <h3 className="mt-1 text-sm font-medium text-[#000000] sm:mt-1.5 sm:text-base">
-                  Did you spend anything today?
-                </h3>
-              </div>
-              <button
-                type="button"
-                aria-label="Dismiss check-in"
-                onClick={dismissCheckInToday}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#000000] hover:bg-[#F8F9FA] sm:h-11 sm:w-11"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
+      <NeedsAttentionCard items={attentionItems} />
 
-            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-              {CHECKIN_OPTIONS.map((opt) => (
-                <button
-                  key={opt.label}
-                  type="button"
-                  onClick={() => openCheckInQuickLog(opt.label)}
-                  className="h-9 rounded-full border border-[#390099]/40 bg-[#F8F9FA] px-3 text-xs font-medium text-[#000000] transition-colors hover:bg-[#390099] hover:text-[#FFFFFF]"
-                >
-                  + {opt.label}
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={dismissCheckInToday}
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-[#9e0059]/35 bg-[#9e0059]/10 px-3 text-xs font-medium text-[#9e0059] transition-colors hover:bg-[#9e0059] hover:text-[#FFFFFF]"
-              >
-                <CheckCircle2 className="h-4 w-4 shrink-0" />
-                <span>No Spend Today</span>
-              </button>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      <UpcomingSubscriptionsCard
-        subscriptions={subscriptions}
-        onRefresh={onRefresh}
-        variant="home"
-      />
-
-      <PantryRefillCard
-        profile={profile}
+      {/* Row 1: Cash, Bank & Emergency Savings */}
+      <PurseBalanceCards
         household={household}
-        pantryCycles={pantryCycles}
-        marketRequests={marketRequests}
         onRefresh={onRefresh}
+        rainyDaySlot={
+          <RainyDayCard
+            household={household}
+            onRefresh={onRefresh}
+          />
+        }
       />
 
-      {/* Row 1: Fluid Minimals KPI Summary Cards (2x2 fintech bento on mobile, 4-col on desktop) */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4 xl:gap-6">
-        <Card>
-          <CardContent className="flex flex-col gap-3 px-4 pb-4 pt-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-6 sm:pb-6 sm:pt-6">
-            <div className="flex items-center justify-between sm:hidden">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#390099]/10 text-[#390099]">
-                <Wallet className="h-4 w-4" />
-              </div>
-              <span className="rounded-full bg-[#390099]/10 px-2 py-0.5 text-[10px] font-medium text-[#390099]">
-                {Math.round(spentPct)}%
-              </span>
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium text-[#000000]">
-                Spent This Month
-              </p>
-              <p className="mt-1 text-xl font-medium tracking-tight tabular-nums text-[#000000] sm:mt-1.5 sm:text-2xl">
-                {formatCurrency(totalSharedSpent)}
-              </p>
-              <p className="mt-0.5 text-[11px] font-normal text-[#000000] sm:mt-1 sm:text-xs">
-                out of {formatCurrency(budgetLimit)}
-              </p>
-            </div>
-            <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#390099]/10 text-[#390099] sm:flex">
-              <Wallet className="h-6 w-6" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="flex flex-col gap-3 px-4 pb-4 pt-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-6 sm:pb-6 sm:pt-6">
-            <div className="flex items-center justify-between sm:hidden">
-              <div
-                className={`flex h-9 w-9 items-center justify-center rounded-xl ${remaining < 0 || isBudgetHigh
-                    ? "bg-[#ff0054]/10 text-[#ff0054]"
-                    : "bg-[#9e0059]/10 text-[#9e0059]"
-                  }`}
-              >
-                <TrendingUp className="h-4 w-4" />
-              </div>
-              <span
-                className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${remaining < 0 || isBudgetHigh
-                    ? "bg-[#ff0054]/10 text-[#ff0054]"
-                    : "bg-[#9e0059]/10 text-[#9e0059]"
-                  }`}
-              >
-                {remaining >= 0 ? "Left" : "Over"}
-              </span>
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium text-[#000000]">
-                {remaining >= 0 ? "Money Left" : "Spent Extra"}
-              </p>
-              <p
-                className={`mt-1 text-xl font-medium tracking-tight tabular-nums sm:mt-1.5 sm:text-2xl ${remaining < 0 || isBudgetHigh
-                    ? "text-[#ff0054]"
-                    : "text-[#9e0059]"
-                  }`}
-              >
-                {formatCurrency(Math.abs(remaining))}
-              </p>
-              <p className="mt-0.5 text-[11px] font-normal text-[#000000] sm:mt-1 sm:text-xs">
-                {Math.round(spentPct)}% used so far
-              </p>
-            </div>
-            <div
-              className={`hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl sm:flex ${remaining < 0 || isBudgetHigh
-                  ? "bg-[#ff0054]/10 text-[#ff0054]"
-                  : "bg-[#9e0059]/10 text-[#9e0059]"
-                }`}
-            >
-              <TrendingUp className="h-6 w-6" />
-            </div>
-          </CardContent>
-        </Card>
-
+      {/* Row 2: Budgets & Upcoming Bills */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:gap-6">
         <button
           type="button"
           onClick={() => onNavigateTab("jars")}
@@ -597,7 +588,7 @@ export function HomeTab({
                 <div
                   className={`flex h-9 w-9 items-center justify-center rounded-xl ${warningJarsCount > 0
                       ? "bg-[#ff0054]/10 text-[#ff0054]"
-                      : "bg-[#9e0059]/10 text-[#9e0059]"
+                      : "bg-[#008000]/10 text-[#008000]"
                     }`}
                 >
                   <Package className="h-4 w-4" />
@@ -609,21 +600,21 @@ export function HomeTab({
                   Monthly Budgets
                 </p>
                 <p className="mt-1 text-xl font-medium tracking-tight text-[#000000] sm:mt-1.5 sm:text-2xl">
-                  {jars.length} Budgets
+                  {jars.length} {jars.length === 1 ? "Budget" : "Budgets"}
                 </p>
                 <p
-                  className={`mt-0.5 text-[11px] font-medium sm:mt-1 sm:text-xs ${warningJarsCount > 0 ? "text-[#ff0054]" : "text-[#9e0059]"
+                  className={`mt-0.5 text-[11px] font-medium sm:mt-1 sm:text-xs ${warningJarsCount > 0 ? "text-[#ff0054]" : "text-[#008000]"
                     }`}
                 >
                   {warningJarsCount > 0
-                    ? `${warningJarsCount} almost full`
+                    ? `${warningJarsCount} almost full or over`
                     : "All okay"}
                 </p>
               </div>
               <div
                 className={`hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl sm:flex ${warningJarsCount > 0
                     ? "bg-[#ff0054]/10 text-[#ff0054]"
-                    : "bg-[#9e0059]/10 text-[#9e0059]"
+                    : "bg-[#008000]/10 text-[#008000]"
                   }`}
               >
                 <Package className="h-6 w-6" />
@@ -647,10 +638,11 @@ export function HomeTab({
               </div>
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-medium text-[#000000]">
-                  Expected Bills
+                  Upcoming Bills
                 </p>
                 <p className="mt-1 text-xl font-medium tracking-tight text-[#000000] sm:mt-1.5 sm:text-2xl">
-                  {pendingSuggestions.length} Bills
+                  {pendingSuggestions.length}{" "}
+                  {pendingSuggestions.length === 1 ? "Bill" : "Bills"}
                 </p>
                 <p
                   className={`mt-0.5 text-[11px] font-medium sm:mt-1 sm:text-xs ${overdueBillsCount > 0
@@ -673,20 +665,90 @@ export function HomeTab({
         </button>
       </div>
 
-      {/* Row 2: Unified Purse, Bank & Rainy Day Row */}
-      <PurseBalanceCards
-        household={household}
-        onRefresh={onRefresh}
-        rainyDaySlot={
-          <RainyDayCard
-            household={household}
-            onRefresh={onRefresh}
-            variant="tile"
+      {/* Row 3: Recent Spends & Top Budgets */}
+      <div className="grid flex-1 grid-cols-1 gap-6 md:grid-cols-12 md:items-stretch">
+        {/* Left 8 Columns: Recent Family Activity */}
+        <div className="flex flex-col gap-6 md:col-span-8">
+          <RecentActivityCard
+            profile={profile}
+            members={members}
+            jars={jars}
+            monthExpenses={monthExpenses}
+            onDeleteExpense={onDeleteExpense}
+            onAddClick={() => onNavigateTab("add")}
+            onViewReportsClick={() => onNavigateTab("reports")}
+            className="flex-1"
           />
-        }
-      />
+        </div>
 
-      {/* Row 3: Quick Cards for Market Requests, Helpers Diary & Shopping List */}
+        {/* Right 4 Columns: Fullest Budgets */}
+        <div className="flex flex-col gap-6 md:col-span-4">
+          <Card className="flex flex-1 flex-col">
+            <CardHeader className="flex flex-row items-center justify-between pb-3">
+              <CardTitle>Top Monthly Budgets</CardTitle>
+              <button
+                type="button"
+                onClick={() => onNavigateTab("jars")}
+                className="text-xs font-medium text-[#390099] hover:underline"
+              >
+                View all
+              </button>
+            </CardHeader>
+            <CardContent className="flex-1 space-y-2">
+              {budgetsByFullness.slice(0, 4).map(({ jar, spent, limit, pct }) => {
+                const isHigh = pct > 85;
+                const theme = getCategoryTheme(jar.name);
+
+                return (
+                  <button
+                    key={jar.id}
+                    type="button"
+                    onClick={() => onOpenBudget(jar.id)}
+                    className="-mx-2 block min-h-[44px] w-[calc(100%+1rem)] space-y-1.5 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-[#F8F9FA]"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs font-medium">
+                      <span className="flex min-w-0 items-center gap-2 text-[#000000]">
+                        <span
+                          className="h-2.5 w-2.5 shrink-0 rounded-full"
+                          style={{
+                            backgroundColor: isHigh ? "#ff0054" : theme.color,
+                          }}
+                        />
+                        <span className="truncate">{jar.name}</span>
+                      </span>
+                      <span
+                        className={`shrink-0 tabular-nums ${
+                          isHigh ? "text-[#ff0054]" : "text-[#000000]"
+                        }`}
+                      >
+                        {formatCurrency(spent)} / {formatCurrency(limit)}
+                      </span>
+                    </div>
+                    <Progress
+                      value={pct}
+                      indicatorColor={isHigh ? "#ff0054" : theme.color}
+                    />
+                  </button>
+                );
+              })}
+
+              {myPrivateTotal > 0 && (
+                <div className="flex items-center justify-between rounded-xl border border-dashed border-[#919EAB]/30 bg-[#F8F9FA] px-3.5 py-2.5 text-xs">
+                  <span className="flex items-center gap-1.5 font-medium text-[#000000]">
+                    <Lock className="h-3.5 w-3.5 text-[#390099]" />
+                    Your Private Pocket
+                  </span>
+                  <span className="font-medium text-[#000000]">
+                    {formatCurrency(myPrivateTotal)}
+                  </span>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+
+      {/* Row 4: Shortcuts to Bring Home, Helpers & Shopping List */}
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-4 md:grid-cols-3">
         <button
           type="button"
@@ -710,7 +772,7 @@ export function HomeTab({
               </div>
               <span
                 className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium ${openMarketRequests.length > 0
-                    ? "bg-[#ff0054] text-[#FFFFFF]"
+                    ? "bg-[#390099] text-[#FFFFFF]"
                     : "bg-[#390099]/10 text-[#390099]"
                   }`}
               >
@@ -735,7 +797,7 @@ export function HomeTab({
                 </div>
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-[#000000] sm:text-base">
-                    Bill &amp; Payment
+                    Helpers &amp; Monthly Pay
                   </p>
                   <p className="truncate text-xs font-normal text-[#000000]">
                     Maid, milkman, newspaper &amp; monthly pay
@@ -745,7 +807,9 @@ export function HomeTab({
               <span
                 className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium ${unpaidVendorsCount > 0
                     ? "bg-[#ff0054] text-[#FFFFFF]"
-                    : "bg-[#9e0059]/10 text-[#9e0059]"
+                    : vendors.length > 0
+                      ? "bg-[#008000]/10 text-[#008000]"
+                      : "bg-[#390099]/10 text-[#390099]"
                   }`}
               >
                 {unpaidVendorsCount > 0
@@ -774,7 +838,7 @@ export function HomeTab({
                     Shopping List
                   </p>
                   <p className="truncate text-xs font-normal text-[#000000]">
-                    Tick items bought &amp; add to kitchen spend
+                    Everything the home needs, in one list
                   </p>
                 </div>
               </div>
@@ -786,135 +850,14 @@ export function HomeTab({
         </button>
       </div>
 
-      {/* Row 4: Fluid 12-Column Main Dashboard Split */}
-      <div className="grid flex-1 grid-cols-1 gap-6 md:grid-cols-12 md:items-stretch">
-        {/* Left 8 Columns: Recent Family Activity */}
-        <div className="flex flex-col gap-6 md:col-span-8">
-          <RecentActivityCard
-            profile={profile}
-            members={members}
-            jars={jars}
-            monthExpenses={visibleMonthExpenses}
-            deletingId={deletingId}
-            onDeleteExpense={handleDeleteExpense}
-            onAddClick={() => onNavigateTab("add")}
-            onViewReportsClick={() => onNavigateTab("reports")}
-            className="flex-1"
-          />
-        </div>
-
-        {/* Right 4 Columns: Alerts & Top Jars Snapshot */}
-        <div className="flex flex-col gap-6 md:col-span-4">
-
-          {(warningJarsCount > 0 || overdueBillsCount > 0) && (
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="flex items-center gap-2 text-[#ff0054]">
-                  <AlertTriangle className="h-5 w-5" />
-                  Important Alerts
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2.5">
-                {warningJarsCount > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => onNavigateTab("jars")}
-                    className="flex min-h-[48px] w-full items-center justify-between rounded-xl bg-[#ff0054]/5 px-3.5 py-2.5 text-left text-sm font-medium text-[#ff0054] hover:bg-[#ff0054]/10"
-                  >
-                    <span>
-                      {warningJarsCount}{" "}
-                      {warningJarsCount === 1 ? "budget" : "budgets"} almost full
-                    </span>
-                    <ArrowUpRight className="h-4 w-4" />
-                  </button>
-                )}
-                {overdueBillsCount > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => onNavigateTab("forecast")}
-                    className="flex min-h-[48px] w-full items-center justify-between rounded-xl bg-[#ff0054]/5 px-3.5 py-2.5 text-left text-sm font-medium text-[#ff0054] hover:bg-[#ff0054]/10"
-                  >
-                    <span>
-                      {overdueBillsCount}{" "}
-                      {overdueBillsCount === 1 ? "bill" : "bills"} due now
-                    </span>
-                    <ArrowUpRight className="h-4 w-4" />
-                  </button>
-                )}
-              </CardContent>
-            </Card>
-          )}
-
-          <Card className="flex flex-1 flex-col">
-            <CardHeader className="flex flex-row items-center justify-between pb-3">
-              <CardTitle>Top Monthly Budgets</CardTitle>
-              <button
-                type="button"
-                onClick={() => onNavigateTab("jars")}
-                className="text-xs font-medium text-[#390099] hover:underline"
-              >
-                View all
-              </button>
-            </CardHeader>
-            <CardContent className="flex-1 space-y-4">
-              {jars.slice(0, 4).map((jar) => {
-                const spent = sharedExpenses
-                  .filter((e) => e.jar_id === jar.id)
-                  .reduce((sum, e) => sum + Number(e.amount || 0), 0);
-                const limit = Number(jar.monthly_limit || 0);
-                const pct = limit > 0 ? (spent / limit) * 100 : 0;
-                const isHigh = pct > 85;
-                const theme = getCategoryTheme(jar.name);
-
-                return (
-                  <div key={jar.id} className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs font-medium">
-                      <span className="flex items-center gap-2 truncate text-[#000000]">
-                        <span
-                          className="h-2.5 w-2.5 shrink-0 rounded-full"
-                          style={{ backgroundColor: isHigh ? "#ff0054" : theme.color }}
-                        />
-                        <span className="truncate">{jar.name}</span>
-                      </span>
-                      <span
-                        className={`tabular-nums ${isHigh ? "text-[#ff0054]" : "text-[#000000]"
-                          }`}
-                      >
-                        {formatCurrency(spent)} / {formatCurrency(limit)}
-                      </span>
-                    </div>
-                    <Progress
-                      value={pct}
-                      indicatorColor={isHigh ? "#ff0054" : theme.color}
-                    />
-                  </div>
-                );
-              })}
-
-              {myPrivateTotal > 0 && (
-                <div className="flex items-center justify-between rounded-xl border border-dashed border-[#919EAB]/30 bg-[#F8F9FA] px-3.5 py-2.5 text-xs">
-                  <span className="flex items-center gap-1.5 font-medium text-[#000000]">
-                    <Lock className="h-3.5 w-3.5 text-[#390099]" />
-                    Your Private Pocket
-                  </span>
-                  <span className="font-medium text-[#000000]">
-                    {formatCurrency(myPrivateTotal)}
-                  </span>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-
       {/* Zero-Typing Daily Check-In Quick Amount Modal */}
       <Dialog
-        open={Boolean(checkInCategory)}
-        onOpenChange={(open) => !open && setCheckInCategory(null)}
+        open={Boolean(checkInOption)}
+        onOpenChange={(open) => !open && setCheckInOption(null)}
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Quick Log: {checkInCategory}</DialogTitle>
+            <DialogTitle>Quick Log: {checkInOption?.label}</DialogTitle>
           </DialogHeader>
 
           <form onSubmit={handleSaveQuickCheckIn} className="mt-3 space-y-4">
@@ -973,6 +916,15 @@ export function HomeTab({
               </button>
             </div>
 
+            {checkInError && (
+              <p
+                role="alert"
+                className="rounded-xl border border-[#ff0054]/40 bg-[#ff0054]/5 p-3 text-sm font-medium text-[#ff0054]"
+              >
+                {checkInError}
+              </p>
+            )}
+
             <Button
               type="submit"
               variant="green"
@@ -992,11 +944,9 @@ export function HomeTab({
         household={household}
         monthLabel={monthLabel}
         jars={jars}
-        monthExpenses={visibleMonthExpenses}
+        monthExpenses={monthExpenses}
         members={members}
       />
-
-      <UndoToast toast={undoToast} onDismiss={() => setUndoToast(null)} />
     </div>
   );
 }

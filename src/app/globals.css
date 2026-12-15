@@ -68,6 +68,18 @@ html.dark .text-\[\#000000\]\/45 {
   color: #f1f5f9 !important;
 }
 
+html.dark .text-\[\#390099\] {
+  color: #c4b5fd !important;
+}
+
+html.dark .text-\[\#9e0059\] {
+  color: #f9a8d4 !important;
+}
+
+html.dark .text-\[\#008000\] {
+  color: #4ade80 !important;
+}
+
 html.dark .border-\[\#E5E7EB\],
 html.dark .border-\[\#D1D5DB\],
 html.dark .border-\[\#E2E8F0\],
@@ -83,6 +95,7 @@ html.dark textarea {
   background-color: #0f172a !important;
   color: #f8fafc !important;
   border-color: rgba(148, 163, 184, 0.32) !important;
+  color-scheme: dark;
 }
 
 html.dark input::placeholder {
@@ -143,4 +156,60 @@ html.dark input::placeholder {
 
 .spendli-dialog-content[data-state="closed"] {
   animation: spendliDialogOut 160ms ease-in forwards;
+}
+
+/* Arrows turn at the same pace as the part they open */
+[aria-expanded] .transition-transform:not([class*="duration-"]) {
+  transition-duration: 300ms;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [aria-expanded] .transition-transform {
+    transition: none;
+  }
+}
+
+/* Login page: what Spendli does, in the room left below the form. The most
+   that fits is shown, and nothing when there is no room. */
+.welcome-room {
+  container-type: size;
+  overflow: hidden;
+}
+.welcome-title,
+.welcome-rows,
+.welcome-short,
+.welcome-photos {
+  display: none;
+}
+@container (min-height: 108px) {
+  .welcome-short {
+    display: grid;
+  }
+}
+@container (min-height: 195px) {
+  .welcome-photos {
+    display: block;
+  }
+}
+@container (min-height: 278px) {
+  .welcome-photos {
+    display: none;
+  }
+  .welcome-rows {
+    display: block;
+  }
+  .welcome-short {
+    display: none;
+  }
+}
+@container (min-height: 326px) {
+  .welcome-title {
+    display: block;
+  }
+}
+@container (min-height: 415px) {
+  .welcome-photos {
+    display: block;
+  }
 }

@@ -9,7 +9,7 @@ export async function POST(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return NextResponse.json({ error: "Sign in required." }, { status: 401 });
+    return NextResponse.json({ error: "Please log in first." }, { status: 401 });
   }
 
   const body = (await request.json().catch(() => null)) as {
@@ -43,6 +43,9 @@ export async function POST(request: NextRequest) {
     },
     { onConflict: "user_id,endpoint" }
   );
+
+  // Someone else may have used this phone before. Missing until migration 016.
+  await supabase.rpc("claim_phone", { p_endpoint: endpoint });
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });

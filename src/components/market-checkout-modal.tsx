@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { Banknote, Check, Delete, Landmark } from "lucide-react";
+import { useState } from "react";
+import { Banknote, Check, Delete, Landmark, Wallet } from "lucide-react";
 import type {
   BudgetJar,
   Household,
@@ -9,15 +9,20 @@ import type {
   PaymentMethod,
   Profile,
 } from "@/types/database";
+import { createRecordId } from "@/lib/add-spend-helpers";
+import { deductPurseForExpense } from "@/lib/household-actions";
 import {
-  deductPurseForExpense,
-  findMarketCategoryJarId,
-} from "@/lib/household-actions";
+  buildBringHomeNote,
+  buildListTitle,
+  summarizeItems,
+  toExpenseCategory,
+} from "@/lib/market-list";
+import { pushFamilyAlert } from "@/lib/native-notify";
 import {
   recordPriceBookEntry,
   syncPantryCyclesFromPurchase,
 } from "@/lib/smart-saving-helpers";
-import { pushFamilyAlert } from "@/lib/native-notify";
+import { findBudgetForSpend } from "@/lib/spend-categories";
 import { createClient } from "@/lib/supabase/client";
 import { formatCurrency, getTodayIso } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -27,6 +32,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { SelectMenu } from "@/components/ui/select-menu";
 
 interface MarketCheckoutModalProps {
   request: MarketRequest | null;
@@ -34,384 +40,550 @@ interface MarketCheckoutModalProps {
   household: Household;
   jars: BudgetJar[];
   onClose: () => void;
-  onCompleted: () => Promise<void>;
+  /** Gets a short message to show on the page */
+  onCompleted: (message: string) => Promise<void>;
 }
 
-const KEYPAD_KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "C", "0", "DEL"];
+const KEYPAD_KEYS = [
+  "1",
+  "2",
+  "3",
+  "4",
+  "5",
+  "6",
+  "7",
+  "8",
+  "9",
+  "C",
+  "0",
+  "DEL",
+];
 
-export function MarketCheckoutModal({
+type LeftItemsChoice = "keep" | "skip" | "bought";
+
+const LEFT_CHOICES: Array<[LeftItemsChoice, string]> = [
+  ["keep", "Keep for later"],
+  ["skip", "Not needed"],
+  ["bought", "Bought too"],
+];
+
+interface SaveAttempt {
+  expenseIds: string[];
+  completedAt: string;
+}
+
+// The same ids are used on every retry, also after closing and opening this
+// window again, so one shopping trip can never be added twice.
+const attempts = new Map<string, SaveAttempt>();
+
+export function MarketCheckoutModal(props: MarketCheckoutModalProps) {
+  const { request, onClose } = props;
+  return (
+    <Dialog open={Boolean(request)} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="p-4 sm:p-6">
+        <DialogHeader>
+          <DialogTitle>How much did you spend?</DialogTitle>
+        </DialogHeader>
+        {request && (
+          <CheckoutForm key={request.id} {...props} request={request} />
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function CheckoutForm({
   request,
   profile,
   household,
   jars,
   onClose,
   onCompleted,
-}: MarketCheckoutModalProps) {
-  const items = useMemo(
-    () => request?.market_request_items || [],
-    [request]
+}: MarketCheckoutModalProps & { request: MarketRequest }) {
+  const items = request.market_request_items ?? [];
+  const ticked = items.filter((i) => i.is_bought);
+  const left = items.filter((i) => !i.is_bought);
+
+  const [leftChoice, setLeftChoice] = useState<LeftItemsChoice>(
+    ticked.length === 0 ? "bought" : "keep"
   );
+  const bought = leftChoice === "bought" ? items : ticked;
+  const categories = [...new Set(bought.map(toExpenseCategory))];
 
-  const uniqueCategories = useMemo(() => {
-    const set = new Set<string>();
-    for (const item of items) {
-      set.add(item.category || "Groceries");
-    }
-    return set.size > 0 ? Array.from(set) : ["Groceries"];
-  }, [items]);
+  const [splitWanted, setSplitWanted] = useState(false);
+  const split = splitWanted && categories.length > 1;
+  const [total, setTotal] = useState("");
+  const [amounts, setAmounts] = useState<Record<string, string>>({});
+  const [pickedCategory, setPickedCategory] = useState("");
+  const activeCategory = categories.includes(pickedCategory)
+    ? pickedCategory
+    : (categories[0] ?? "Groceries");
+  // Budgets the person changed by hand, by category ("" = the whole bill)
+  const [pickedJars, setPickedJars] = useState<Record<string, string>>({});
 
-  const hasMultipleCategories = uniqueCategories.length > 1;
-
-  const [splitMode, setSplitMode] = useState<"single" | "split">("single");
-  const [singleTotal, setSingleTotal] = useState("");
-  const [categoryTotals, setCategoryTotals] = useState<Record<string, string>>(
-    {}
+  const paymentKey = `spendli_last_payment_method_${profile.id}`;
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(() =>
+    window.localStorage.getItem(paymentKey) === "bank" ? "bank" : "cash"
   );
-  const [activeCategory, setActiveCategory] = useState<string>("Groceries");
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!request) return;
-    setSplitMode("single");
-    setSingleTotal("");
-    const initMap: Record<string, string> = {};
-    for (const c of uniqueCategories) {
-      initMap[c] = "";
-    }
-    setCategoryTotals(initMap);
-    setActiveCategory(uniqueCategories[0] || "Groceries");
-    setPaymentMethod("cash");
-    setError(null);
-  }, [request, uniqueCategories]);
+  const itemsIn = (category: string) =>
+    bought.filter((i) => toExpenseCategory(i) === category);
+  // One bill goes under the category that has the most items
+  const mainCategory =
+    [...categories].sort((a, b) => itemsIn(b).length - itemsIn(a).length)[0] ??
+    "Groceries";
 
-  function handleKeypadPress(key: string) {
-    const updateString = (current: string) => {
+  /** Pass null for the whole bill. */
+  function jarFor(category: string | null): string {
+    const picked = pickedJars[category ?? ""];
+    if (picked !== undefined) return picked;
+    const list = category ? itemsIn(category) : bought;
+    return findBudgetForSpend(
+      category ?? mainCategory,
+      list.length === 1 ? list[0].item_name : "",
+      jars
+    );
+  }
+
+  const computedTotal = split
+    ? categories.reduce((sum, c) => sum + Number(amounts[c] || 0), 0)
+    : Number(total || 0);
+
+  function pressKey(key: string) {
+    const update = (current: string) => {
       if (key === "C") return "";
       if (key === "DEL") return current.slice(0, -1);
-      if (current === "0") return key;
-      if (current.length >= 7) return current;
-      return `${current}${key}`;
+      if (current === "0" || current === "") return key;
+      return current.length >= 7 ? current : `${current}${key}`;
     };
-
-    if (splitMode === "single" || !hasMultipleCategories) {
-      setSingleTotal((prev) => updateString(prev));
-    } else {
-      setCategoryTotals((prev) => ({
+    if (split) {
+      setAmounts((prev) => ({
         ...prev,
-        [activeCategory]: updateString(prev[activeCategory] || ""),
+        [activeCategory]: update(prev[activeCategory] || ""),
       }));
+    } else {
+      setTotal(update);
     }
   }
 
-  const computedTotal =
-    splitMode === "single" || !hasMultipleCategories
-      ? Number(singleTotal || 0)
-      : uniqueCategories.reduce(
-          (sum, cat) => sum + Number(categoryTotals[cat] || 0),
-          0
-        );
+  async function keepLeftItems() {
+    const supabase = createClient();
+    const nextListId = createRecordId();
+    const { error: listError } = await supabase.from("market_requests").insert({
+      id: nextListId,
+      household_id: household.id,
+      created_by: profile.id,
+      assigned_to: null,
+      title: buildListTitle(left, false, "Left from last time"),
+      status: "open",
+      payment_method: "bank",
+    });
+    if (listError) throw listError;
+    const { error: moveError } = await supabase
+      .from("market_request_items")
+      .update({ request_id: nextListId })
+      .in(
+        "id",
+        left.map((i) => i.id)
+      );
+    if (moveError) {
+      await supabase.from("market_requests").delete().eq("id", nextListId);
+      throw moveError;
+    }
+  }
 
-  async function handleConfirm() {
-    if (!request) return;
+  async function save() {
+    if (saving) return;
     setError(null);
-
-    if (!Number.isFinite(computedTotal) || computedTotal <= 0) {
-      setError("Please enter how much you spent using the keypad.");
+    if (bought.length === 0) {
+      setError("Tick what you bought, or choose “Bought too”.");
+      return;
+    }
+    if (computedTotal <= 0) {
+      setError("Please enter how much you spent.");
       return;
     }
 
     setSaving(true);
+    const supabase = createClient();
+    const todayIso = getTodayIso();
+    const attempt: SaveAttempt = attempts.get(request.id) ?? {
+      expenseIds: [],
+      completedAt: new Date().toISOString(),
+    };
+    attempts.set(request.id, attempt);
+
+    const parts = split
+      ? categories
+          .map((category) => ({
+            category,
+            jarId: jarFor(category),
+            amount: Number(amounts[category] || 0),
+            items: itemsIn(category),
+          }))
+          .filter((p) => p.amount > 0)
+      : [
+          {
+            category: mainCategory,
+            jarId: jarFor(null),
+            amount: computedTotal,
+            items: bought,
+          },
+        ];
+    while (attempt.expenseIds.length < parts.length) {
+      attempt.expenseIds.push(createRecordId());
+    }
+
+    // Step 1: save the spend and close the list. Only this can be "not saved".
+    let someoneElseFinished = false;
     try {
-      const supabase = createClient();
-      const todayIso = getTodayIso();
+      const extraIds = attempt.expenseIds.slice(parts.length);
+      if (extraIds.length > 0) {
+        // Left over from an earlier try that was split into more parts
+        const { error: extraError } = await supabase
+          .from("expenses")
+          .delete()
+          .in("id", extraIds);
+        if (extraError) throw extraError;
+      }
 
-      const expenseRows: Array<{
-        household_id: string;
-        jar_id: string | null;
-        user_id: string;
-        amount: number;
-        category: string;
-        note: string;
-        expense_date: string;
-        is_recurring: boolean;
-        is_private: boolean;
-        payment_method: PaymentMethod;
-      }> = [];
-
-      if (splitMode === "split" && hasMultipleCategories) {
-        for (const cat of uniqueCategories) {
-          const amt = Number(categoryTotals[cat] || 0);
-          if (amt <= 0) continue;
-          const catItems = items
-            .filter((i) => i.category === cat)
-            .map((i) => i.item_name)
-            .slice(0, 3)
-            .join(", ");
-          expenseRows.push({
-            household_id: household.id,
-            jar_id: findMarketCategoryJarId(jars, cat),
-            user_id: profile.id,
-            amount: amt,
-            category: cat,
-            note: catItems ? `${request.title}: ${catItems}` : request.title,
-            expense_date: todayIso,
-            is_recurring: false,
-            is_private: false,
-            payment_method: paymentMethod,
-          });
-        }
-      } else {
-        const primaryCat = uniqueCategories[0] || "Groceries";
-        const itemSummary = items
-          .map((i) => i.item_name)
-          .slice(0, 3)
-          .join(", ");
-        expenseRows.push({
+      const { error: spendError } = await supabase.from("expenses").upsert(
+        parts.map((part, index) => ({
+          id: attempt.expenseIds[index],
           household_id: household.id,
-          jar_id: findMarketCategoryJarId(jars, primaryCat),
+          jar_id: part.jarId || null,
           user_id: profile.id,
-          amount: computedTotal,
-          category: primaryCat,
-          note: itemSummary ? `${request.title}: ${itemSummary}` : request.title,
+          amount: part.amount,
+          category: part.category,
+          note: buildBringHomeNote(part.items),
           expense_date: todayIso,
           is_recurring: false,
           is_private: false,
           payment_method: paymentMethod,
-        });
-      }
+        })),
+        { onConflict: "id" }
+      );
+      if (spendError) throw spendError;
 
-      if (expenseRows.length > 0) {
-        const { error: expErr } = await supabase
-          .from("expenses")
-          .insert(expenseRows);
-
-        if (expErr) {
-          setError(expErr.message);
-          return;
-        }
-
-        await deductPurseForExpense(household, computedTotal, paymentMethod);
-      }
-
-      // Mark remaining items bought and complete the request
-      await supabase
-        .from("market_request_items")
-        .update({ is_bought: true })
-        .eq("request_id", request.id);
-
-      const { error: reqErr } = await supabase
+      const { data: closed, error: closeError } = await supabase
         .from("market_requests")
         .update({
           status: "completed",
           total_spent: computedTotal,
           payment_method: paymentMethod,
-          completed_at: new Date().toISOString(),
+          completed_at: attempt.completedAt,
           assigned_to: profile.id,
         })
-        .eq("id", request.id);
+        .eq("id", request.id)
+        .neq("status", "completed")
+        .select("id");
+      if (closeError) throw closeError;
 
-      if (reqErr) {
-        setError(reqErr.message);
-        return;
-      }
-
-      if (request.created_by !== profile.id) {
-        pushFamilyAlert({
-          householdId: household.id,
-          onlyUserId: request.created_by,
-          title: `${profile.full_name} bought your list`,
-          body: `${request.title} • ${formatCurrency(computedTotal)} added to expenses`,
-        });
-      }
-
-      // Sync staple refill cycles & single-item price memory automatically
-      if (items.length > 0) {
-        await syncPantryCyclesFromPurchase({
-          householdId: household.id,
-          itemNames: items.map((it) => ({
-            name: it.item_name,
-            quantity: it.quantity_label,
-          })),
-          boughtDate: todayIso,
-        });
-
-        if (items.length === 1) {
-          await recordPriceBookEntry({
-            householdId: household.id,
-            itemName: items[0].item_name,
-            unitLabel: items[0].quantity_label,
-            unitPrice: computedTotal,
-            storeOrNote: request.title,
-            recordedDate: todayIso,
-          });
+      if (!closed?.length) {
+        // Already closed: by an earlier try of ours, or by someone else?
+        const { data: current, error: checkError } = await supabase
+          .from("market_requests")
+          .select("completed_at")
+          .eq("id", request.id)
+          .maybeSingle();
+        if (checkError) throw checkError;
+        someoneElseFinished =
+          !current?.completed_at ||
+          new Date(current.completed_at).getTime() !==
+            new Date(attempt.completedAt).getTime();
+        if (someoneElseFinished) {
+          const { error: removeError } = await supabase
+            .from("expenses")
+            .delete()
+            .in("id", attempt.expenseIds);
+          if (removeError) throw removeError;
         }
       }
-
-      await onCompleted();
-      onClose();
-    } finally {
+    } catch {
+      setError(
+        "Could not save. Check your internet and tap Done again. It will not be added twice."
+      );
       setSaving(false);
+      return;
     }
+
+    attempts.delete(request.id);
+    if (someoneElseFinished) {
+      onClose();
+      await onCompleted(
+        "This list was already finished or removed, so your amount was not added."
+      );
+      return;
+    }
+
+    // Step 2: the spend is saved. Problems below are shown as notes.
+    const warnings: string[] = [];
+    window.localStorage.setItem(paymentKey, paymentMethod);
+
+    const balanceUpdated = await deductPurseForExpense(
+      household,
+      computedTotal,
+      paymentMethod
+    ).catch(() => false);
+    if (!balanceUpdated) {
+      warnings.push("Please check your cash and bank balance.");
+    }
+
+    if (left.length > 0 && leftChoice === "bought") {
+      try {
+        const { error: tickError } = await supabase
+          .from("market_request_items")
+          .update({ is_bought: true })
+          .in(
+            "id",
+            left.map((i) => i.id)
+          );
+        if (tickError) throw tickError;
+      } catch {
+        warnings.push("Some items may still show as not bought.");
+      }
+    }
+    if (left.length > 0 && leftChoice === "keep") {
+      try {
+        await keepLeftItems();
+      } catch {
+        warnings.push(
+          `Please add again for next time: ${summarizeItems(left, 5)}.`
+        );
+      }
+    }
+
+    if (request.created_by !== profile.id) {
+      pushFamilyAlert({
+        householdId: household.id,
+        kind: "market",
+        onlyUserId: request.created_by,
+        title: `${profile.full_name} bought your list`,
+        body: `${summarizeItems(bought, 3)} • ${formatCurrency(computedTotal)}`,
+      });
+    }
+
+    try {
+      await syncPantryCyclesFromPurchase({
+        householdId: household.id,
+        itemNames: bought.map((it) => ({
+          name: it.item_name,
+          quantity: it.quantity_label,
+        })),
+        boughtDate: todayIso,
+      });
+      if (bought.length === 1) {
+        await recordPriceBookEntry({
+          householdId: household.id,
+          itemName: bought[0].item_name,
+          unitLabel: bought[0].quantity_label,
+          unitPrice: computedTotal,
+          recordedDate: todayIso,
+        });
+      }
+    } catch {
+      // Reminders and price tips only. The spend itself is safe.
+    }
+
+    onClose();
+    await onCompleted(
+      [`${formatCurrency(computedTotal)} saved.`, ...warnings].join(" ")
+    );
   }
 
+  const choiceClass = (active: boolean) =>
+    `min-h-[44px] rounded-xl border px-2 text-sm font-medium transition-colors ${
+      active
+        ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF]"
+        : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000] hover:border-[#9e0059]"
+    }`;
+  const budgetCategory = split ? activeCategory : null;
+  const wallets = [
+    {
+      value: "cash" as const,
+      label: "Cash",
+      Icon: Banknote,
+      balance: household.cash_in_hand_balance,
+    },
+    {
+      value: "bank" as const,
+      label: "Bank / UPI",
+      Icon: Landmark,
+      balance: household.bank_balance,
+    },
+  ];
+
   return (
-    <Dialog open={Boolean(request)} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="border-[#DFE3E8]">
-        <DialogHeader>
-          <DialogTitle>How much did you spend?</DialogTitle>
-        </DialogHeader>
-
-        {request && (
-          <div className="mt-2 space-y-4">
-            {hasMultipleCategories && (
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setSplitMode("single")}
-                  className={`h-10 rounded-xl border px-3 text-xs font-medium transition-colors sm:text-sm ${
-                    splitMode === "single"
-                      ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
-                      : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000]"
-                  }`}
-                >
-                  One Total Bill
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSplitMode("split")}
-                  className={`h-10 rounded-xl border px-3 text-xs font-medium transition-colors sm:text-sm ${
-                    splitMode === "split"
-                      ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
-                      : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000]"
-                  }`}
-                >
-                  Split by Category
-                </button>
-              </div>
-            )}
-
-            {/* Amount Display */}
-            {splitMode === "single" || !hasMultipleCategories ? (
-              <div className="rounded-2xl border border-[#DFE3E8] bg-[#F8F9FA] px-4 py-3 text-center">
-                <p className="text-xs font-medium text-[#000000]">
-                  Total Spent ({request.title})
-                </p>
-                <p className="mt-1 text-4xl font-medium tracking-tight text-[#000000]">
-                  ₹{singleTotal || "0"}
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                <p className="text-xs font-medium text-[#000000]">
-                  Tap a category below to enter its amount:
-                </p>
-                <div className="grid grid-cols-2 gap-2">
-                  {uniqueCategories.map((cat) => {
-                    const isActive = activeCategory === cat;
-                    return (
-                      <button
-                        key={cat}
-                        type="button"
-                        onClick={() => setActiveCategory(cat)}
-                        className={`flex min-h-[54px] flex-col justify-center rounded-xl border px-3 py-2 text-left transition-colors ${
-                          isActive
-                            ? "border-[#390099] bg-[#390099]/10"
-                            : "border-[#DFE3E8] bg-[#F8F9FA]"
-                        }`}
-                      >
-                        <span className="truncate text-xs font-medium text-[#000000]">
-                          {cat}
-                        </span>
-                        <span className="text-lg font-medium text-[#000000]">
-                          ₹{categoryTotals[cat] || "0"}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-                <p className="text-right text-sm font-medium text-[#9e0059]">
-                  Combined Total: {formatCurrency(computedTotal)}
-                </p>
-              </div>
-            )}
-
-            {/* Oversized Numeric Keypad */}
-            <div className="grid grid-cols-3 gap-2">
-              {KEYPAD_KEYS.map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => handleKeypadPress(key)}
-                  className={`flex min-h-[52px] items-center justify-center rounded-xl border border-[#DFE3E8] text-xl font-medium transition-colors active:scale-[0.98] ${
-                    key === "C"
-                      ? "bg-[#ff0054]/10 text-[#ff0054]"
-                      : key === "DEL"
-                      ? "bg-[#F8F9FA] text-[#000000]"
-                      : "bg-[#FFFFFF] text-[#000000] hover:bg-[#F8F9FA]"
-                  }`}
-                >
-                  {key === "DEL" ? <Delete className="h-5 w-5" /> : key}
-                </button>
-              ))}
-            </div>
-
-            {/* Payment Method */}
-            <div className="space-y-1.5">
-              <p className="text-xs font-medium text-[#000000]">
-                How did you pay?
-              </p>
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setPaymentMethod("cash")}
-                  className={`flex h-10 items-center justify-center gap-2 rounded-xl border text-xs font-medium transition-colors sm:text-sm ${
-                    paymentMethod === "cash"
-                      ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
-                      : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000]"
-                  }`}
-                >
-                  <Banknote className="h-4 w-4" />
-                  Cash
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPaymentMethod("bank")}
-                  className={`flex h-10 items-center justify-center gap-2 rounded-xl border text-xs font-medium transition-colors sm:text-sm ${
-                    paymentMethod === "bank"
-                      ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
-                      : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000]"
-                  }`}
-                >
-                  <Landmark className="h-4 w-4" />
-                  Bank / UPI
-                </button>
-              </div>
-            </div>
-
-            {error && (
-              <div className="rounded-xl border border-[#ff0054]/40 bg-[#ff0054]/5 p-3 text-sm font-medium text-[#ff0054]">
-                {error}
-              </div>
-            )}
-
-            <Button
-              type="button"
-              variant="green"
-              size="lg"
-              className="w-full"
-              disabled={saving || computedTotal <= 0}
-              onClick={handleConfirm}
-            >
-              <Check className="h-5 w-5" />
-              {saving
-                ? "Logging Expense..."
-                : `Done & Log ${formatCurrency(computedTotal)}`}
-            </Button>
+    <div className="mt-3 space-y-4">
+      {left.length > 0 && (
+        <div className="space-y-2 rounded-2xl border border-[#390099]/30 bg-[#390099]/5 p-3">
+          <p className="text-sm font-medium text-[#000000]">
+            {ticked.length === 0 ? "Nothing is ticked" : "Not ticked"}:{" "}
+            {summarizeItems(left, 4)}
+          </p>
+          <div className="grid grid-cols-3 gap-2">
+            {LEFT_CHOICES.map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={leftChoice === value}
+                onClick={() => setLeftChoice(value)}
+                className={choiceClass(leftChoice === value)}
+              >
+                {label}
+              </button>
+            ))}
           </div>
+        </div>
+      )}
+
+      {categories.length > 1 && (
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            aria-pressed={!split}
+            onClick={() => setSplitWanted(false)}
+            className={choiceClass(!split)}
+          >
+            One total bill
+          </button>
+          <button
+            type="button"
+            aria-pressed={split}
+            onClick={() => setSplitWanted(true)}
+            className={choiceClass(split)}
+          >
+            Split the bill
+          </button>
+        </div>
+      )}
+
+      {split ? (
+        <div className="space-y-2">
+          <div className="grid grid-cols-2 gap-2">
+            {categories.map((category) => (
+              <button
+                key={category}
+                type="button"
+                aria-pressed={activeCategory === category}
+                onClick={() => setPickedCategory(category)}
+                className={`flex min-h-[56px] flex-col justify-center rounded-xl border px-3 py-2 text-left transition-colors ${
+                  activeCategory === category
+                    ? "border-[#390099] bg-[#390099]/10"
+                    : "border-[#DFE3E8] bg-[#F8F9FA]"
+                }`}
+              >
+                <span className="text-xs text-[#000000]">{category}</span>
+                <span className="text-lg font-medium text-[#000000]">
+                  ₹{amounts[category] || "0"}
+                </span>
+              </button>
+            ))}
+          </div>
+          <p className="text-right text-sm font-medium text-[#9e0059]">
+            Total: {formatCurrency(computedTotal)}
+          </p>
+        </div>
+      ) : (
+        <p className="rounded-2xl border border-[#DFE3E8] bg-[#F8F9FA] px-4 py-3 text-center text-4xl font-medium tracking-tight text-[#000000]">
+          ₹{total || "0"}
+        </p>
+      )}
+
+      <div className="grid grid-cols-3 gap-2">
+        {KEYPAD_KEYS.map((key) => (
+          <button
+            key={key}
+            type="button"
+            aria-label={
+              key === "DEL" ? "Delete last number" : key === "C" ? "Clear" : key
+            }
+            onClick={() => pressKey(key)}
+            className="flex min-h-[48px] items-center justify-center rounded-xl border border-[#DFE3E8] bg-[#FFFFFF] text-xl font-medium text-[#000000] transition-colors hover:bg-[#F8F9FA] active:scale-[0.98]"
+          >
+            {key === "DEL" ? (
+              <Delete className="h-5 w-5" />
+            ) : key === "C" ? (
+              <span className="text-sm">Clear</span>
+            ) : (
+              key
+            )}
+          </button>
+        ))}
+      </div>
+
+      <div className="space-y-2">
+        <p className="text-sm font-medium text-[#000000]">Paid using</p>
+        <div className="grid grid-cols-2 gap-2">
+          {wallets.map(({ value, label, Icon, balance }) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={paymentMethod === value}
+              onClick={() => setPaymentMethod(value)}
+              className={`${choiceClass(paymentMethod === value)} !px-3 py-2 text-left`}
+            >
+              <span className="flex items-center gap-2">
+                <Icon className="h-4 w-4 shrink-0" />
+                {label}
+              </span>
+              <span className="text-xs font-normal">
+                {formatCurrency(Number(balance || 0))}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <p className="text-sm font-medium text-[#000000]">
+          {split ? `${activeCategory} goes into budget` : "Goes into budget"}
+        </p>
+        <SelectMenu
+          ariaLabel="Goes into budget"
+          icon={<Wallet className="h-4 w-4 shrink-0 text-[#390099]" />}
+          value={jarFor(budgetCategory)}
+          options={[
+            ...jars.map((j) => ({ value: j.id, label: j.name })),
+            { value: "", label: "No budget" },
+          ]}
+          onChange={(jarId) =>
+            setPickedJars((prev) => ({
+              ...prev,
+              [budgetCategory ?? ""]: jarId,
+            }))
+          }
+        />
+      </div>
+
+      {/* Stays in view while the rest scrolls on small phones */}
+      <div className="sticky bottom-0 z-10 space-y-2">
+        {error && (
+          <p
+            role="alert"
+            className="rounded-xl border border-[#ff0054]/40 bg-[#FFFFFF] p-3 text-sm font-medium text-[#ff0054]"
+          >
+            {error}
+          </p>
         )}
-      </DialogContent>
-    </Dialog>
+
+        <Button
+          type="button"
+          size="lg"
+          className="w-full"
+          disabled={saving}
+          onClick={save}
+        >
+          <Check className="h-5 w-5" />
+          {saving
+            ? "Saving..."
+            : computedTotal > 0
+              ? `Done • Save ${formatCurrency(computedTotal)}`
+              : "Done"}
+        </Button>
+      </div>
+    </div>
   );
 }

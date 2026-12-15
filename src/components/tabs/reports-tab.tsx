@@ -1,426 +1,560 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRef, useState } from "react";
 import {
   Banknote,
+  Calendar,
   ChevronLeft,
   ChevronRight,
   Landmark,
   Lock,
   Share2,
-  TrendingUp,
-  Wallet,
+  WifiOff,
 } from "lucide-react";
-import type { BudgetJar, Expense, Household, Profile } from "@/types/database";
-import { createClient } from "@/lib/supabase/client";
-import { getAvatarTheme, getCategoryTheme } from "@/lib/category-theme";
+import { Pill } from "@/components/budgets/parts";
 import {
-  formatCurrency,
-  formatShortDate,
-  getMonthRange,
-} from "@/lib/utils";
-import { CategoryIcon } from "@/components/category-icon";
+  BudgetCard,
+  ChangesCard,
+  GlanceCard,
+  PeopleCard,
+} from "@/components/reports/breakdown";
+import { MonthBars } from "@/components/reports/month-bars";
+import { SpendDialog } from "@/components/reports/spend-dialog";
+import { SpendList } from "@/components/reports/spend-list";
+import { YearView } from "@/components/reports/year-view";
 import { SummaryShareModal } from "@/components/summary-share-modal";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { SelectMenu } from "@/components/ui/select-menu";
+import { SkeletonCard } from "@/components/ui/skeleton-card";
+import {
+  addMonths,
+  barMonths,
+  budgetText,
+  currentMonth,
+  describeMonth,
+  getBudgetLines,
+  getChanges,
+  getGlance,
+  getLimits,
+  getPersonLines,
+  groupName,
+  LEFT_FAMILY,
+  monthName,
+  monthsBetween,
+  rangeOf,
+  sumOf,
+  upToSameDay,
+} from "@/lib/past-months";
+import { usePastInfo, usePastSpends } from "@/lib/use-past-spends";
+import { formatCurrency, formatShortDate } from "@/lib/utils";
+import type { BudgetJar, Expense, Household, Profile } from "@/types/database";
 
 interface ReportsTabProps {
   profile: Profile;
   household: Household;
   members: Profile[];
   jars: BudgetJar[];
+  /** Opened from this month's spends on Home */
+  startThisMonth: boolean;
+  /** Spends that are being deleted */
+  hiddenIds: Record<string, boolean>;
+  /** Changes whenever something was saved */
+  version: unknown;
+  onDeleteExpense: (expense: Expense) => void;
+  onRefresh: () => Promise<void>;
 }
+
+interface Filter {
+  label: string;
+  /** Private spends are only shown on their own, so the sums always match */
+  isPrivate?: boolean;
+  test: (e: Expense) => boolean;
+}
+
+const arrowClass =
+  "inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] text-[#000000] hover:bg-[#F8F9FA] disabled:opacity-40";
+
+const isShared = (e: Expense) => !e.is_private;
 
 export function ReportsTab({
   profile,
   household,
   members,
   jars,
+  startThisMonth,
+  hiddenIds,
+  version,
+  onDeleteExpense,
+  onRefresh,
 }: ReportsTabProps) {
-  // Offset in months from current month (0 = current month, -1 = last month, etc.)
-  const [monthOffset, setMonthOffset] = useState(0);
-  const [monthExpenses, setMonthExpenses] = useState<Expense[]>([]);
-  const [loading, setLoading] = useState(true);
+  const current = currentMonth();
+  const info = usePastInfo(household.id, version);
+  const first = info?.first ?? addMonths(current, -11);
+
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [year, setYear] = useState<string | null>(null);
+  const [filter, setFilter] = useState<Filter | null>(null);
+  const [openSpend, setOpenSpend] = useState<Expense | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
 
-  const targetDate = useMemo(() => {
-    const now = new Date();
-    return new Date(now.getFullYear(), now.getMonth() + monthOffset, 1);
-  }, [monthOffset]);
+  // A new family has no past month yet
+  const month =
+    chosen ??
+    (startThisMonth || first === current ? current : addMonths(current, -1));
+  const isCurrent = month === current;
+  const before = addMonths(month, -1);
+  const bars = barMonths(month, first, current);
 
-  const range = useMemo(() => getMonthRange(targetDate), [targetDate]);
-
-  const monthOptions = useMemo(() => {
-    const now = new Date();
-    return Array.from({ length: 12 }, (_, idx) => {
-      const offset = -idx;
-      const d = new Date(now.getFullYear(), now.getMonth() + offset, 1);
-      return {
-        offset,
-        label: getMonthRange(d).label,
-      };
-    });
-  }, []);
-
-  const fetchMonthData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const supabase = createClient();
-      const { data } = await supabase
-        .from("expenses")
-        .select("*")
-        .eq("household_id", household.id)
-        .gte("expense_date", range.startIso)
-        .lte("expense_date", range.endIso)
-        .order("expense_date", { ascending: false })
-        .order("created_at", { ascending: false });
-
-      setMonthExpenses((data as Expense[]) || []);
-    } finally {
-      setLoading(false);
-    }
-  }, [household.id, range.endIso, range.startIso]);
-
-  useEffect(() => {
-    fetchMonthData();
-  }, [fetchMonthData]);
-
-  const sharedExpenses = monthExpenses.filter((e) => !e.is_private);
-  const totalSharedSpent = sharedExpenses.reduce(
-    (sum, e) => sum + Number(e.amount || 0),
-    0
+  const yearMonths = year
+    ? monthsBetween(`${year}-01`, `${year}-12`).filter(
+        (m) => m >= first && m <= current
+      )
+    : [];
+  const from = year ? yearMonths[0] : addMonths(bars[0], -1);
+  const to = year
+    ? yearMonths[yearMonths.length - 1]
+    : bars[bars.length - 1];
+  const { byMonth, failed, retry } = usePastSpends(
+    household.id,
+    from,
+    to,
+    version
   );
-  const cashSpent = sharedExpenses
-    .filter((e) => e.payment_method === "cash")
-    .reduce((sum, e) => sum + Number(e.amount || 0), 0);
-  const bankSpent = sharedExpenses
-    .filter((e) => e.payment_method !== "cash")
-    .reduce((sum, e) => sum + Number(e.amount || 0), 0);
-  const myPrivateSpent = monthExpenses
-    .filter((e) => e.is_private && e.user_id === profile.id)
-    .reduce((sum, e) => sum + Number(e.amount || 0), 0);
+  const ready =
+    Boolean(info) && monthsBetween(from, to).every((m) => byMonth[m]);
 
-  const budgetLimit = Number(household.monthly_budget_limit || 0);
-  const diff = budgetLimit - totalSharedSpent;
-  const memberMap = new Map(members.map((m) => [m.id, m]));
-  const jarMap = new Map(jars.map((j) => [j.id, j]));
+  const spendsOf = (m: string) =>
+    (byMonth[m] ?? []).filter((e) => !hiddenIds[e.id]);
+  const sharedOf = (m: string) => spendsOf(m).filter(isShared);
+
+  function openMonth(next: string) {
+    setYear(null);
+    setChosen(next);
+    setFilter(null);
+  }
+
+  function showOnly(next: Filter) {
+    setFilter(next);
+    // Wait until the shorter list is on screen
+    requestAnimationFrame(() =>
+      listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+    );
+  }
+
+  const years = monthsBetween(first, current)
+    .filter((m, i) => i === 0 || m.endsWith("-01"))
+    .map((m) => m.slice(0, 4))
+    .reverse();
+  const monthOptions = monthsBetween(first, current)
+    .reverse()
+    .map((m) => ({
+      value: m,
+      label: rangeOf(m).label,
+      hint:
+        m === current
+          ? "So far"
+          : m === addMonths(current, -1)
+          ? "Last month"
+          : undefined,
+    }));
+
+  const yearIndex = year ? years.indexOf(year) : -1;
+  const step = (by: 1 | -1) => {
+    if (year) setYear(years[yearIndex - by]);
+    else openMonth(addMonths(month, by));
+  };
+  const canGoBack = year ? yearIndex < years.length - 1 : month > first;
+  const canGoOn = year ? yearIndex > 0 : month < current;
+
+  const label = rangeOf(month).label;
+  const spends = sharedOf(month);
 
   return (
-    <div className="space-y-6">
-      {/* Month Selector Bar */}
+    <div className="space-y-4 sm:space-y-6">
       <Card>
-        <CardContent className="flex flex-col justify-between gap-4 pt-5 sm:flex-row sm:items-center sm:pt-6">
-          <div>
+        <CardContent className="space-y-3 pt-5 sm:pt-6">
+          <div className="flex items-center justify-between gap-3">
             <h2 className="text-xl font-medium text-[#000000]">
               Past Months Summary
             </h2>
-            <p className="text-sm font-normal text-[#000000]">
-              See how much your family spent in earlier months
-            </p>
+            {!year && ready && spends.length > 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setShareOpen(true)}
+                className="px-4 text-sm sm:text-sm"
+              >
+                <Share2 className="h-4 w-4 text-[#390099]" />
+                Share
+              </Button>
+            )}
           </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              aria-label="Previous month"
-              disabled={monthOffset <= -11}
-              onClick={() => setMonthOffset((m) => m - 1)}
-              className="inline-flex h-12 w-12 items-center justify-center rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] text-[#000000] hover:bg-[#F8F9FA] disabled:opacity-40"
-            >
-              <ChevronLeft className="h-5 w-5" />
-            </button>
-
-            <select
-              aria-label="Select month"
-              value={monthOffset}
-              onChange={(e) => setMonthOffset(Number(e.target.value))}
-              className="min-h-[48px] rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-4 py-2 text-sm font-medium text-[#000000] focus:border-[#390099] focus:outline-none"
-            >
-              {monthOptions.map((opt) => (
-                <option key={opt.offset} value={opt.offset}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-
-            <button
-              type="button"
-              aria-label="Next month"
-              disabled={monthOffset >= 0}
-              onClick={() => setMonthOffset((m) => m + 1)}
-              className="inline-flex h-12 w-12 items-center justify-center rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] text-[#000000] hover:bg-[#F8F9FA] disabled:opacity-40"
-            >
-              <ChevronRight className="h-5 w-5" />
-            </button>
-
-            <Button
-              type="button"
-              variant="outline"
-              size="default"
-              onClick={() => setShareOpen(true)}
-            >
-              <Share2 className="h-4 w-4 text-[#390099]" />
-              Share Report
-            </Button>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex gap-2">
+              <Pill active={!year} onClick={() => setYear(null)}>
+                Month
+              </Pill>
+              <Pill
+                active={Boolean(year)}
+                onClick={() => setYear((now) => now ?? month.slice(0, 4))}
+              >
+                Whole year
+              </Pill>
+            </div>
+            <div className="flex min-w-[260px] flex-1 items-center gap-2 sm:max-w-[360px]">
+              <button
+                type="button"
+                aria-label={year ? "Year before" : "Month before"}
+                disabled={!canGoBack}
+                onClick={() => step(-1)}
+                className={arrowClass}
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+              {year ? (
+                <SelectMenu
+                  ariaLabel="Choose a year"
+                  value={year}
+                  options={years.map((y) => ({ value: y, label: y }))}
+                  onChange={setYear}
+                  icon={<Calendar className="h-4 w-4 shrink-0 text-[#390099]" />}
+                  className="min-w-0 flex-1"
+                />
+              ) : (
+                <SelectMenu
+                  ariaLabel="Choose a month"
+                  value={month}
+                  options={monthOptions}
+                  onChange={openMonth}
+                  icon={<Calendar className="h-4 w-4 shrink-0 text-[#390099]" />}
+                  className="min-w-0 flex-1"
+                />
+              )}
+              <button
+                type="button"
+                aria-label={year ? "Year after" : "Month after"}
+                disabled={!canGoOn}
+                onClick={() => step(1)}
+                className={arrowClass}
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+            </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* Summary KPI Row */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Card>
-          <CardContent className="flex items-center justify-between gap-3 pt-5 sm:pt-6">
+      {!ready && failed ? (
+        <Card role="alert">
+          <CardContent className="flex flex-col items-center gap-3 py-10 pt-10 text-center sm:pt-10">
+            <WifiOff className="h-7 w-7 text-[#390099]" />
             <div>
-              <p className="text-xs font-medium text-[#000000]">
-                {range.label} Spend
-              </p>
-              <p className="mt-1 text-2xl font-medium text-[#000000]">
-                {formatCurrency(totalSharedSpent)}
-              </p>
-              <p className="text-xs font-normal text-[#000000]">
-                {sharedExpenses.length} shared entries
-              </p>
-            </div>
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#390099]/10 text-[#390099]">
-              <Wallet className="h-5 w-5" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="flex items-center justify-between gap-3 pt-5 sm:pt-6">
-            <div>
-              <p className="text-xs font-medium text-[#000000]">
-                {diff >= 0 ? "Under Budget" : "Over Budget"}
-              </p>
-              <p
-                className={`mt-1 text-2xl font-medium ${diff >= 0 ? "text-[#9e0059]" : "text-[#ff0054]"
-                  }`}
-              >
-                {formatCurrency(Math.abs(diff))}
-              </p>
-              <p className="text-xs font-normal text-[#000000]">
-                vs {formatCurrency(budgetLimit)} monthly budget
-              </p>
-            </div>
-            <div
-              className={`flex h-11 w-11 items-center justify-center rounded-xl ${diff >= 0
-                  ? "bg-[#9e0059]/10 text-[#9e0059]"
-                  : "bg-[#ff0054]/10 text-[#ff0054]"
-                }`}
-            >
-              <TrendingUp className="h-5 w-5" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="flex items-center justify-between gap-3 pt-5 sm:pt-6">
-            <div>
-              <p className="text-xs font-medium text-[#000000]">
-                Cash vs Bank Spend
-              </p>
-              <p className="mt-1 text-base font-medium text-[#000000]">
-                Cash: {formatCurrency(cashSpent)}
-              </p>
               <p className="text-base font-medium text-[#000000]">
-                Bank: {formatCurrency(bankSpent)}
+                Could not load {year ?? label}
+              </p>
+              <p className="text-sm text-[#000000]/75">
+                Your spends are safe. Please check your internet.
               </p>
             </div>
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#9e0059]/10 text-[#9e0059]">
-              <Banknote className="h-5 w-5" />
-            </div>
+            <Button type="button" onClick={retry}>
+              Try Again
+            </Button>
           </CardContent>
         </Card>
-
-        <Card>
-          <CardContent className="flex items-center justify-between gap-3 pt-5 sm:pt-6">
-            <div>
-              <p className="text-xs font-medium text-[#000000]">
-                Your Private Pocket
-              </p>
-              <p className="mt-1 text-2xl font-medium text-[#000000]">
-                {formatCurrency(myPrivateSpent)}
-              </p>
-              <p className="text-xs font-normal text-[#000000]">
-                Only visible to you
-              </p>
-            </div>
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F8F9FA] text-[#000000]">
-              <Lock className="h-5 w-5" />
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Breakdown & Ledger */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Left 5 Cols: Jars & Member Totals */}
-        <div className="space-y-6 lg:col-span-5">
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle>Monthly Budgets - {range.label}</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {jars.map((jar) => {
-                const spent = sharedExpenses
-                  .filter((e) => e.jar_id === jar.id)
-                  .reduce((sum, e) => sum + Number(e.amount || 0), 0);
-                const limit = Number(jar.monthly_limit || 0);
-                const pct = limit > 0 ? (spent / limit) * 100 : 0;
-                const isHigh = pct > 85;
-                const theme = getCategoryTheme(jar.name);
-                return (
-                  <div key={jar.id} className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs font-medium">
-                      <span className="flex items-center gap-2 text-[#000000]">
-                        <span
-                          className="h-2.5 w-2.5 shrink-0 rounded-full"
-                          style={{ backgroundColor: isHigh ? "#ff0054" : theme.color }}
-                        />
-                        {jar.name}
-                      </span>
-                      <span
-                        className={isHigh ? "text-[#ff0054]" : "text-[#000000]"}
-                      >
-                        {formatCurrency(spent)} / {formatCurrency(limit)}
-                      </span>
-                    </div>
-                    <Progress
-                      value={pct}
-                      indicatorColor={isHigh ? "#ff0054" : theme.color}
-                    />
-                  </div>
-                );
-              })}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle>Member Spending</CardTitle>
-            </CardHeader>
-            <CardContent className="divide-y divide-dashed divide-[#919EAB]/25">
-              {members.map((member, idx) => {
-                const spent = sharedExpenses
-                  .filter((e) => e.user_id === member.id)
-                  .reduce((sum, e) => sum + Number(e.amount || 0), 0);
-                const avatarTheme = getAvatarTheme(idx);
-                const initial = (member.full_name || "F").charAt(0).toUpperCase();
-                return (
-                  <div
-                    key={member.id}
-                    className="flex items-center justify-between py-3 first:pt-0 last:pb-0 text-sm"
-                  >
-                    <span className="flex items-center gap-2.5 font-medium text-[#000000]">
-                      <span
-                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-medium ring-1 ${avatarTheme}`}
-                      >
-                        {initial}
-                      </span>
-                      <span>
-                        {member.full_name || "Family Member"}
-                        {member.id === profile.id ? " (You)" : ""}
-                      </span>
-                    </span>
-                    <span className="font-medium tabular-nums text-[#000000]">
-                      {formatCurrency(spent)}
-                    </span>
-                  </div>
-                );
-              })}
-            </CardContent>
-          </Card>
+      ) : !ready ? (
+        <div role="status" className="space-y-4 sm:space-y-6">
+          <span className="sr-only">Loading {year ?? label}</span>
+          <SkeletonCard lines={5} />
+          <SkeletonCard lines={4} />
         </div>
+      ) : year ? (
+        <YearView
+          year={year}
+          months={yearMonths}
+          current={current}
+          spendsOf={sharedOf}
+          jars={jars}
+          members={members}
+          onOpenMonth={openMonth}
+        />
+      ) : (
+        renderMonth()
+      )}
 
-        {/* Right 7 Cols: Full Month Expense Details */}
-        <Card className="lg:col-span-7">
-          <CardHeader className="pb-3">
-            <CardTitle>All Expenses - {range.label}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {loading ? (
-              <p className="py-10 text-center text-sm font-normal text-[#000000]">
-                Loading {range.label} report...
-              </p>
-            ) : monthExpenses.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-[#919EAB]/35 bg-[#F8F9FA] py-10 text-center">
-                <p className="text-base font-medium text-[#000000]">
-                  No expenses recorded for {range.label}
+      {openSpend && (
+        <SpendDialog
+          spend={openSpend}
+          who={
+            openSpend.user_id === profile.id
+              ? "You"
+              : members.find((m) => m.id === openSpend.user_id)?.full_name ||
+                LEFT_FAMILY
+          }
+          isMine={openSpend.user_id === profile.id}
+          jars={jars}
+          onClose={() => setOpenSpend(null)}
+          onDelete={() => {
+            onDeleteExpense(openSpend);
+            setOpenSpend(null);
+          }}
+          onChanged={onRefresh}
+        />
+      )}
+    </div>
+  );
+
+  function renderMonth() {
+    const mine = spendsOf(month).filter((e) => e.is_private);
+    const total = sumOf(spends);
+    const beforeSpends = sharedOf(before);
+    const text = describeMonth(month, spends, beforeSpends, isCurrent);
+
+    const limits = getLimits(
+      month,
+      household,
+      jars,
+      info?.history ?? [],
+      current
+    );
+    const budget = budgetText(total, limits.family);
+    const isOver = Math.round(total) > Math.round(limits.family);
+    const { lines, unused } = getBudgetLines(spends, jars, limits);
+    const jarNames = new Map(jars.map((j) => [j.id, j.name]));
+    const { up, down } = getChanges(
+      spends,
+      upToSameDay(beforeSpends, isCurrent),
+      jarNames
+    );
+    const changes = [...up, ...down];
+    const glance = getGlance(month, spends, isCurrent);
+    const memberIds = new Set(members.map((m) => m.id));
+
+    const paidFrom = [
+      {
+        name: "Cash",
+        icon: Banknote,
+        test: (e: Expense) => e.payment_method === "cash",
+      },
+      {
+        name: "Bank or UPI",
+        icon: Landmark,
+        test: (e: Expense) => e.payment_method !== "cash",
+      },
+    ];
+    const listed = (filter?.isPrivate ? mine : spends).filter(
+      (e) => !filter || filter.test(e)
+    );
+
+    return (
+      <>
+        <Card>
+          <CardContent className="grid gap-5 pt-5 sm:pt-6 lg:grid-cols-2 lg:gap-8">
+            <div className="space-y-4">
+              <div aria-live="polite">
+                <p className="text-lg font-medium leading-snug text-[#000000]">
+                  {total > 0
+                    ? text.total
+                    : isCurrent
+                    ? `Nothing is added for ${monthName(month)} yet.`
+                    : `No family spends were added in ${monthName(month)}.`}
                 </p>
+                {text.compare && (
+                  <p className="mt-1 text-sm text-[#000000]">{text.compare}</p>
+                )}
               </div>
-            ) : (
-              <div className="divide-y divide-dashed divide-[#919EAB]/25">
-                {monthExpenses.map((expense) => {
-                  const who =
-                    expense.user_id === profile.id
-                      ? "You"
-                      : memberMap.get(expense.user_id)?.full_name || "Family";
-                  const jar = expense.jar_id
-                    ? jarMap.get(expense.jar_id)
-                    : null;
-                  const isCash = expense.payment_method === "cash";
-                  const theme = getCategoryTheme(jar?.name || expense.category);
-
-                  return (
-                    <div
-                      key={expense.id}
-                      className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
-                    >
-                      <div className="flex min-w-0 items-center gap-3">
-                        <div
-                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${theme.bgClass} ${theme.textClass}`}
-                        >
-                          <CategoryIcon name={jar?.icon} className="h-5 w-5" />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <p className="truncate text-sm font-medium text-[#000000]">
-                              {jar?.name || expense.category}
-                              {expense.note ? ` - ${expense.note}` : ""}
-                            </p>
-                            {expense.is_private && (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-[#F8F9FA] px-2 py-0.5 text-[11px] font-medium text-[#000000]">
-                                <Lock className="h-3 w-3" />
-                                Private
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-xs font-normal text-[#000000]">
-                            {who} • {formatShortDate(expense.expense_date)} •{" "}
-                            <span className="inline-flex items-center gap-1">
-                              {isCash ? (
-                                <Banknote className="inline h-3 w-3 text-[#9e0059]" />
-                              ) : (
-                                <Landmark className="inline h-3 w-3 text-[#390099]" />
-                              )}
-                              {isCash ? "Cash" : "Bank"}
-                            </span>
-                          </p>
-                        </div>
-                      </div>
-                      <p className="shrink-0 text-sm font-medium text-[#000000]">
-                        {formatCurrency(Number(expense.amount || 0))}
-                      </p>
-                    </div>
-                  );
-                })}
+              {total > 0 && budget && (
+                <div className="space-y-1.5">
+                  <Progress
+                    value={(total / limits.family) * 100}
+                    indicatorColor={isOver ? "#ff0054" : "#008000"}
+                  />
+                  <p
+                    className={`text-sm ${
+                      isOver
+                        ? "font-medium text-[#ff0054]"
+                        : "text-[#000000]"
+                    }`}
+                  >
+                    {budget}
+                  </p>
+                  {!limits.remembered && (
+                    <p className="text-xs text-[#000000]/75">
+                      This is today&apos;s budget. The budget of{" "}
+                      {monthName(month)} was not saved.
+                    </p>
+                  )}
+                </div>
+              )}
+              {total > 0 && (
+                <div className="grid grid-cols-2 gap-2">
+                  {paidFrom.map(({ name, icon: Icon, test }) => {
+                    const amount = sumOf(spends.filter(test));
+                    return (
+                      <button
+                        key={name}
+                        type="button"
+                        disabled={amount === 0}
+                        onClick={() => showOnly({ label: name, test })}
+                        className="flex min-h-[56px] items-center gap-2.5 rounded-xl border border-[#DFE3E8] bg-[#F8F9FA] px-3 py-2 text-left hover:border-[#390099] disabled:hover:border-[#DFE3E8]"
+                      >
+                        <Icon className="h-4 w-4 shrink-0 text-[#390099]" />
+                        <span className="min-w-0">
+                          <span className="block text-xs text-[#000000]/75">
+                            {name}
+                          </span>
+                          <span className="block text-sm font-medium tabular-nums text-[#000000]">
+                            {formatCurrency(amount)}
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              {mine.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    showOnly({
+                      label: "your private spends",
+                      isPrivate: true,
+                      test: () => true,
+                    })
+                  }
+                  className="flex min-h-[44px] w-full items-center gap-2 text-left text-sm text-[#000000]"
+                >
+                  <Lock className="h-4 w-4 shrink-0 text-[#390099]" />
+                  <span className="min-w-0 flex-1">
+                    Your private spends, not counted above
+                  </span>
+                  <span className="font-medium tabular-nums">
+                    {formatCurrency(sumOf(mine))}
+                  </span>
+                  <ChevronRight
+                    aria-hidden
+                    className="h-4 w-4 shrink-0 text-[#000000]/45"
+                  />
+                </button>
+              )}
+            </div>
+            {bars.length > 1 && (
+              <div className="self-end">
+                <MonthBars
+                  months={bars.map((m) => ({
+                    month: m,
+                    total: sumOf(sharedOf(m)),
+                  }))}
+                  selected={month}
+                  current={current}
+                  onSelect={openMonth}
+                />
               </div>
             )}
           </CardContent>
         </Card>
-      </div>
 
-      <SummaryShareModal
-        open={shareOpen}
-        onOpenChange={setShareOpen}
-        household={household}
-        monthLabel={range.label}
-        jars={jars}
-        monthExpenses={monthExpenses}
-        members={members}
-      />
-    </div>
-  );
+        {(spends.length > 0 || mine.length > 0) && (
+          <div className="grid grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-12">
+            {spends.length > 0 && (
+              <div className="space-y-4 sm:space-y-6 lg:col-span-5">
+                <BudgetCard
+                  title="Where it went"
+                  note={
+                    limits.remembered || !lines.some((l) => l.limit > 0)
+                      ? null
+                      : "Compared with today's budgets"
+                  }
+                  lines={lines}
+                  unused={unused}
+                  onOpen={(line) => {
+                    const known = new Set(jars.map((j) => j.id));
+                    showOnly({
+                      label: line.name,
+                      test: line.jar
+                        ? (e) => e.jar_id === line.jar?.id
+                        : (e) => !known.has(e.jar_id ?? ""),
+                    });
+                  }}
+                />
+                {changes.length > 0 && (
+                  <ChangesCard
+                    changes={changes}
+                    note={
+                      isCurrent
+                        ? `Compared with the same days in ${monthName(before)}`
+                        : `Compared with ${monthName(before)}`
+                    }
+                    canOpen={(name) =>
+                      spends.some((e) => groupName(e, jarNames) === name)
+                    }
+                    onOpen={(name) =>
+                      showOnly({
+                        label: name,
+                        test: (e) => groupName(e, jarNames) === name,
+                      })
+                    }
+                  />
+                )}
+                {glance && (
+                  <GlanceCard
+                    glance={glance}
+                    onOpenSpend={setOpenSpend}
+                    onOpenDay={(day) =>
+                      showOnly({
+                        label: formatShortDate(day),
+                        test: (e) => e.expense_date === day,
+                      })
+                    }
+                  />
+                )}
+                <PeopleCard
+                  lines={getPersonLines(spends, members, profile.id)}
+                  onOpen={(line) =>
+                    showOnly({
+                      label: line.name,
+                      test: line.member
+                        ? (e) => e.user_id === line.member?.id
+                        : (e) => !memberIds.has(e.user_id),
+                    })
+                  }
+                />
+              </div>
+            )}
+            <div
+              ref={listRef}
+              className={`scroll-mt-20 md:scroll-mt-24 ${
+                spends.length > 0 ? "lg:col-span-7" : "lg:col-span-12"
+              }`}
+            >
+              <SpendList
+                key={`${month} ${filter?.label ?? ""}`}
+                title={`Spends in ${monthName(month)}`}
+                spends={listed}
+                filterLabel={filter?.label ?? null}
+                onClearFilter={() => setFilter(null)}
+                onOpen={setOpenSpend}
+                members={members}
+                jars={jars}
+                myId={profile.id}
+              />
+            </div>
+          </div>
+        )}
+
+        <SummaryShareModal
+          open={shareOpen}
+          onOpenChange={setShareOpen}
+          household={household}
+          monthLabel={isCurrent ? `${label} so far` : label}
+          jars={jars}
+          monthExpenses={spends}
+          members={members}
+          limits={limits}
+        />
+      </>
+    );
+  }
 }

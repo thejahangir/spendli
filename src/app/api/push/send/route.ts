@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return NextResponse.json({ error: "Sign in required." }, { status: 401 });
+    return NextResponse.json({ error: "Please log in first." }, { status: 401 });
   }
 
   const body = (await request.json().catch(() => null)) as {
@@ -31,6 +31,7 @@ export async function POST(request: NextRequest) {
     title?: string;
     body?: string;
     tag?: string;
+    kind?: string;
     onlyUserId?: string | null;
   } | null;
 
@@ -56,8 +57,16 @@ export async function POST(request: NextRequest) {
     .select("user_id, endpoint, subscription")
     .eq("household_id", householdId);
 
+  // Who does not want this kind. Nobody, until migration 016 has been run.
+  const { data: muted } = await supabase
+    .from("profiles")
+    .select("id")
+    .eq("household_id", householdId)
+    .contains("alerts_off", [body?.kind ?? ""]);
+  const mutedIds = new Set((muted ?? []).map((m) => m.id as string));
+
   const targets = ((rows || []) as StoredSubscription[]).filter((row) => {
-    if (row.user_id === user.id) return false;
+    if (row.user_id === user.id || mutedIds.has(row.user_id)) return false;
     if (body?.onlyUserId && row.user_id !== body.onlyUserId) return false;
     return true;
   });

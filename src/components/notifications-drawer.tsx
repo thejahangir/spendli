@@ -14,7 +14,6 @@ import {
   X,
 } from "lucide-react";
 import type {
-  AISuggestion,
   BudgetJar,
   Expense,
   Household,
@@ -23,25 +22,32 @@ import type {
   ShoppingItem,
   Vendor,
 } from "@/types/database";
-import {
-  enablePhoneNotifications,
-  notificationPermission,
-  showNativeNotification,
-  subscribeThisPhone,
-} from "@/lib/native-notify";
+import { showNativeNotification, type AlertKind } from "@/lib/native-notify";
+import { usePhoneAlerts } from "@/lib/use-phone-alerts";
+import { describeList, isBringHomeNote } from "@/lib/market-list";
 import { createClient } from "@/lib/supabase/client";
+import { dueText, isReminded, type BillView } from "@/lib/bills";
 import { formatCurrency, formatShortDate, getTodayIso } from "@/lib/utils";
 import type { AppTabId } from "@/components/tabs/home-tab";
 
 function isBringHomeExpense(expense: Expense, requests: MarketRequest[]) {
   const note = (expense.note || "").trim();
   if (!note) return false;
+  if (isBringHomeNote(note)) return true;
   return requests.some((request) => {
     const title = request.title.trim();
     if (!title) return false;
     return note === title || note.startsWith(`${title}:`);
   });
 }
+
+/** Which switch in My Profile an alert belongs to */
+const ALERT_KIND: Partial<Record<AppTabId, AlertKind>> = {
+  forecast: "bills",
+  vendors: "bills",
+  shopping: "shopping",
+  market: "market",
+};
 
 export interface AppNotification {
   id: string;
@@ -58,7 +64,7 @@ interface NotificationsDrawerProps {
   members: Profile[];
   jars: BudgetJar[];
   monthExpenses: Expense[];
-  suggestions: AISuggestion[];
+  bills: BillView[];
   vendors: Vendor[];
   shoppingList: ShoppingItem[];
   marketRequests: MarketRequest[];
@@ -72,7 +78,7 @@ export function NotificationsDrawer({
   members,
   jars,
   monthExpenses,
-  suggestions,
+  bills,
   vendors,
   shoppingList,
   marketRequests,
@@ -82,9 +88,11 @@ export function NotificationsDrawer({
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [liveEvents, setLiveEvents] = useState<AppNotification[]>([]);
-  const [phonePermission, setPhonePermission] = useState<
-    NotificationPermission | "unsupported" | "unknown"
-  >("unknown");
+  const {
+    state: phoneAlerts,
+    turnOn: turnOnPhoneAlerts,
+    keepOn: keepPhoneAlertsOn,
+  } = usePhoneAlerts(profile.id, household.id);
   const [readIds, setReadIds] = useState<Record<string, boolean>>({});
   const [dismissedIds, setDismissedIds] = useState<Record<string, boolean>>({});
   const marketRequestsRef = useRef(marketRequests);
@@ -115,17 +123,12 @@ export function NotificationsDrawer({
     }
   }, [profile.id]);
 
-  useEffect(() => {
-    const permission = notificationPermission();
-    setPhonePermission(permission);
-    if (permission === "granted") {
-      void subscribeThisPhone(household.id);
-    }
-  }, [household.id]);
+  useEffect(keepPhoneAlertsOn, [keepPhoneAlertsOn]);
 
   // Subscribe to Supabase Realtime changes for the household
   useEffect(() => {
     const supabase = createClient();
+    let shopTimer: ReturnType<typeof setTimeout> | null = null;
     const memberMap = new Map(members.map((m) => [m.id, m]));
 
     const channel = supabase
@@ -177,17 +180,24 @@ export function NotificationsDrawer({
             row.added_by === profile.id
               ? "You"
               : memberMap.get(row.added_by)?.full_name || "Family";
-          setLiveEvents((prev) => [
-            {
-              id: `rt-shop-${row.id}`,
-              kind: "shopping",
-              title: `${who} added "${row.item_name}"`,
-              subtitle: "Family Shopping List",
-              targetTab: "shopping",
-              timeLabel: "Just now",
-            },
-            ...prev.slice(0, 14),
-          ]);
+          // One line for each person, however many things they add
+          const id = `rt-shop-${row.added_by}`;
+          setLiveEvents((prev) => {
+            const before = prev.find((e) => e.id === id);
+            return [
+              {
+                id,
+                kind: "shopping",
+                title: `${who} added to the Shopping List`,
+                subtitle: before
+                  ? `${row.item_name}, ${before.subtitle}`
+                  : row.item_name,
+                targetTab: "shopping",
+                timeLabel: "Just now",
+              },
+              ...prev.filter((e) => e.id !== id).slice(0, 14),
+            ];
+          });
           onRealtimeRefresh();
         }
       )
@@ -206,6 +216,20 @@ export function NotificationsDrawer({
       .on(
         "postgres_changes",
         {
+          event: "UPDATE",
+          schema: "public",
+          table: "shopping_list",
+          filter: `household_id=eq.${household.id}`,
+        },
+        () => {
+          // Many quick ticks in a shop need only one refresh
+          if (shopTimer) clearTimeout(shopTimer);
+          shopTimer = setTimeout(onRealtimeRefresh, 1500);
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
           event: "INSERT",
           schema: "public",
           table: "market_requests",
@@ -213,6 +237,14 @@ export function NotificationsDrawer({
         },
         (payload) => {
           const row = payload.new as MarketRequest;
+          const isForMe =
+            row.created_by === profile.id ||
+            !row.assigned_to ||
+            row.assigned_to === profile.id;
+          if (!isForMe) {
+            onRealtimeRefresh();
+            return;
+          }
           const who =
             row.created_by === profile.id
               ? "You"
@@ -221,7 +253,7 @@ export function NotificationsDrawer({
             {
               id: `rt-mkt-new-${row.id}`,
               kind: "shopping",
-              title: `${who} asked to Bring Home`,
+              title: `${who} asked to bring home`,
               subtitle: `${row.title} • Tap to view items`,
               targetTab: "market",
               timeLabel: "Just now",
@@ -269,6 +301,7 @@ export function NotificationsDrawer({
       .subscribe();
 
     return () => {
+      if (shopTimer) clearTimeout(shopTimer);
       supabase.removeChannel(channel);
     };
   }, [household.id, members, onRealtimeRefresh, profile.id]);
@@ -281,7 +314,13 @@ export function NotificationsDrawer({
     const memberMap = new Map(members.map((m) => [m.id, m]));
 
     // 0. Open Market Requests
-    const openMarkets = marketRequests.filter((r) => r.status !== "completed");
+    const openMarkets = marketRequests.filter(
+      (r) =>
+        r.status !== "completed" &&
+        (!r.assigned_to ||
+          r.assigned_to === profile.id ||
+          r.created_by === profile.id)
+    );
     for (const req of openMarkets) {
       const count = (req.market_request_items || []).length;
       const who =
@@ -294,33 +333,31 @@ export function NotificationsDrawer({
         items.push({
           id,
           kind: "shopping",
-          title: `${who} sent ${req.title}${count ? ` (${count} items)` : ""}`,
-          subtitle: "Tap to view checklist",
+          title: `${who} sent a list${
+            count ? ` (${count} ${count === 1 ? "item" : "items"})` : ""
+          }`,
+          subtitle: describeList(req).name,
           targetTab: "market",
           timeLabel: req.status === "in_progress" ? "Shopping" : "Open",
         });
       }
     }
 
-    // 1. Overdue / due AI forecast bills
-    const dueBills = suggestions.filter(
-      (s) => s.status === "pending" && s.expected_date <= todayIso
-    );
-    for (const bill of dueBills) {
-      const id = `rem-bill-${bill.id}`;
-      if (!seen.has(id)) {
-        seen.add(id);
-        items.push({
-          id,
-          kind: "alert",
-          title: `Reminder: ${bill.title} is due`,
-          subtitle: `Expected ~${formatCurrency(
-            Number(bill.predicted_amount || 0)
-          )} (${formatShortDate(bill.expected_date)})`,
-          targetTab: "forecast",
-          timeLabel: "Reminder",
-        });
-      }
+    // 1. Bills that are late, or close enough to be reminded of
+    for (const view of bills) {
+      if (view.days >= 0 && !isReminded(view)) continue;
+      const { bill } = view;
+      // A closed reminder comes back once when the bill gets late
+      const id = `rem-bill-${bill.id}-${bill.due_date}${view.days < 0 ? "-late" : ""}`;
+      items.push({
+        id,
+        kind: "alert",
+        title: `${bill.name}: ${dueText(bill.due_date)}`,
+        subtitle:
+          view.amount > 0 ? `About ${formatCurrency(view.amount)}` : "Tap to see it",
+        targetTab: "forecast",
+        timeLabel: "Reminder",
+      });
     }
 
     // 2. Unpaid helpers/vendors
@@ -395,7 +432,7 @@ export function NotificationsDrawer({
         id,
         kind: "expense",
         title: `${buyerName} bought your list`,
-        subtitle: `${req.title} • ${formatCurrency(
+        subtitle: `${describeList(req).name} • ${formatCurrency(
           Number(req.total_spent || 0)
         )} added to expenses`,
         targetTab: "market",
@@ -433,7 +470,7 @@ export function NotificationsDrawer({
     monthExpenses,
     profile.id,
     shoppingList,
-    suggestions,
+    bills,
     vendors,
   ]);
 
@@ -453,7 +490,7 @@ export function NotificationsDrawer({
         seenPhoneAlerts.current = new Set();
       }
     }
-    if (phonePermission !== "granted") return;
+    if (phoneAlerts !== "on" && phoneAlerts !== "off") return;
 
     const seen = seenPhoneAlerts.current;
     let changed = false;
@@ -462,6 +499,11 @@ export function NotificationsDrawer({
       seen.add(item.id);
       changed = true;
       if (item.title.startsWith("You ")) continue;
+      // The person who adds things already sends one alert for all of them
+      if (item.targetTab === "shopping") continue;
+      if (phoneAlerts === "off") continue;
+      const kind = ALERT_KIND[item.targetTab] ?? "spends";
+      if (profile.alerts_off?.includes(kind)) continue;
       void showNativeNotification({
         title: item.title,
         body: item.subtitle,
@@ -479,12 +521,7 @@ export function NotificationsDrawer({
         // Ignore storage limits
       }
     }
-  }, [notifications, phonePermission, profile.id]);
-
-  async function turnOnPhoneAlerts() {
-    const permission = await enablePhoneNotifications(household.id);
-    setPhonePermission(permission);
-  }
+  }, [notifications, phoneAlerts, profile.alerts_off, profile.id]);
 
   function persistRead(next: Record<string, boolean>) {
     setReadIds(next);
@@ -546,13 +583,13 @@ export function NotificationsDrawer({
   const drawerPortal = mounted
     ? createPortal(
       <>
-        {open && (
-          <div
-            className="fixed inset-0 z-[90] bg-black/40 backdrop-blur-[1px]"
+        <div
+            className={`fixed inset-0 z-[90] bg-black/40 backdrop-blur-[1px] transition-opacity duration-300 ${
+                open ? "opacity-100" : "pointer-events-none opacity-0"
+              }`}
             onClick={() => setOpen(false)}
             aria-hidden="true"
           />
-        )}
 
         <aside
           aria-label="Notifications Panel"
@@ -588,7 +625,7 @@ export function NotificationsDrawer({
             </button>
           </div>
 
-          {phonePermission !== "granted" && phonePermission !== "unknown" && (
+          {phoneAlerts !== "on" && phoneAlerts !== "unknown" && (
             <div className="border-b border-[#DFE3E8] bg-[#F8F9FA] px-5 py-3">
               <p className="text-sm font-medium text-[#000000]">
                 Phone notifications are off
@@ -596,7 +633,7 @@ export function NotificationsDrawer({
               <p className="mt-0.5 text-xs font-normal text-[#000000]/70">
                 Allow alerts so new family updates also appear on this phone.
               </p>
-              {phonePermission === "denied" ? (
+              {phoneAlerts === "blocked" ? (
                 <p className="mt-2 text-xs font-medium text-[#000000]/70">
                   Turn notifications on for Spendli in your phone settings.
                 </p>
@@ -718,7 +755,7 @@ export function NotificationsDrawer({
         type="button"
         onClick={() => {
           setOpen(true);
-          if (phonePermission === "default") {
+          if (phoneAlerts === "ask") {
             void turnOnPhoneAlerts();
           }
         }}

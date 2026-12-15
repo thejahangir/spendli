@@ -21,6 +21,7 @@ import {
 import { formatCurrency, formatShortDate } from "@/lib/utils";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Collapse } from "@/components/ui/collapse";
 
 interface PriceMemoryCardProps {
   entries: PriceBookEntry[];
@@ -324,7 +325,7 @@ export function PriceMemoryCard({ entries }: PriceMemoryCardProps) {
         )}
 
         {/* Focused 1-Box AI Verdict Card (Shown on pill tap or Ask AI) */}
-        {(selectedItem || verdictState) && (
+        <Collapse open={Boolean(selectedItem || verdictState)}>
           <div
             className={`space-y-1.5 rounded-xl border p-2.5 ${
               verdictState?.tone === "good"
@@ -386,10 +387,10 @@ export function PriceMemoryCard({ entries }: PriceMemoryCardProps) {
               </p>
             )}
           </div>
-        )}
+        </Collapse>
 
         {/* Expandable Search + Ask AI & Full Deduplicated List */}
-        {expanded && summaries.length > 0 && (
+        <Collapse open={expanded && summaries.length > 0}>
           <div className="space-y-2 border-t border-[#DFE3E8] pt-2.5">
             <form onSubmit={handleAskSubmit} className="flex gap-1.5">
               <div className="relative flex-1">
@@ -452,7 +453,7 @@ export function PriceMemoryCard({ entries }: PriceMemoryCardProps) {
               </div>
             )}
           </div>
-        )}
+        </Collapse>
       </CardContent>
     </Card>
   );

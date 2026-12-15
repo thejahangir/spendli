@@ -1,282 +1,172 @@
 "use client";
 
-import { useState } from "react";
-import { Eye, EyeOff, Lock, Mail, Phone, User, AlertCircle } from "lucide-react";
-import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { useEffect, useState } from "react";
+import { AuthLayout } from "@/components/auth/auth-layout";
+import { CheckEmail, type SentEmail } from "@/components/auth/check-email";
+import { ForgotForm } from "@/components/auth/forgot-form";
+import { LoginForm } from "@/components/auth/login-form";
+import { SignupForm, type NewAccount } from "@/components/auth/signup-form";
+import { Collapse } from "@/components/ui/collapse";
+import { readJoinCode } from "@/lib/family";
+import {
+  forgetLastLogin,
+  readLastLogin,
+  type LastLogin,
+} from "@/lib/last-login";
+import { isSupabaseConfigured } from "@/lib/supabase/client";
 
-export function AuthScreen({ onAuthSuccess }: { onAuthSuccess: () => void }) {
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
-  const [fullName, setFullName] = useState("");
-  const [phoneNumber, setPhoneNumber] = useState("");
-  const [email, setEmail] = useState("");
-  const [emailFieldReady, setEmailFieldReady] = useState(false);
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [infoMessage, setInfoMessage] = useState<string | null>(null);
+type View = "login" | "signup" | "forgot" | "sent";
 
-  const configured = isSupabaseConfigured();
+const TABS = [
+  { view: "login", label: "Log In" },
+  { view: "signup", label: "Create Account" },
+] as const;
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setInfoMessage(null);
+interface AuthScreenProps {
+  onAuthSuccess: () => void;
+  /** The link in the "Forgot password" email did not work */
+  resetFailed?: boolean;
+}
 
-    if (!configured) {
-      setError(
-        "Supabase is not connected yet. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to .env.local."
-      );
-      return;
-    }
+export function AuthScreen({ onAuthSuccess, resetFailed }: AuthScreenProps) {
+  const [invited] = useState(() => Boolean(readJoinCode()));
+  const [last, setLast] = useState<LastLogin | null>(readLastLogin);
+  // Opened from a family invite link, so this is most likely a new person
+  const [view, setView] = useState<View>(invited && !last ? "signup" : "login");
+  const [email, setEmail] = useState(last?.email ?? "");
+  const [account, setAccount] = useState<NewAccount>({
+    step: 1,
+    name: "",
+    phone: "",
+    email: "",
+    password: "",
+  });
+  const [sent, setSent] = useState<SentEmail | null>(null);
 
-    if (!email.trim() || !password) {
-      setError("Please enter both your email and password.");
-      return;
-    }
+  useEffect(() => {
+    if (resetFailed) setView("forgot");
+  }, [resetFailed]);
 
-    setLoading(true);
-    try {
-      const supabase = createClient();
-
-      if (mode === "signup") {
-        const cleanDigits = phoneNumber.replace(/\D/g, "");
-        if (cleanDigits.length < 10) {
-          setError("Please enter a valid 10-digit WhatsApp phone number.");
-          setLoading(false);
-          return;
-        }
-
-        const { data, error: signUpError } = await supabase.auth.signUp({
-          email: email.trim(),
-          password,
-          options: {
-            data: {
-              full_name:
-                fullName.trim() || email.split("@")[0] || "Family Member",
-              phone_number: phoneNumber.trim(),
-            },
-          },
-        });
-
-        if (signUpError) {
-          setError(signUpError.message);
-          return;
-        }
-
-        if (data.session) {
-          onAuthSuccess();
-        } else {
-          setInfoMessage(
-            "Account created! Check your email inbox to confirm, then sign in below."
-          );
-          setMode("signin");
-        }
-      } else {
-        const { error: signInError } = await supabase.auth.signInWithPassword({
-          email: email.trim(),
-          password,
-        });
-
-        if (signInError) {
-          setError(signInError.message);
-          return;
-        }
-
-        onAuthSuccess();
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
-    } finally {
-      setLoading(false);
-    }
+  function logInWith(address: string) {
+    if (address !== last?.email) setLast(null);
+    setEmail(address);
+    setView("login");
   }
 
+  function waitFor(next: SentEmail) {
+    setSent(next);
+    setView("sent");
+  }
+
+  const firstName = last?.name.trim().split(/\s+/)[0];
+  const title = {
+    login: firstName ? `Welcome back, ${firstName}` : "Welcome to Spendli",
+    signup: "Create your account",
+    forgot: "Forgot your password?",
+    sent: "Check your email",
+  }[view];
+  const tabbed = view === "login" || view === "signup";
+
   return (
-    <div className="flex min-h-screen w-full flex-col items-center justify-center bg-[#F8F9FA] px-5 py-10 text-[#000000]">
-      <div className="w-full max-w-md">
-        <div className="mb-8 text-center">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/icons/logo-spendli.png"
-            alt="Spendli"
-            className="mx-auto mb-1 h-auto w-[150px] object-contain mix-blend-multiply"
-          />
-          <p className="text-sm font-normal text-[#000000]/75">
-            Simple household expenses for the whole family
+    <AuthLayout title={title} showPoints={tabbed && !last}>
+      {!isSupabaseConfigured() && (
+        <p className="mb-4 rounded-xl border border-[#ff0054]/40 p-3 text-sm">
+          Setup needed: add NEXT_PUBLIC_SUPABASE_URL and
+          NEXT_PUBLIC_SUPABASE_ANON_KEY to .env.local, and run the files in
+          supabase/migrations.
+        </p>
+      )}
+
+      <Collapse open={tabbed}>
+        {invited && (
+          <p className="mb-4 rounded-xl border border-[#390099]/30 bg-[#390099]/5 p-3 text-center text-sm">
+            You are invited to a family. Create your account, or log in if you
+            have one. Then you can ask to join.
           </p>
-        </div>
-
-        {!configured && (
-          <div className="mb-5 rounded-2xl border border-[#ff0054]/40 bg-[#FFFFFF] p-4 text-[#000000] shadow-sm">
-            <div className="flex items-start gap-3">
-              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#ff0054]" />
-              <div className="text-sm leading-relaxed text-[#000000]">
-                <p className="font-medium">Setup Needed</p>
-                <p className="mt-1 font-normal text-[#000000]/80">
-                  Add your Supabase URL and Anon Key to{" "}
-                  <code className="rounded border bg-[#F8F9FA] px-1.5 py-0.5 font-mono text-xs">
-                    .env.local
-                  </code>{" "}
-                  and run the SQL migrations in{" "}
-                  <code className="rounded border bg-[#F8F9FA] px-1.5 py-0.5 font-mono text-xs">
-                    supabase/migrations
-                  </code>
-                  .
-                </p>
-              </div>
-            </div>
-          </div>
         )}
+        <div className="relative grid grid-cols-2 rounded-2xl bg-[#390099]/10 p-1 dark:!bg-white/10">
+          <span
+            aria-hidden
+            className={`absolute bottom-1 left-1 top-1 w-[calc(50%-4px)] rounded-xl bg-[#390099] transition-transform duration-300 motion-reduce:transition-none ${
+              view === "signup" ? "translate-x-full" : ""
+            }`}
+          />
+          {TABS.map((tab) => (
+            <button
+              key={tab.view}
+              type="button"
+              aria-pressed={view === tab.view}
+              onClick={() => setView(tab.view)}
+              className={`relative min-h-[44px] rounded-xl px-2 text-sm font-medium transition-colors duration-300 ${
+                view === tab.view ? "text-[#FFFFFF]" : "text-[#000000]"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      </Collapse>
 
-        <Card className="border-[#DFE3E8] bg-[#FFFFFF]">
-          <CardHeader className="pb-4">
-            <CardTitle className="text-center text-xl font-medium">
-              {mode === "signin" ? "Welcome back" : "Create your account"}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4">
-              {mode === "signup" && (
-                <>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="fullName">Your Name</Label>
-                    <div className="relative">
-                      <User className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-[#390099]" />
-                      <Input
-                        id="fullName"
-                        type="text"
-                        placeholder="e.g. Sunita"
-                        value={fullName}
-                        onChange={(e) => setFullName(e.target.value)}
-                        className="pl-11"
-                        required
-                      />
-                    </div>
-                  </div>
+      <Collapse open={view === "login"}>
+        <LoginForm
+          last={last}
+          email={email}
+          onEmail={setEmail}
+          onNotMe={() => {
+            forgetLastLogin();
+            setLast(null);
+            setEmail("");
+          }}
+          onForgot={() => setView("forgot")}
+          onNotConfirmed={(address) =>
+            waitFor({ kind: "confirm", email: address, justNow: false })
+          }
+          onDone={onAuthSuccess}
+        />
+      </Collapse>
 
-                  <div className="space-y-1.5">
-                    <Label htmlFor="phoneNumber">WhatsApp Phone Number</Label>
-                    <div className="relative">
-                      <Phone className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-[#9e0059]" />
-                      <Input
-                        id="phoneNumber"
-                        type="tel"
-                        inputMode="tel"
-                        placeholder="e.g. +91 98765 43210"
-                        value={phoneNumber}
-                        onChange={(e) => setPhoneNumber(e.target.value)}
-                        className="pl-11"
-                        required
-                      />
-                    </div>
-                    <p className="text-xs font-normal text-[#000000]">
-                      Lets family send quick expense nudges on WhatsApp
-                    </p>
-                  </div>
-                </>
-              )}
+      <Collapse open={view === "signup"}>
+        <SignupForm
+          value={account}
+          onChange={(change) => setAccount((now) => ({ ...now, ...change }))}
+          onLogIn={logInWith}
+          onConfirm={(address) =>
+            waitFor({ kind: "confirm", email: address, justNow: true })
+          }
+          onDone={onAuthSuccess}
+        />
+      </Collapse>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="email">Email Address</Label>
-                <div className="relative">
-                  <Mail className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-[#390099]" />
-                  <Input
-                    id="email"
-                    name="spendli-email"
-                    type="email"
-                    inputMode="email"
-                    autoComplete="off"
-                    readOnly={!emailFieldReady}
-                    placeholder="Enter your email id"
-                    value={email}
-                    onFocus={() => setEmailFieldReady(true)}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="pl-11"
-                    required
-                  />
-                </div>
-              </div>
+      <Collapse open={view === "forgot"}>
+        <ForgotForm
+          email={email}
+          linkFailed={Boolean(resetFailed)}
+          onEmail={setEmail}
+          onSent={(address) =>
+            waitFor({ kind: "reset", email: address, justNow: true })
+          }
+          onBack={() => logInWith(email)}
+        />
+      </Collapse>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="password">Password</Label>
-                <div className="relative">
-                  <Lock className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-[#390099]" />
-                  <Input
-                    id="password"
-                    type={showPassword ? "text" : "password"}
-                    placeholder="At least 6 characters"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="pl-11 pr-12"
-                    minLength={6}
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((visible) => !visible)}
-                    aria-label={showPassword ? "Hide password" : "Show password"}
-                    aria-pressed={showPassword}
-                    className="absolute right-1 top-1 flex h-10 w-10 items-center justify-center rounded-lg text-[#000000]/55 hover:bg-[#F8F9FA] hover:text-[#000000]"
-                  >
-                    {showPassword ? (
-                      <EyeOff className="h-5 w-5" />
-                    ) : (
-                      <Eye className="h-5 w-5" />
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              {error && (
-                <div className="rounded-xl border border-[#ff0054]/40 bg-[#ff0054]/5 p-3 text-sm font-medium text-[#ff0054]">
-                  {error}
-                </div>
-              )}
-
-              {infoMessage && (
-                <div className="rounded-xl border border-[#9e0059]/30 bg-[#9e0059]/5 p-3 text-sm font-medium text-[#9e0059]">
-                  {infoMessage}
-                </div>
-              )}
-
-              <Button
-                type="submit"
-                size="lg"
-                className="w-full"
-                disabled={loading}
-              >
-                {loading
-                  ? "Please wait..."
-                  : mode === "signin"
-                  ? "Sign In"
-                  : "Create Account"}
-              </Button>
-            </form>
-
-            <div className="mt-5 border-t border-[#E5E7EB] pt-4 text-center">
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full"
-                onClick={() => {
-                  setMode(mode === "signin" ? "signup" : "signin");
-                  setError(null);
-                  setInfoMessage(null);
-                }}
-              >
-                {mode === "signin"
-                  ? "New to Spendli? Create Account"
-                  : "Already have an account? Sign In"}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
+      <Collapse open={view === "sent"}>
+        {sent && (
+          <CheckEmail
+            sent={sent}
+            onChangeEmail={() => {
+              if (sent.kind === "reset") setView("forgot");
+              // Typed under "Create Account" a moment ago, or at login
+              else if (sent.justNow) setView("signup");
+              else {
+                setLast(null);
+                setView("login");
+              }
+            }}
+            onLogIn={() => logInWith(sent.email)}
+            onDone={onAuthSuccess}
+          />
+        )}
+      </Collapse>
+    </AuthLayout>
   );
 }

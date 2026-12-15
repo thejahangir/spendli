@@ -1,337 +1,394 @@
 "use client";
 
-import { useState } from "react";
-import { AlertTriangle, Pencil, Plus, Trash2 } from "lucide-react";
-import type { BudgetJar, Expense, GoalJar, Household } from "@/types/database";
-import { JAR_ICON_OPTIONS } from "@/lib/constants";
-import { getCategoryTheme } from "@/lib/category-theme";
-import { formatCurrency } from "@/lib/utils";
-import { createClient } from "@/lib/supabase/client";
+import { useEffect, useState } from "react";
+import { AlertTriangle, ChevronRight, FolderOpen, Plus } from "lucide-react";
+import {
+  BudgetDetails,
+  DeleteBudgetDialog,
+  MoveMoneyDialog,
+  UnsortedSpendsDialog,
+} from "@/components/budgets/budget-dialogs";
+import { BudgetFormDialog } from "@/components/budgets/budget-form-dialog";
+import { Pill } from "@/components/budgets/parts";
+import { SavingsSection } from "@/components/budgets/savings-section";
 import { CategoryIcon } from "@/components/category-icon";
-import { GoalJarsSection } from "@/components/goal-jars-section";
-import { RainyDayCard } from "@/components/rainy-day-card";
+import type { AppTabId } from "@/components/tabs/home-tab";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
+import type { MoneyPlace } from "@/lib/budget-actions";
+import {
+  getBudgetIdeas,
+  getBudgetRows,
+  getMonthPlan,
+  getUnsorted,
+  type BudgetIdea,
+  type BudgetRow,
+  type MonthPlan,
+} from "@/lib/budget-helpers";
+import { getCategoryTheme } from "@/lib/category-theme";
+import { formatCurrency } from "@/lib/utils";
+import type {
+  BudgetJar,
+  Expense,
+  GoalJar,
+  Household,
+  Profile,
+} from "@/types/database";
 
 interface JarsTabProps {
+  profile: Profile;
+  members: Profile[];
   household: Household;
   jars: BudgetJar[];
-  goalJars?: GoalJar[];
+  goalJars: GoalJar[];
   monthExpenses: Expense[];
+  /** Also has last month, used for "you spent ... last month" */
+  recentExpenses: Expense[];
+  /** Budget tapped on Home: scroll to it and highlight it for a moment */
+  focusJarId?: string | null;
+  onFocusHandled?: () => void;
+  onAddSpend: (jarId: string) => void;
+  onDeleteBudget: (jar: BudgetJar, moveToId: string) => void;
+  onDeleteGoal: (goal: GoalJar, place: MoneyPlace) => void;
+  onNavigateTab: (tab: AppTabId) => void;
   onRefresh: () => Promise<void>;
 }
 
+type OpenDialog =
+  | { kind: "form"; jarId: string | null; idea?: BudgetIdea }
+  | { kind: "details" | "move" | "delete"; jarId: string }
+  | { kind: "unsorted" };
+
+function SummaryCard({
+  plan,
+  onSetFamilyBudget,
+}: {
+  plan: MonthPlan;
+  onSetFamilyBudget: () => void;
+}) {
+  const { familyLimit, spent, left, perDay, daysLeft, planned } = plan;
+  const free = familyLimit - planned;
+  const percent = familyLimit > 0 ? (spent / familyLimit) * 100 : 0;
+  return (
+    <Card>
+      <CardContent className="space-y-3 px-4 pb-3 pt-4 sm:px-6 sm:pb-4 sm:pt-6">
+        {familyLimit > 0 ? (
+          <>
+            <div>
+              <p className="text-sm text-[#000000]/75">
+                {left >= 0 ? "Left this month" : "Over the family budget"}
+              </p>
+              <p
+                className={`text-3xl font-medium tracking-tight tabular-nums ${
+                  left >= 0 ? "text-[#000000]" : "text-[#ff0054]"
+                }`}
+              >
+                {formatCurrency(Math.abs(left))}
+              </p>
+              <p className="text-sm text-[#000000]/75">
+                {left < 0
+                  ? "Try to buy only what you need."
+                  : daysLeft === 1
+                    ? `${formatCurrency(perDay)} for today, the last day of the month`
+                    : `About ${formatCurrency(perDay)} a day for ${daysLeft} days`}
+              </p>
+            </div>
+            <Progress
+              value={percent}
+              className="h-2"
+              indicatorColor={percent > 85 ? "#ff0054" : "#390099"}
+            />
+          </>
+        ) : (
+          <div>
+            <p className="text-sm text-[#000000]/75">Spent this month</p>
+            <p className="text-3xl font-medium tracking-tight tabular-nums text-[#000000]">
+              {formatCurrency(spent)}
+            </p>
+          </div>
+        )}
+        <div className="flex flex-wrap items-center justify-between gap-x-3">
+          <p className="min-w-0 flex-1 basis-56 text-xs text-[#000000]/75">
+            {familyLimit <= 0
+              ? "Set a family budget to see what is left each day."
+              : free > 0
+                ? `${formatCurrency(planned)} of your ${formatCurrency(familyLimit)} family budget is planned below. ${formatCurrency(free)} is free.`
+                : free === 0
+                  ? `All of your ${formatCurrency(familyLimit)} family budget is planned below.`
+                  : `The budgets below add up to ${formatCurrency(planned)}, which is ${formatCurrency(-free)} more than your ${formatCurrency(familyLimit)} family budget.`}
+          </p>
+          <button
+            type="button"
+            onClick={onSetFamilyBudget}
+            className="min-h-[44px] text-xs font-medium text-[#390099]"
+          >
+            {familyLimit > 0 ? "Change family budget" : "Set family budget"}
+          </button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function BudgetListRow({
+  row,
+  isFocused,
+  onOpen,
+}: {
+  row: BudgetRow;
+  isFocused: boolean;
+  onOpen: () => void;
+}) {
+  const theme = getCategoryTheme(row.jar.name);
+  return (
+    <button
+      type="button"
+      id={`budget-${row.jar.id}`}
+      onClick={onOpen}
+      className={`flex w-full items-center gap-3 rounded-2xl border border-[#DFE3E8] bg-[#FFFFFF] px-3.5 py-3 text-left transition-colors hover:border-[#390099] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#390099] ${
+        isFocused ? "ring-2 ring-[#390099]" : ""
+      }`}
+    >
+      <span
+        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+          row.isWarning
+            ? "bg-[#ff0054]/10 text-[#ff0054]"
+            : `${theme.bgClass} ${theme.textClass}`
+        }`}
+      >
+        <CategoryIcon name={row.jar.icon} className="h-5 w-5" />
+      </span>
+      <span className="min-w-0 flex-1 space-y-1.5">
+        <span className="flex items-baseline justify-between gap-3">
+          <span className="truncate text-sm font-medium text-[#000000]">
+            {row.jar.name}
+          </span>
+          <span className="shrink-0 text-sm font-medium tabular-nums text-[#000000]">
+            {row.limit <= 0
+              ? formatCurrency(row.spent)
+              : row.left >= 0
+                ? `${formatCurrency(row.left)} left`
+                : `${formatCurrency(-row.left)} over`}
+          </span>
+        </span>
+        <Progress
+          value={row.percent}
+          className="block h-1.5"
+          indicatorColor={row.isWarning ? "#ff0054" : theme.color}
+        />
+        <span className="flex items-center justify-between gap-3 text-xs">
+          <span
+            className={`flex min-w-0 items-center gap-1 ${
+              row.isWarning ? "font-medium text-[#ff0054]" : "text-[#000000]/75"
+            }`}
+          >
+            {row.isWarning && <AlertTriangle className="h-3.5 w-3.5 shrink-0" />}
+            {row.status}
+          </span>
+          {row.limit > 0 && (
+            <span className="shrink-0 tabular-nums text-[#000000]/75">
+              {formatCurrency(row.spent)} of {formatCurrency(row.limit)}
+            </span>
+          )}
+        </span>
+      </span>
+      <ChevronRight className="h-4 w-4 shrink-0 text-[#000000]/45" />
+    </button>
+  );
+}
+
 export function JarsTab({
+  profile,
+  members,
   household,
   jars,
-  goalJars = [],
+  goalJars,
   monthExpenses,
+  recentExpenses,
+  focusJarId = null,
+  onFocusHandled,
+  onAddSpend,
+  onDeleteBudget,
+  onDeleteGoal,
+  onNavigateTab,
   onRefresh,
 }: JarsTabProps) {
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editingJar, setEditingJar] = useState<BudgetJar | null>(null);
-  const [jarName, setJarName] = useState("");
-  const [jarLimit, setJarLimit] = useState("5000");
-  const [jarIcon, setJarIcon] = useState("shopping-basket");
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [dialog, setDialog] = useState<OpenDialog | null>(null);
+  const close = () => setDialog(null);
 
-  const sharedExpenses = monthExpenses.filter((e) => !e.is_private);
+  useEffect(() => {
+    if (!focusJarId) return;
+    // Wait for the app to finish its own scroll-to-top on tab change
+    const scrollTimer = setTimeout(() => {
+      document
+        .getElementById(`budget-${focusJarId}`)
+        ?.scrollIntoView({ block: "center" });
+    }, 60);
+    const clearTimer = setTimeout(() => onFocusHandled?.(), 2500);
+    return () => {
+      clearTimeout(scrollTimer);
+      clearTimeout(clearTimer);
+    };
+  }, [focusJarId, onFocusHandled]);
 
-  function openCreateModal() {
-    setEditingJar(null);
-    setJarName("");
-    setJarLimit("5000");
-    setJarIcon("shopping-basket");
-    setError(null);
-    setModalOpen(true);
-  }
-
-  function openEditModal(jar: BudgetJar) {
-    setEditingJar(jar);
-    setJarName(jar.name);
-    setJarLimit(String(Math.round(Number(jar.monthly_limit || 0))));
-    setJarIcon(jar.icon || "wallet");
-    setError(null);
-    setModalOpen(true);
-  }
-
-  async function handleSaveJar(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-
-    if (!jarName.trim()) {
-      setError("Please enter a jar name.");
-      return;
-    }
-
-    const limitNum = Math.max(0, Number(jarLimit) || 0);
-    setSaving(true);
-    try {
-      const supabase = createClient();
-
-      if (editingJar) {
-        const { error: updateErr } = await supabase
-          .from("budget_jars")
-          .update({
-            name: jarName.trim(),
-            monthly_limit: limitNum,
-            icon: jarIcon,
-          })
-          .eq("id", editingJar.id);
-
-        if (updateErr) {
-          setError(updateErr.message);
-          return;
-        }
-      } else {
-        const { error: insertErr } = await supabase
-          .from("budget_jars")
-          .insert({
-            household_id: household.id,
-            name: jarName.trim(),
-            monthly_limit: limitNum,
-            icon: jarIcon,
-          });
-
-        if (insertErr) {
-          setError(insertErr.message);
-          return;
-        }
-      }
-
-      setModalOpen(false);
-      await onRefresh();
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function handleDeleteJar(jarId: string) {
-    setSaving(true);
-    try {
-      const supabase = createClient();
-      const { error: delErr } = await supabase
-        .from("budget_jars")
-        .delete()
-        .eq("id", jarId);
-      if (delErr) {
-        setError(delErr.message);
-        return;
-      }
-      setModalOpen(false);
-      await onRefresh();
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  const totalAllocated = jars.reduce(
-    (sum, j) => sum + Number(j.monthly_limit || 0),
-    0
+  const rows = getBudgetRows(jars, monthExpenses);
+  const unsorted = getUnsorted(monthExpenses);
+  const unsortedTotal = unsorted.reduce((t, e) => t + Number(e.amount || 0), 0);
+  const plan = getMonthPlan(
+    Number(household.monthly_budget_limit || 0),
+    jars,
+    monthExpenses
   );
+  const openRow =
+    dialog && "jarId" in dialog
+      ? rows.find((r) => r.jar.id === dialog.jarId)
+      : undefined;
 
   return (
     <div className="space-y-6">
-      <RainyDayCard household={household} onRefresh={onRefresh} />
+      <SummaryCard plan={plan} onSetFamilyBudget={() => onNavigateTab("family")} />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-medium text-[#000000]">Monthly Budgets</h2>
-          <p className="text-sm font-normal text-[#000000]/70">
-            Total monthly budget: {formatCurrency(totalAllocated)}
-          </p>
+      <section aria-label="Budgets" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-xl font-medium text-[#000000]">Budgets</h2>
+          {jars.length > 0 && (
+            <Button
+              type="button"
+              onClick={() => setDialog({ kind: "form", jarId: null })}
+            >
+              <Plus className="h-4 w-4" />
+              New Budget
+            </Button>
+          )}
         </div>
-        <Button type="button" onClick={openCreateModal}>
-          <Plus className="h-4 w-4" />
-          New Budget
-        </Button>
-      </div>
 
-      {/* Fluid 1->2->3->4 Column Jars Grid */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 xl:gap-6">
-        {jars.map((jar) => {
-          const spent = sharedExpenses
-            .filter((e) => e.jar_id === jar.id)
-            .reduce((sum, e) => sum + Number(e.amount || 0), 0);
-          const limit = Number(jar.monthly_limit || 0);
-          const pct = limit > 0 ? (spent / limit) * 100 : 0;
-          const isOver85 = pct > 85;
-          const isExceeded = spent > limit && limit > 0;
-          const left = limit - spent;
-          const theme = getCategoryTheme(jar.name);
-
-          return (
-            <Card key={jar.id}>
-              <CardContent className="space-y-4 pt-5 sm:pt-6">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div
-                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${
-                        isOver85
-                          ? "bg-[#ff0054]/10 text-[#ff0054]"
-                          : `${theme.bgClass} ${theme.textClass}`
-                      }`}
-                    >
-                      <CategoryIcon name={jar.icon} className="h-5 w-5" />
-                    </div>
-                    <div className="min-w-0">
-                      <h3 className="truncate text-base font-medium text-[#000000]">
-                        {jar.name}
-                      </h3>
-                      <p className="text-sm font-normal text-[#000000]/70">
-                        {formatCurrency(spent)} of {formatCurrency(limit)}
-                      </p>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    aria-label={`Edit ${jar.name}`}
-                    onClick={() => openEditModal(jar)}
-                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#919EAB]/20 bg-[#F4F6F8] text-[#000000] transition-colors hover:bg-[#E5E7EB]/60"
+        {jars.length === 0 ? (
+          <Card>
+            <CardContent className="space-y-3 px-4 py-5 sm:px-6">
+              <div>
+                <p className="text-base font-medium text-[#000000]">
+                  Make your first budget
+                </p>
+                <p className="text-sm text-[#000000]/75">
+                  Pick what you want to keep an eye on. Spendli tells you before
+                  it runs out.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {getBudgetIdeas(jars).map((idea) => (
+                  <Pill
+                    key={idea.name}
+                    active={false}
+                    onClick={() => setDialog({ kind: "form", jarId: null, idea })}
                   >
-                    <Pencil className="h-4 w-4" />
-                  </button>
-                </div>
-
-                <Progress
-                  value={pct}
-                  indicatorColor={isOver85 ? "#ff0054" : theme.color}
-                />
-
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  {isOver85 ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ff0054]/10 px-2.5 py-1 text-xs font-medium text-[#ff0054]">
-                      <AlertTriangle className="h-3.5 w-3.5" />
-                      {isExceeded
-                        ? `Over by ${formatCurrency(Math.abs(left))}`
-                        : `Almost Full (${Math.round(pct)}%)`}
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center rounded-full bg-[#9e0059]/10 px-2.5 py-1 text-xs font-medium text-[#9e0059]">
-                      {formatCurrency(Math.max(0, left))} left
-                    </span>
-                  )}
-
-                  <span className="text-xs font-medium text-[#000000]/65">
-                    {Math.round(pct)}%
+                    {idea.name}
+                  </Pill>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-2 lg:gap-3">
+            {rows.map((row) => (
+              <BudgetListRow
+                key={row.jar.id}
+                row={row}
+                isFocused={focusJarId === row.jar.id}
+                onOpen={() => setDialog({ kind: "details", jarId: row.jar.id })}
+              />
+            ))}
+            {unsorted.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setDialog({ kind: "unsorted" })}
+                className="flex w-full items-center gap-3 rounded-2xl border border-dashed border-[#D1D5DB] px-3.5 py-3 text-left hover:border-[#390099]"
+              >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#390099]/10 text-[#390099]">
+                  <FolderOpen className="h-5 w-5" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-baseline justify-between gap-3 text-sm font-medium text-[#000000]">
+                    <span>Not in any budget</span>
+                    <span className="tabular-nums">{formatCurrency(unsortedTotal)}</span>
                   </span>
-                </div>
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
+                  <span className="block text-xs text-[#000000]/75">
+                    {unsorted.length} {unsorted.length === 1 ? "spend" : "spends"}.
+                    Tap to pick a budget.
+                  </span>
+                </span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-[#000000]/45" />
+              </button>
+            )}
+          </div>
+        )}
+      </section>
 
-      {/* Special Occasion & Sinking Funds ("Goal Jars") */}
-      <GoalJarsSection
+      <SavingsSection
         household={household}
-        goalJars={goalJars}
+        goals={goalJars}
+        onDeleteGoal={onDeleteGoal}
         onRefresh={onRefresh}
       />
 
-      {/* Create / Edit Jar Dialog */}
-      <Dialog open={modalOpen} onOpenChange={setModalOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              {editingJar ? "Edit Budget Jar" : "Create New Budget Jar"}
-            </DialogTitle>
-          </DialogHeader>
-
-          <form onSubmit={handleSaveJar} className="mt-3 space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="jarName">Jar Name</Label>
-              <Input
-                id="jarName"
-                placeholder="e.g. Kitchen & Groceries"
-                value={jarName}
-                onChange={(e) => setJarName(e.target.value)}
-                required
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="jarLimit">Monthly Limit (₹)</Label>
-              <Input
-                id="jarLimit"
-                type="number"
-                inputMode="numeric"
-                min="0"
-                value={jarLimit}
-                onChange={(e) => setJarLimit(e.target.value)}
-                required
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label>Choose an Icon</Label>
-              <div className="grid grid-cols-4 gap-2">
-                {JAR_ICON_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setJarIcon(opt.id)}
-                    className={`flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-xl border p-2 text-xs font-medium transition-colors ${
-                      jarIcon === opt.id
-                        ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
-                        : "border-[#919EAB]/20 bg-[#F4F6F8] text-[#000000]"
-                    }`}
-                  >
-                    <CategoryIcon name={opt.id} className="h-5 w-5" />
-                    <span className="max-w-full truncate">{opt.label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {error && (
-              <p className="rounded-xl border border-[#ff0054]/40 bg-[#ff0054]/5 p-3 text-sm font-medium text-[#ff0054]">
-                {error}
-              </p>
-            )}
-
-            <div className="space-y-2 pt-1">
-              <Button
-                type="submit"
-                size="lg"
-                className="w-full"
-                disabled={saving}
-              >
-                {saving
-                  ? "Saving..."
-                  : editingJar
-                  ? "Save Changes"
-                  : "Create Budget Jar"}
-              </Button>
-
-              {editingJar && (
-                <Button
-                  type="button"
-                  variant="danger"
-                  size="lg"
-                  className="w-full"
-                  disabled={saving}
-                  onClick={() => handleDeleteJar(editingJar.id)}
-                >
-                  <Trash2 className="h-4 w-4" />
-                  Delete This Jar
-                </Button>
-              )}
-            </div>
-          </form>
-        </DialogContent>
-      </Dialog>
+      {dialog?.kind === "form" && (!dialog.jarId || openRow) && (
+        <BudgetFormDialog
+          householdId={household.id}
+          jars={jars}
+          expenses={recentExpenses}
+          jar={openRow?.jar ?? null}
+          idea={dialog.idea}
+          onClose={close}
+          onDelete={(jar) => setDialog({ kind: "delete", jarId: jar.id })}
+          onRefresh={onRefresh}
+        />
+      )}
+      {dialog?.kind === "details" && openRow && (
+        <BudgetDetails
+          row={openRow}
+          expenses={recentExpenses}
+          members={members}
+          meId={profile.id}
+          canMove={
+            openRow.limit > 0 &&
+            rows.some((r) => r !== openRow && r.limit > 0 && r.left > 0)
+          }
+          onAddSpend={() => onAddSpend(openRow.jar.id)}
+          onEdit={() => setDialog({ kind: "form", jarId: openRow.jar.id })}
+          onMove={() => setDialog({ kind: "move", jarId: openRow.jar.id })}
+          onClose={close}
+        />
+      )}
+      {dialog?.kind === "move" && openRow && (
+        <MoveMoneyDialog
+          to={openRow}
+          rows={rows}
+          onClose={close}
+          onRefresh={onRefresh}
+        />
+      )}
+      {dialog?.kind === "delete" && openRow && (
+        <DeleteBudgetDialog
+          row={openRow}
+          jars={jars}
+          meId={profile.id}
+          onClose={close}
+          onConfirm={(moveToId) => {
+            onDeleteBudget(openRow.jar, moveToId);
+            close();
+          }}
+        />
+      )}
+      {dialog?.kind === "unsorted" && (
+        <UnsortedSpendsDialog
+          spends={unsorted}
+          jars={jars}
+          members={members}
+          meId={profile.id}
+          onClose={close}
+          onRefresh={onRefresh}
+        />
+      )}
     </div>
   );
 }

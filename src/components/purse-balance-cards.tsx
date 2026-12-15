@@ -210,7 +210,7 @@ export function PurseBalanceCards({
             <CardContent className="flex h-full flex-col justify-between gap-3 px-4 pb-4 pt-4 sm:gap-4 sm:px-6 sm:pb-6 sm:pt-6">
               {/* Mobile top icon + edit row */}
               <div className="flex items-center justify-between sm:hidden">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#ff0054]/10 text-[#ff0054]">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1e96fc]/10 text-[#1e96fc]">
                   <Landmark className="h-4 w-4" />
                 </div>
                 <button
@@ -229,7 +229,7 @@ export function PurseBalanceCards({
                     <p className="text-xs font-medium text-[#000000]">
                       Bank &amp; Online
                     </p>
-                    <span className="hidden items-center rounded-full bg-[#ff0054]/10 px-2 py-0.5 text-[11px] font-medium text-[#ff0054] sm:inline-flex">
+                    <span className="hidden items-center rounded-full bg-[#1e96fc]/10 px-2 py-0.5 text-[11px] font-medium text-[#1e96fc] sm:inline-flex">
                       UPI / Card
                     </span>
                   </div>
@@ -244,7 +244,7 @@ export function PurseBalanceCards({
                     Account &amp; UPI
                   </p>
                 </div>
-                <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#ff0054]/10 text-[#ff0054] sm:flex">
+                <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#1e96fc]/10 text-[#1e96fc] sm:flex">
                   <Landmark className="h-5 w-5" />
                 </div>
               </div>

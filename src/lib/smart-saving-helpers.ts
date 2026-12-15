@@ -85,13 +85,15 @@ const STAPLE_RULES: Array<{
   },
 ];
 
+/** Updates refill reminders. Returns a function that puts them back (used by Undo). */
 export async function syncPantryCyclesFromPurchase(params: {
   householdId: string;
   itemNames: Array<{ name: string; quantity?: string }>;
   boughtDate?: string;
-}) {
+}): Promise<() => Promise<void>> {
   const boughtDate = params.boughtDate || getTodayIso();
   const supabase = createClient();
+  const undoSteps: Array<() => Promise<void>> = [];
 
   for (const raw of params.itemNames) {
     const match = STAPLE_RULES.find((r) => r.pattern.test(raw.name));
@@ -128,17 +130,37 @@ export async function syncPantryCyclesFromPurchase(params: {
           default_quantity: raw.quantity || prev.default_quantity,
         })
         .eq("id", prev.id);
+      undoSteps.push(async () => {
+        await supabase
+          .from("pantry_cycles")
+          .update({
+            average_days_between_orders: prev.average_days_between_orders,
+            last_bought_date: prev.last_bought_date,
+            next_expected_date: prev.next_expected_date,
+            default_quantity: prev.default_quantity,
+          })
+          .eq("id", prev.id);
+      });
     } else {
-      await supabase.from("pantry_cycles").insert({
+      const { data: created } = await supabase.from("pantry_cycles").insert({
         household_id: params.householdId,
         item_name: match.canonicalName,
         average_days_between_orders: match.defaultDays,
         last_bought_date: boughtDate,
         next_expected_date: addDaysIso(boughtDate, match.defaultDays),
         default_quantity: raw.quantity || match.defaultQty,
-      });
+      }).select("id").maybeSingle();
+      if (created) {
+        undoSteps.push(async () => {
+          await supabase.from("pantry_cycles").delete().eq("id", created.id);
+        });
+      }
     }
   }
+
+  return async () => {
+    for (const undo of undoSteps) await undo();
+  };
 }
 
 export function getUpcomingRefillItems(cycles: PantryCycle[]): PantryCycle[] {
@@ -149,6 +171,8 @@ export function getUpcomingRefillItems(cycles: PantryCycle[]): PantryCycle[] {
 
 // Price Book Helpers
 export async function recordPriceBookEntry(params: {
+  /** Pass an id to be able to remove this entry later (used by Undo) */
+  id?: string;
   householdId: string;
   itemName: string;
   unitLabel: string;
@@ -162,6 +186,7 @@ export async function recordPriceBookEntry(params: {
 
   const supabase = createClient();
   await supabase.from("price_book_entries").insert({
+    ...(params.id ? { id: params.id } : {}),
     household_id: params.householdId,
     item_name: cleanName,
     unit_label: params.unitLabel.trim() || "1 Pack",

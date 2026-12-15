@@ -5,7 +5,6 @@ import {
   ArrowRight,
   Banknote,
   ChevronDown,
-  ChevronUp,
   Landmark,
   Lock,
   Plus,
@@ -23,18 +22,20 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { MemberAvatar } from "@/components/ui/member-avatar";
 import { StickyDateGroup } from "@/components/ui/sticky-date-group";
+import { Collapse, SmoothList } from "@/components/ui/collapse";
 
 interface RecentActivityCardProps {
   profile: Profile;
   members: Profile[];
   jars: BudgetJar[];
   monthExpenses: Expense[];
-  deletingId: string | null;
-  onDeleteExpense: (expense: Expense) => Promise<void> | void;
+  onDeleteExpense: (expense: Expense) => void;
   onAddClick: () => void;
   onViewReportsClick: () => void;
   className?: string;
 }
+
+const COLLAPSED_LIMIT = 5;
 
 type ActivityFilter =
   | "all"
@@ -59,7 +60,6 @@ export function RecentActivityCard({
   members,
   jars,
   monthExpenses,
-  deletingId,
   onDeleteExpense,
   onAddClick,
   onViewReportsClick,
@@ -68,7 +68,8 @@ export function RecentActivityCard({
   const [filter, setFilter] = useState<ActivityFilter>("all");
   const [memberFilterId, setMemberFilterId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [visibleLimit, setVisibleLimit] = useState(8);
+  const [showAll, setShowAll] = useState(false);
+  const [openExpenseId, setOpenExpenseId] = useState<string | null>(null);
   const [showAllFilters, setShowAllFilters] = useState(false);
 
   const todayIso = getTodayIso();
@@ -124,12 +125,8 @@ export function RecentActivityCard({
     weekStartIso,
   ]);
 
-  const visibleExpenses = filteredExpenses.slice(0, visibleLimit);
-  const hasMore = filteredExpenses.length > visibleLimit;
-  const isExpanded = visibleLimit > 8;
-
   // Group chronologically under sticky date headers: Today, Yesterday, Earlier This Week, or formatted date
-  const groupedByDay = useMemo(() => {
+  const groupByDay = (visibleExpenses: Expense[]) => {
     const groups: Array<{
       dateIso: string;
       label: string;
@@ -153,15 +150,15 @@ export function RecentActivityCard({
             : dateIso >= weekStartIso
               ? `Earlier This Week • ${formatShortDate(dateIso)}`
               : formatShortDate(dateIso);
-      const dayTotal = items.reduce(
-        (sum, e) => sum + Number(e.amount || 0),
-        0
-      );
+      // Full day, even when only some of its spends are visible
+      const dayTotal = filteredExpenses
+        .filter((e) => e.expense_date === dateIso)
+        .reduce((sum, e) => sum + Number(e.amount || 0), 0);
       groups.push({ dateIso, label, dayTotal, items });
     }
 
     return groups;
-  }, [todayIso, visibleExpenses, weekStartIso, yesterdayIso]);
+  };
 
   const primaryFilterChips: Array<{ id: ActivityFilter; label: string }> = [
     { id: "all", label: "All" },
@@ -245,7 +242,7 @@ export function RecentActivityCard({
                       onClick={() => {
                         setFilter(chip.id);
                         setMemberFilterId(null);
-                        setVisibleLimit(8);
+                        setShowAll(false);
                       }}
                       className={`inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border px-3 text-xs font-medium transition-colors ${active
                           ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
@@ -274,77 +271,70 @@ export function RecentActivityCard({
                         : `+${secondaryCount} more`}
                   </span>
                   <ChevronDown
-                    className={`h-3.5 w-3.5 transition-transform duration-200 ${showAllFilters ? "rotate-180" : ""
+                    className={`h-3.5 w-3.5 transition-transform ${showAllFilters ? "rotate-180" : ""
                       }`}
                   />
                 </button>
               </div>
 
-              <div
-                className={`grid transition-all duration-200 ease-out ${showAllFilters
-                    ? "grid-rows-[1fr] opacity-100"
-                    : "grid-rows-[0fr] opacity-0"
-                  }`}
-              >
-                <div className="overflow-hidden">
-                  <div className="flex flex-wrap items-center gap-1.5 pt-2">
-                    {secondaryFilterChips.map((chip) => {
-                      const active = filter === chip.id && !memberFilterId;
+              <Collapse open={showAllFilters}>
+                <div className="flex flex-wrap items-center gap-1.5 pt-2">
+                  {secondaryFilterChips.map((chip) => {
+                    const active = filter === chip.id && !memberFilterId;
+                    return (
+                      <button
+                        key={chip.id}
+                        type="button"
+                        onClick={() => {
+                          setFilter(chip.id);
+                          setMemberFilterId(null);
+                          setShowAll(false);
+                        }}
+                        className={`inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border px-3 text-xs font-medium transition-colors ${active
+                            ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
+                            : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000] hover:border-[#9e0059] hover:bg-[#FFFFFF]"
+                          }`}
+                      >
+                        {chip.label}
+                      </button>
+                    );
+                  })}
+
+                  {members.length > 1 &&
+                    members.map((m, idx) => {
+                      const selected = memberFilterId === m.id;
+                      const shortName =
+                        m.id === profile.id
+                          ? "Me"
+                          : (m.full_name || "Member").split(" ")[0];
                       return (
                         <button
-                          key={chip.id}
+                          key={m.id}
                           type="button"
                           onClick={() => {
-                            setFilter(chip.id);
-                            setMemberFilterId(null);
-                            setVisibleLimit(8);
+                            setMemberFilterId((prev) =>
+                              prev === m.id ? null : m.id
+                            );
+                            setFilter("all");
+                            setShowAll(false);
                           }}
-                          className={`inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border px-3 text-xs font-medium transition-colors ${active
+                          className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border pl-1.5 pr-2.5 text-xs font-medium transition-colors ${selected
                               ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
-                              : "border-[#DFE3E8] bg-[#F8F9FA] text-[#000000] hover:border-[#9e0059] hover:bg-[#FFFFFF]"
+                              : "border-[#DFE3E8] bg-[#FFFFFF] text-[#000000] hover:border-[#9e0059]"
                             }`}
                         >
-                          {chip.label}
+                          <MemberAvatar
+                            member={m}
+                            colorIndex={idx}
+                            size="xs"
+                            isCurrentUser={false}
+                          />
+                          <span>{shortName}</span>
                         </button>
                       );
                     })}
-
-                    {members.length > 1 &&
-                      members.map((m, idx) => {
-                        const selected = memberFilterId === m.id;
-                        const shortName =
-                          m.id === profile.id
-                            ? "Me"
-                            : (m.full_name || "Member").split(" ")[0];
-                        return (
-                          <button
-                            key={m.id}
-                            type="button"
-                            onClick={() => {
-                              setMemberFilterId((prev) =>
-                                prev === m.id ? null : m.id
-                              );
-                              setFilter("all");
-                              setVisibleLimit(8);
-                            }}
-                            className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border pl-1.5 pr-2.5 text-xs font-medium transition-colors ${selected
-                                ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
-                                : "border-[#DFE3E8] bg-[#FFFFFF] text-[#000000] hover:border-[#9e0059]"
-                              }`}
-                          >
-                            <MemberAvatar
-                              member={m}
-                              colorIndex={idx}
-                              size="xs"
-                              isCurrentUser={false}
-                            />
-                            <span>{shortName}</span>
-                          </button>
-                        );
-                      })}
-                  </div>
                 </div>
-              </div>
+              </Collapse>
             </div>
           </div>
         )}
@@ -373,128 +363,161 @@ export function RecentActivityCard({
           />
         ) : (
           <>
-            <div className="max-h-[480px] space-y-4 overflow-y-auto pr-1">
-              {groupedByDay.map((group) => (
-                <StickyDateGroup
-                  key={group.dateIso}
-                  label={group.label}
-                  totalAmount={group.dayTotal}
-                >
-                  <div className="divide-y divide-dashed divide-[#DFE3E8]">
-                    {group.items.map((expense) => {
-                      const author = memberMap.get(expense.user_id);
-                      const authorIndex = members.findIndex(
-                        (m) => m.id === expense.user_id
-                      );
-                      const jar = expense.jar_id
-                        ? jarMap.get(expense.jar_id)
-                        : null;
-                      const jarLabel = jar?.name || expense.category;
-                      const isCash = expense.payment_method === "cash";
-                      const theme = getCategoryTheme(jarLabel);
+            <SmoothList all={showAll}>
+              {(all) => (
+                <div className="space-y-4 md:max-h-[480px] md:overflow-y-auto md:pr-1">
+                  {groupByDay(
+                    all
+                      ? filteredExpenses
+                      : filteredExpenses.slice(0, COLLAPSED_LIMIT)
+                  ).map((group) => (
+                    <StickyDateGroup
+                      key={group.dateIso}
+                      label={group.label}
+                      totalAmount={group.dayTotal}
+                      stickyTopClass="top-[66px] md:top-0"
+                    >
+                      <div className="divide-y divide-dashed divide-[#DFE3E8]">
+                        {group.items.map((expense) => {
+                          const author = memberMap.get(expense.user_id);
+                          const authorIndex = members.findIndex(
+                            (m) => m.id === expense.user_id
+                          );
+                          const jar = expense.jar_id
+                            ? jarMap.get(expense.jar_id)
+                            : null;
+                          const jarLabel = jar?.name || expense.category;
+                          const isCash = expense.payment_method === "cash";
+                          const theme = getCategoryTheme(jarLabel);
+                          const isOwn = expense.user_id === profile.id;
+                          const isOpen = openExpenseId === expense.id;
+                          const detailsId = `spend-details-${expense.id}`;
 
-                      return (
-                        <div
-                          key={expense.id}
-                          className="flex items-center justify-between gap-3 py-2.5"
-                        >
-                          <div className="flex min-w-0 items-center gap-3">
-                            <div
-                              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${theme.bgClass} ${theme.textClass}`}
-                            >
-                              <CategoryIcon
-                                name={jar?.icon}
-                                className="h-4 w-4"
-                              />
-                            </div>
-                            <div className="min-w-0">
-                              <p className="truncate text-sm font-medium text-[#000000]">
-                                {jarLabel}
-                                {expense.note ? ` - ${expense.note}` : ""}
-                              </p>
-                              <div className="mt-1 flex flex-wrap items-center gap-2 text-xs font-normal text-[#000000]">
-                                <MemberAvatar
-                                  member={author}
-                                  colorIndex={
-                                    authorIndex >= 0 ? authorIndex : undefined
-                                  }
-                                  size="xs"
-                                  showName
-                                  isCurrentUser={expense.user_id === profile.id}
-                                />
-                                <span className="inline-flex items-center gap-1 rounded-full bg-[#F8F9FA] px-2 py-0.5 text-[11px] font-medium">
-                                  {isCash ? (
-                                    <Banknote className="h-3 w-3 text-[#008000]" />
-                                  ) : (
-                                    <Landmark className="h-3 w-3 text-[#1e96fc]" />
-                                  )}
-                                  {isCash ? "Cash" : "Bank"}
-                                </span>
-                                {expense.is_private && (
-                                  <span className="inline-flex items-center gap-1 rounded-full bg-[#F8F9FA] px-2 py-0.5 text-[11px] font-medium">
-                                    <Lock className="h-3 w-3" />
-                                    Private
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-
-                          <div className="flex shrink-0 items-center gap-1.5">
-                            <span className="text-sm font-medium tabular-nums text-[#000000]">
-                              {formatCurrency(Number(expense.amount))}
-                            </span>
-
-                            {expense.user_id === profile.id && (
+                          return (
+                            <div key={expense.id}>
                               <button
                                 type="button"
-                                aria-label="Delete expense"
-                                disabled={deletingId === expense.id}
-                                onClick={() => onDeleteExpense(expense)}
-                                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#c00c0c] transition-colors hover:bg-[#c00c0c]/10 disabled:opacity-50"
+                                aria-expanded={isOpen}
+                                aria-controls={detailsId}
+                                onClick={() =>
+                                  setOpenExpenseId(isOpen ? null : expense.id)
+                                }
+                                className="flex w-full items-center justify-between gap-3 rounded-xl py-2.5 text-left transition-colors hover:bg-[#F8F9FA]"
                               >
-                                <Trash2 className="h-4 w-4" />
+                                <div className="flex min-w-0 items-center gap-3">
+                                  <div
+                                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${theme.bgClass} ${theme.textClass}`}
+                                  >
+                                    <CategoryIcon
+                                      name={jar?.icon}
+                                      className="h-4 w-4"
+                                    />
+                                  </div>
+                                  <div className="min-w-0">
+                                    <p className="truncate text-sm font-medium text-[#000000]">
+                                      {jarLabel}
+                                      {expense.note ? ` - ${expense.note}` : ""}
+                                    </p>
+                                    <div className="mt-1 flex flex-wrap items-center gap-2 text-xs font-normal text-[#000000]">
+                                      <MemberAvatar
+                                        member={author}
+                                        colorIndex={
+                                          authorIndex >= 0 ? authorIndex : undefined
+                                        }
+                                        size="xs"
+                                        showName
+                                        isCurrentUser={expense.user_id === profile.id}
+                                      />
+                                      <span className="inline-flex items-center gap-1 rounded-full bg-[#F8F9FA] px-2 py-0.5 text-[11px] font-medium">
+                                        {isCash ? (
+                                          <Banknote className="h-3 w-3 text-[#008000]" />
+                                        ) : (
+                                          <Landmark className="h-3 w-3 text-[#1e96fc]" />
+                                        )}
+                                        {isCash ? "Cash" : "Bank"}
+                                      </span>
+                                      {expense.is_private && (
+                                        <span className="inline-flex items-center gap-1 rounded-full bg-[#F8F9FA] px-2 py-0.5 text-[11px] font-medium">
+                                          <Lock className="h-3 w-3" />
+                                          Private
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+                                </div>
+
+                                <div className="flex shrink-0 items-center gap-1.5">
+                                  <span className="text-sm font-medium tabular-nums text-[#000000]">
+                                    {formatCurrency(Number(expense.amount))}
+                                  </span>
+
+                                  <ChevronDown
+                                    className={`h-4 w-4 text-[#919EAB] transition-transform ${isOpen ? "rotate-180" : ""}`}
+                                  />
+                                </div>
                               </button>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </StickyDateGroup>
-              ))}
-            </div>
+
+                              <Collapse open={isOpen} id={detailsId}>
+                                <div
+                                  className="mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#F8F9FA] px-3.5 py-2"
+                                >
+                                  <div className="min-w-0 flex-1 break-words text-xs font-normal text-[#000000]">
+                                    {formatShortDate(expense.expense_date)} •{" "}
+                                    {expense.note || "No note added"}
+                                    {!isOwn && (
+                                      <p className="mt-0.5 text-[#000000]/70">
+                                        Only the person who added this can delete it
+                                      </p>
+                                    )}
+                                  </div>
+                                  {isOwn && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setOpenExpenseId(null);
+                                        onDeleteExpense(expense);
+                                      }}
+                                      className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-medium text-[#c00c0c] transition-colors hover:bg-[#c00c0c]/10"
+                                    >
+                                      <Trash2 className="h-4 w-4" />
+                                      Delete
+                                    </button>
+                                  )}
+                                </div>
+                              </Collapse>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </StickyDateGroup>
+                  ))}
+                </div>
+              )}
+            </SmoothList>
 
             {/* Smart Footer Controls */}
-            {(hasMore || isExpanded || monthExpenses.length > 8) && (
+            {monthExpenses.length > COLLAPSED_LIMIT && (
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-[#DFE3E8] pt-3">
-                <div className="flex items-center gap-2">
-                  {hasMore && (
-                    <button
-                      type="button"
-                      onClick={() => setVisibleLimit((n) => n + 10)}
-                      className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-[#DFE3E8] bg-[#F8F9FA] px-3.5 text-xs font-medium text-[#000000] hover:bg-[#FFFFFF]"
-                    >
-                      <ChevronDown className="h-3.5 w-3.5" />
-                      See more ({filteredExpenses.length - visibleLimit} more)
-                    </button>
-                  )}
-                  {isExpanded && (
-                    <button
-                      type="button"
-                      onClick={() => setVisibleLimit(8)}
-                      className="inline-flex min-h-[44px] items-center gap-1 rounded-xl px-3 text-xs font-medium text-[#000000] hover:bg-[#F8F9FA]"
-                    >
-                      <ChevronUp className="h-3.5 w-3.5" />
-                      Show less
-                    </button>
-                  )}
-                </div>
+                {filteredExpenses.length > COLLAPSED_LIMIT && (
+                  <button
+                    type="button"
+                    aria-expanded={showAll}
+                    onClick={() => setShowAll((prev) => !prev)}
+                    className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-[#DFE3E8] bg-[#F8F9FA] px-3.5 text-xs font-medium text-[#000000] hover:bg-[#FFFFFF]"
+                  >
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 transition-transform ${showAll ? "rotate-180" : ""}`}
+                    />
+                    {showAll
+                      ? "Show less"
+                      : `See all (${filteredExpenses.length})`}
+                  </button>
+                )}
 
                 <button
                   type="button"
                   onClick={onViewReportsClick}
-                  className="inline-flex min-h-[44px] items-center gap-1 rounded-xl px-3 text-xs font-medium text-[#1e96fc] hover:bg-[#1e96fc]/10"
+                  className="ml-auto inline-flex min-h-[44px] items-center gap-1 rounded-xl px-3 text-xs font-medium text-[#1e96fc] hover:bg-[#1e96fc]/10"
                 >
                   See Full Month
                   <ArrowRight className="h-3.5 w-3.5" />

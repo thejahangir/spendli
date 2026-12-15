@@ -1,4 +1,14 @@
+import { createClient } from "@/lib/supabase/client";
 import { formatCurrency } from "@/lib/utils";
+
+/** People can switch each kind off in My Profile */
+export const ALERT_KINDS = [
+  { kind: "spends", label: "Spends and budgets" },
+  { kind: "bills", label: "Bills and helpers to pay" },
+  { kind: "shopping", label: "Shopping List" },
+  { kind: "market", label: "Bring Home" },
+] as const;
+export type AlertKind = (typeof ALERT_KINDS)[number]["kind"];
 
 export function nativeNotificationTag(title: string, body: string) {
   return `spendli-${title}-${body}`.slice(0, 140);
@@ -11,6 +21,7 @@ export function expensePhoneAlert(
   note?: string | null
 ) {
   return {
+    kind: "spends" as const,
     title: `${actorName} logged ${formatCurrency(amount)}`,
     body: `${category}${note ? `  ${note}` : ""}`,
   };
@@ -107,8 +118,50 @@ export async function subscribeThisPhone(householdId: string) {
   }
 }
 
+async function currentSubscription() {
+  if (!notificationsSupported()) return null;
+  // Not "ready", which waits forever when the app has no service worker
+  const registration = await navigator.serviceWorker.getRegistration();
+  return (await registration?.pushManager?.getSubscription()) ?? null;
+}
+
+/** No more family alerts on this phone, also not the ones still showing */
+export async function forgetThisPhone() {
+  try {
+    const subscription = await currentSubscription();
+    if (subscription) {
+      await createClient()
+        .from("push_subscriptions")
+        .delete()
+        .eq("endpoint", subscription.endpoint);
+      await subscription.unsubscribe();
+    }
+    const registration = await navigator.serviceWorker?.getRegistration();
+    const showing = (await registration?.getNotifications()) ?? [];
+    showing.forEach((n) => n.close());
+  } catch {
+    // Without alerts there is nothing to stop
+  }
+}
+
+/** Stops the alerts of one person on all their other phones */
+export async function forgetOtherPhones() {
+  const supabase = createClient();
+  const { data } = await supabase.auth.getSession();
+  if (!data.session) return;
+  const others = supabase
+    .from("push_subscriptions")
+    .delete()
+    .eq("user_id", data.session.user.id);
+  const subscription = await currentSubscription();
+  await (subscription
+    ? others.neq("endpoint", subscription.endpoint)
+    : others);
+}
+
 export function pushFamilyAlert(input: {
   householdId: string;
+  kind: AlertKind;
   title: string;
   body: string;
   onlyUserId?: string | null;
@@ -119,5 +172,7 @@ export function pushFamilyAlert(input: {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ ...input, tag }),
+    // Still sent when Spendli is closed right after
+    keepalive: true,
   }).catch(() => { });
 }

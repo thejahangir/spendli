@@ -1,49 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
+import { MARKET_SUB_CATEGORIES, toMarketCategory } from "@/lib/market-list";
 
-const ALLOWED_CATEGORIES = [
-  "Groceries",
-  "Milk & Daily",
-  "Vegetables & Fruits",
-  "Medical",
-  "Home Needs",
-  "Other",
-] as const;
+const CATEGORY_NAMES = MARKET_SUB_CATEGORIES.map((c) => `"${c.name}"`).join(", ");
 
 export interface ParsedSlipItem {
   item_name: string;
   quantity_label: string;
-  category: (typeof ALLOWED_CATEGORIES)[number];
-}
-
-function normalizeCategory(
-  raw: string | undefined,
-  itemName: string
-): (typeof ALLOWED_CATEGORIES)[number] {
-  const combined = `${raw || ""} ${itemName}`.toLowerCase();
-  if (/milk|curd|yogurt|bread|egg|paneer|butter|cheese|dairy/.test(combined)) {
-    return "Milk & Daily";
-  }
-  if (
-    /veg|fruit|onion|tomato|potato|coriander|chilli|ginger|garlic|apple|banana|spinach|palak/.test(
-      combined
-    )
-  ) {
-    return "Vegetables & Fruits";
-  }
-  if (/med|tablet|syrup|pill|bandage|capsule|doctor|pharma|ointment/.test(combined)) {
-    return "Medical";
-  }
-  if (/soap|detergent|dishwash|mop|broom|trash|cleaner|tissue|bulb|battery/.test(combined)) {
-    return "Home Needs";
-  }
-  if (/rice|atta|flour|oil|sugar|tea|coffee|dal|salt|spice|masala|grocer|biscuit/.test(combined)) {
-    return "Groceries";
-  }
-  const exact = ALLOWED_CATEGORIES.find(
-    (c) => c.toLowerCase() === (raw || "").trim().toLowerCase()
-  );
-  return exact || "Groceries";
+  category: string;
 }
 
 function parseArrayFromText(raw: string): Array<Record<string, unknown>> {
@@ -98,7 +62,7 @@ export async function POST(request: NextRequest) {
 Extract each item as a JSON array of objects, each with:
 - "item_name": clear plain English item name (e.g. "Milk", "Tomatoes", "Cooking Oil", "Crocin Tablets")
 - "quantity_label": quantity written on the slip (e.g. "1 L", "500 g", "2 kg", "1 Pack"). If no quantity is written, use "1 Pack".
-- "category": one of ["Groceries", "Milk & Daily", "Vegetables & Fruits", "Medical", "Home Needs", "Other"].
+- "category": one of [${CATEGORY_NAMES}].
 
 Return ONLY a valid JSON array.`;
 
@@ -135,7 +99,7 @@ Return ONLY a valid JSON array.`;
           return {
             item_name: itemName,
             quantity_label: String(row.quantity_label || "1 Pack").trim(),
-            category: normalizeCategory(
+            category: toMarketCategory(
               String(row.category || ""),
               itemName
             ),
@@ -194,7 +158,7 @@ Return ONLY a valid JSON array.`;
           return {
             item_name: itemName,
             quantity_label: String(row.quantity_label || "1 Pack").trim(),
-            category: normalizeCategory(
+            category: toMarketCategory(
               String(row.category || ""),
               itemName
             ),
@@ -207,16 +171,16 @@ Return ONLY a valid JSON array.`;
 
     // Friendly preview fallback when no AI key is configured
     const demoItems: ParsedSlipItem[] = [
-      { item_name: "Milk", quantity_label: "2 L", category: "Milk & Daily" },
+      { item_name: "Milk", quantity_label: "2 L", category: "Milk & Dairy" },
       {
         item_name: "Tomatoes",
         quantity_label: "1 kg",
-        category: "Vegetables & Fruits",
+        category: "Vegetables",
       },
       {
         item_name: "Cooking Oil",
         quantity_label: "1 L",
-        category: "Groceries",
+        category: "Oil, Sugar & Masala",
       },
     ];
 

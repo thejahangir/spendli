@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
+import { SPEND_CATEGORIES } from "@/lib/spend-categories";
 import { getTodayIso } from "@/lib/utils";
 
 interface JarInput {
@@ -136,7 +137,7 @@ export async function POST(request: NextRequest) {
 Extract:
 1. "amount": final total numeric amount (number only, no currency symbol).
 2. "expense_date": date on the bill in YYYY-MM-DD format (if missing or unclear, use "${today}").
-3. "category": short plain English label like "Groceries", "Electricity", "Milk", "Medical", "Home Help", "Kids", "Rent", or "Other".
+3. "category": exactly one of: ${SPEND_CATEGORIES.map((c) => `"${c.label}"`).join(", ")}. Milk and food items are "Groceries"; electricity, water, gas, phone and internet are "Bills"; petrol and taxis are "Travel".
 4. "suggested_jar_name": pick the single closest Budget Jar from: [${jarNames}].
 5. "note": very short plain description (max 5 words, e.g. "Fresh vegetables & milk" or "Apollo Pharmacy medicines").
 6. "confidence": "high", "medium", or "low".

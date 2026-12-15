@@ -1,49 +1,67 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { Play, Send } from "lucide-react";
+import { AddBox } from "@/components/shopping/add-box";
+import { BoughtSection } from "@/components/shopping/bought-section";
 import {
-  Banknote,
-  Check,
-  Landmark,
-  Plus,
-  RotateCcw,
-  ShoppingCart,
-  Trash2,
-} from "lucide-react";
+  EditItemDialog,
+  FinishDialog,
+  SendDialog,
+} from "@/components/shopping/dialogs";
+import {
+  ItemRow,
+  ShoppingView,
+  WaitingNote,
+} from "@/components/shopping/item-list";
+import { Button } from "@/components/ui/button";
+import { UndoToast, type UndoToastState } from "@/components/ui/undo-toast";
+import { createRecordId } from "@/lib/add-spend-helpers";
+import { errorText } from "@/lib/budget-actions";
+import {
+  buildItemHistory,
+  sameItem,
+  type NewItem,
+} from "@/lib/market-list";
+import {
+  getTrips,
+  groupItems,
+  groupOf,
+  roughPrice,
+  roughTotal,
+  stateOf,
+} from "@/lib/shopping";
+import { addShoppingItems, undoShopping } from "@/lib/shopping-actions";
+import { formatCurrency } from "@/lib/utils";
 import type {
   BudgetJar,
+  Expense,
   Household,
-  PaymentMethod,
+  MarketRequest,
+  PantryCycle,
+  PriceBookEntry,
   Profile,
   ShoppingItem,
 } from "@/types/database";
-import {
-  deductPurseForExpense,
-  findKitchenGroceriesJarId,
-} from "@/lib/household-actions";
-import { expensePhoneAlert, pushFamilyAlert } from "@/lib/native-notify";
-import { createClient } from "@/lib/supabase/client";
-import { formatCurrency, getTodayIso } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { EmptyState } from "@/components/ui/empty-state";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { MemberAvatar } from "@/components/ui/member-avatar";
-import { UndoToast, type UndoToastState } from "@/components/ui/undo-toast";
 
 interface ShoppingTabProps {
   profile: Profile;
   household: Household;
   members: Profile[];
   jars: BudgetJar[];
+  /** Newest first, with ticks that are not saved yet */
   items: ShoppingItem[];
+  expenses: Expense[];
+  marketRequests: MarketRequest[];
+  pantryCycles: PantryCycle[];
+  priceBookEntries: PriceBookEntry[];
+  /** Ticks that still have to be saved */
+  waiting: number;
+  onToggle: (item: ShoppingItem) => void;
+  onForgetTicks: (ids: string[]) => void;
+  onAdded: (items: NewItem[], urgent: boolean) => void;
+  onDeleteItem: (item: ShoppingItem) => void;
+  onClearBought: (items: ShoppingItem[]) => void;
   onRefresh: () => Promise<void>;
 }
 
@@ -53,514 +71,324 @@ export function ShoppingTab({
   members,
   jars,
   items,
+  expenses,
+  marketRequests,
+  pantryCycles,
+  priceBookEntries,
+  waiting,
+  onToggle,
+  onForgetTicks,
+  onAdded,
+  onDeleteItem,
+  onClearBought,
   onRefresh,
 }: ShoppingTabProps) {
-  const [itemName, setItemName] = useState("");
-  const [estimatedCost, setEstimatedCost] = useState("");
-  const [adding, setAdding] = useState(false);
+  const [editId, setEditId] = useState<string | null>(null);
+  const [inShop, setInShop] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [paying, setPaying] = useState<ShoppingItem[] | null>(null);
+  const [toast, setToast] = useState<UndoToastState | null>(null);
+  const dismissToast = useCallback(() => setToast(null), []);
 
-  const [optimisticItems, setOptimisticItems] = useState<ShoppingItem[]>(items);
-  useEffect(() => {
-    setOptimisticItems(items);
-  }, [items]);
+  const toBuy = items.filter((i) => stateOf(i) === "to-buy");
+  const basket = items.filter((i) => stateOf(i) === "basket");
+  const done = items.filter((i) => stateOf(i) === "done");
+  const trips = getTrips(items, expenses);
+  const { total, unknown } = roughTotal(toBuy, priceBookEntries);
+  const editing = items.find((i) => i.id === editId);
+  // Rows saved before migration 012 do not have this column
+  const isReady = items.length === 0 || items[0].settled_at !== undefined;
 
-  const [checkingItem, setCheckingItem] = useState<ShoppingItem | null>(null);
-  const [costInput, setCostInput] = useState("");
-  const [purse, setPurse] = useState<PaymentMethod>("cash");
-  const [savingCheck, setSavingCheck] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [undoToast, setUndoToast] = useState<UndoToastState | null>(null);
-  const deleteTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(
-    new Map()
+  const history = useMemo(
+    () =>
+      buildItemHistory([
+        {
+          market_request_items: items
+            .filter((i) => i.is_checked)
+            .map((i) => ({
+              id: i.id,
+              request_id: "",
+              item_name: i.item_name,
+              quantity_label: i.quantity_label ?? "",
+              category: groupOf(i),
+              is_bought: true,
+            })),
+        },
+        ...marketRequests,
+      ]),
+    [items, marketRequests]
   );
 
-  useEffect(() => {
-    const timers = deleteTimersRef.current;
-    return () => {
-      for (const t of timers.values()) clearTimeout(t);
-    };
-  }, []);
+  const addedBy = (item: ShoppingItem) =>
+    item.added_by === profile.id || members.length < 2
+      ? undefined
+      : `Added by ${
+          members
+            .find((m) => m.id === item.added_by)
+            ?.full_name.trim()
+            .split(/\s+/)[0] ?? "family"
+        }`;
 
-  const memberMap = new Map(members.map((m) => [m.id, m]));
-  const unchecked = optimisticItems.filter((i) => !i.is_checked);
-  const checked = optimisticItems.filter((i) => i.is_checked);
-  const kitchenJarId = findKitchenGroceriesJarId(jars);
-  const kitchenJarName =
-    jars.find((j) => j.id === kitchenJarId)?.name || "Kitchen & Groceries";
-
-  async function handleAddItem(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    if (!itemName.trim()) return;
-
-    const est = estimatedCost.trim() ? Number(estimatedCost) : null;
-    setAdding(true);
-    try {
-      const supabase = createClient();
-      const { error: insertErr } = await supabase.from("shopping_list").insert({
-        household_id: household.id,
-        item_name: itemName.trim(),
-        estimated_cost: est && Number.isFinite(est) && est > 0 ? est : null,
-        added_by: profile.id,
-        is_checked: false,
+  async function buyAgain(item: ShoppingItem) {
+    if (toBuy.some((i) => sameItem(i.item_name, item.item_name))) {
+      setToast({
+        id: `again-${Date.now()}`,
+        message: `${item.item_name} is already on the list`,
       });
-
-      if (insertErr) {
-        setError(insertErr.message);
-        return;
-      }
-
-      setItemName("");
-      setEstimatedCost("");
-      pushFamilyAlert({
-        householdId: household.id,
-        title: `${profile.full_name} added "${itemName.trim()}"`,
-        body: "Family Shopping List",
-      });
-      await onRefresh();
-    } finally {
-      setAdding(false);
-    }
-  }
-
-  function openCheckOffModal(item: ShoppingItem) {
-    setCheckingItem(item);
-    setCostInput(
-      item.estimated_cost ? String(Math.round(Number(item.estimated_cost))) : ""
-    );
-    setPurse("cash");
-  }
-
-  async function handleConfirmCheckAndLog(e: React.FormEvent) {
-    e.preventDefault();
-    if (!checkingItem) return;
-
-    const amt = Number(costInput);
-    if (!Number.isFinite(amt) || amt <= 0) {
-      setError("Please enter how much this item cost.");
       return;
     }
-
-    setSavingCheck(true);
-    setError(null);
+    const again: NewItem = {
+      item_name: item.item_name,
+      quantity_label: item.quantity_label ?? "",
+      category: groupOf(item),
+    };
     try {
-      const supabase = createClient();
-      const { error: expErr } = await supabase.from("expenses").insert({
-        household_id: household.id,
-        jar_id: kitchenJarId,
-        user_id: profile.id,
-        amount: amt,
-        category: "Groceries",
-        note: checkingItem.item_name,
-        expense_date: getTodayIso(),
-        is_recurring: false,
-        is_private: false,
-        payment_method: purse,
-      });
-
-      if (expErr) {
-        setError(expErr.message);
-        return;
-      }
-
-      await deductPurseForExpense(household, amt, purse);
-      pushFamilyAlert({
-        householdId: household.id,
-        ...expensePhoneAlert(
-          profile.full_name,
-          amt,
-          "Groceries",
-          checkingItem.item_name
-        ),
-      });
-
-      await supabase
-        .from("shopping_list")
-        .update({
-          is_checked: true,
-          checked_at: new Date().toISOString(),
-        })
-        .eq("id", checkingItem.id);
-
-      setCheckingItem(null);
-      await onRefresh();
-    } finally {
-      setSavingCheck(false);
-    }
-  }
-
-  async function handleCheckWithoutCost() {
-    if (!checkingItem) return;
-    setSavingCheck(true);
-    try {
-      const supabase = createClient();
-      await supabase
-        .from("shopping_list")
-        .update({
-          is_checked: true,
-          checked_at: new Date().toISOString(),
-        })
-        .eq("id", checkingItem.id);
-      setCheckingItem(null);
-      await onRefresh();
-    } finally {
-      setSavingCheck(false);
-    }
-  }
-
-  async function handleUncheck(id: string) {
-    const prev = optimisticItems;
-    setOptimisticItems((cur) =>
-      cur.map((i) =>
-        i.id === id ? { ...i, is_checked: false, checked_at: null } : i
-      )
-    );
-    try {
-      const supabase = createClient();
-      const { error: updErr } = await supabase
-        .from("shopping_list")
-        .update({ is_checked: false, checked_at: null })
-        .eq("id", id);
-      if (updErr) throw updErr;
-      await onRefresh();
-    } catch {
-      setOptimisticItems(prev);
-      setUndoToast({
-        id: `uncheck-err-${id}`,
-        message: "Could not restore item - rolled back.",
+      await addShoppingItems(
+        household.id,
+        profile.id,
+        [{ ...again, id: createRecordId() }],
+        false
+      );
+    } catch (error) {
+      setToast({
+        id: `again-err-${Date.now()}`,
+        message: errorText(error),
         tone: "error",
       });
+      return;
     }
-  }
-
-  function handleDeleteItem(id: string) {
-    const target = optimisticItems.find((i) => i.id === id);
-    if (!target) return;
-    setOptimisticItems((cur) => cur.filter((i) => i.id !== id));
-
-    const timer = setTimeout(async () => {
-      deleteTimersRef.current.delete(id);
-      try {
-        const supabase = createClient();
-        const { error: delErr } = await supabase
-          .from("shopping_list")
-          .delete()
-          .eq("id", id);
-        if (delErr) throw delErr;
-        await onRefresh();
-      } catch {
-        setOptimisticItems((cur) => [target, ...cur]);
-        setUndoToast({
-          id: `del-err-${id}`,
-          message: "Could not delete item - restored.",
-          tone: "error",
-        });
-      }
-    }, 5000);
-
-    deleteTimersRef.current.set(id, timer);
-
-    setUndoToast({
-      id: `del-shop-${id}-${Date.now()}`,
-      message: `Removed "${target.item_name}"`,
-      tone: "default",
-      onUndo: () => {
-        const t = deleteTimersRef.current.get(id);
-        if (t) {
-          clearTimeout(t);
-          deleteTimersRef.current.delete(id);
-        }
-        setOptimisticItems((cur) => [target, ...cur]);
-      },
+    onAdded([again], false);
+    setToast({
+      id: `again-${Date.now()}`,
+      message: `${item.item_name} is on the list again`,
     });
+    await onRefresh();
   }
 
-  async function handleClearChecked() {
-    const supabase = createClient();
-    await supabase
-      .from("shopping_list")
-      .delete()
-      .eq("household_id", household.id)
-      .eq("is_checked", true);
+  async function undoTrip(id: string) {
+    try {
+      await undoShopping(id);
+    } catch {
+      setToast({
+        id: `undo-err-${Date.now()}`,
+        message: "Could not undo. Open Bought below to try again.",
+        tone: "error",
+      });
+      return;
+    }
     await onRefresh();
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-xl font-medium text-[#000000]">Shopping List</h2>
-        <p className="text-sm font-normal text-[#000000]">
-          Tick items bought to add them straight to {kitchenJarName}
+    <div
+      className={`space-y-5 ${
+        // Room for the floating button on phones
+        basket.length > 0 ? "pb-16 md:pb-0" : ""
+      }`}
+    >
+      {isReady ? (
+        <AddBox
+          householdId={household.id}
+          profile={profile}
+          items={items}
+          history={history}
+          pantryCycles={pantryCycles}
+          onAdded={onAdded}
+          onRefresh={onRefresh}
+        />
+      ) : (
+        <p
+          role="status"
+          className="rounded-xl border border-[#ff0054]/40 bg-[#ff0054]/5 p-3 text-sm font-medium text-[#ff0054]"
+        >
+          This page is being updated. You can see your list, but adding and
+          ticking will work a little later.
         </p>
-      </div>
+      )}
 
-      {/* Add to Shared Shopping List Card */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2">
-            <ShoppingCart className="h-5 w-5 text-[#390099]" />
-            Family Shopping List
-          </CardTitle>
-          <p className="text-sm font-normal text-[#000000]">
-            Add items anyone at home can pick up - checking an item logs it
-            straight to {kitchenJarName}.
-          </p>
-        </CardHeader>
-        <CardContent>
-          <form
-            onSubmit={handleAddItem}
-            className="grid grid-cols-1 gap-3 sm:grid-cols-12"
-          >
-            <div className="sm:col-span-6">
-              <Input
-                id="shopping-item-input"
-                placeholder="What do we need? (e.g. Milk, Oil, Tomatoes)"
-                value={itemName}
-                onChange={(e) => setItemName(e.target.value)}
-                required
-              />
-            </div>
-            <div className="sm:col-span-3">
-              <Input
-                type="number"
-                inputMode="decimal"
-                min="0"
-                placeholder="Est. ₹ (Optional)"
-                value={estimatedCost}
-                onChange={(e) => setEstimatedCost(e.target.value)}
-              />
-            </div>
-            <div className="sm:col-span-3">
+      <WaitingNote count={waiting} />
+
+      <section aria-label="To buy" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-medium text-[#000000]">
+              To buy{toBuy.length > 0 ? ` (${toBuy.length})` : ""}
+            </h2>
+            {total > 0 && (
+              <p className="text-sm text-[#000000]/75">
+                About {formatCurrency(total)}
+                {unknown > 0 ? `, and ${unknown} without a price` : ""}
+              </p>
+            )}
+          </div>
+          {isReady && toBuy.length > 0 && (
+            <div className="flex w-full gap-2 sm:w-auto">
               <Button
-                type="submit"
-                size="default"
-                className="w-full"
-                disabled={adding}
+                type="button"
+                className="flex-1 px-3"
+                onClick={() => setInShop(true)}
               >
-                <Plus className="h-4 w-4" />
-                {adding ? "Adding..." : "Add Item"}
+                <Play className="h-4 w-4" />
+                Start Shopping
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="flex-1 px-3"
+                onClick={() => setSending(true)}
+              >
+                <Send className="h-4 w-4" />
+                Send
               </Button>
             </div>
-          </form>
-        </CardContent>
-      </Card>
-
-      {error && (
-        <div className="rounded-xl border border-[#ff0054]/40 bg-[#ff0054]/5 p-3 text-sm font-medium text-[#ff0054]">
-          {error}
-        </div>
-      )}
-
-      {/* To Buy Section */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h3 className="text-base font-medium text-[#000000]">
-            To Buy ({unchecked.length})
-          </h3>
+          )}
         </div>
 
-        {unchecked.length === 0 ? (
-          <EmptyState
-            icon={ShoppingCart}
-            title="Your family shopping list is empty"
-            description="Add milk, vegetables, or groceries above so everyone stays updated."
-            actionLabel="Add first item"
-            onAction={() => {
-              document.getElementById("shopping-item-input")?.focus();
-            }}
-          />
+        {toBuy.length === 0 ? (
+          <p className="rounded-2xl border border-dashed border-[#D1D5DB] px-4 py-6 text-center text-sm text-[#000000]">
+            {basket.length > 0
+              ? "Everything is in the basket."
+              : "Nothing to buy. Add what the home needs, and the whole family sees it."}
+          </p>
         ) : (
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            {unchecked.map((item) => {
-              const adder = memberMap.get(item.added_by);
-              const adderIndex = members.findIndex(
-                (m) => m.id === item.added_by
-              );
-
-              return (
-                <div
-                  key={item.id}
-                  className="flex items-center justify-between gap-3 rounded-2xl border border-[#DFE3E8] bg-[#FFFFFF] p-4 shadow-[0_0_2px_0_rgba(145,158,171,0.18),0_10px_20px_-4px_rgba(145,158,171,0.10)]"
-                >
-                  <button
-                    type="button"
-                    onClick={() => openCheckOffModal(item)}
-                    className="flex min-h-[48px] min-w-0 flex-1 items-center gap-3 text-left"
-                  >
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border-2 border-[#390099] bg-[#FFFFFF] text-[#390099] transition-all duration-200 hover:scale-105">
-                      <Check className="h-4 w-4 opacity-30" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-base font-medium text-[#000000]">
-                        {item.item_name}
-                      </p>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs font-normal text-[#000000]">
-                        <MemberAvatar
-                          member={adder}
-                          colorIndex={
-                            adderIndex >= 0 ? adderIndex : undefined
-                          }
-                          size="xs"
-                          showName
-                          isCurrentUser={item.added_by === profile.id}
-                        />
-                        {item.estimated_cost && (
-                          <span className="tabular-nums text-[#000000]/75">
-                            • Est. {formatCurrency(Number(item.estimated_cost))}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    aria-label={`Delete ${item.item_name}`}
-                    onClick={() => handleDeleteItem(item.id)}
-                    className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl border border-[#E5E7EB] bg-[#F8F9FA] text-[#ff0054] hover:bg-[#ff0054]/10"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      {/* Checked Off Section */}
-      {checked.length > 0 && (
-        <div className="space-y-3 pt-2">
-          <div className="flex items-center justify-between">
-            <h3 className="text-base font-medium text-[#000000]">
-              Bought ({checked.length})
-            </h3>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleClearChecked}
-            >
-              Clear Bought
-            </Button>
-          </div>
-          <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
-            {checked.map((item) => (
-              <div
-                key={item.id}
-                className="flex items-center justify-between gap-3 rounded-2xl border border-[#DFE3E8] bg-[#FFFFFF] px-4 py-3 shadow-[0_0_2px_0_rgba(145,158,171,0.18),0_10px_20px_-4px_rgba(145,158,171,0.10)]"
+          <div className="gap-3 md:columns-2 xl:columns-3">
+            {groupItems(toBuy).map((group) => (
+              <section
+                key={group.name}
+                aria-label={group.name}
+                className="mb-3 break-inside-avoid overflow-hidden rounded-2xl border border-[#DFE3E8] bg-[#FFFFFF]"
               >
-                <div className="flex min-w-0 items-center gap-3">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#9e0059] text-[#FFFFFF]">
-                    <Check className="h-4 w-4" />
-                  </span>
-                  <span className="truncate text-sm font-medium text-[#000000] line-through">
-                    {item.item_name}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleUncheck(item.id)}
-                  className="inline-flex min-h-[48px] items-center gap-1 rounded-xl px-3 text-xs font-medium text-[#390099] hover:bg-[#F8F9FA]"
+                <h3
+                  className={`px-3.5 pb-1 pt-2.5 text-xs font-medium ${
+                    group.name === "Urgent" ? "text-[#ff0054]" : "text-[#390099]"
+                  }`}
                 >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  Buy Again
-                </button>
-              </div>
+                  {group.name}
+                </h3>
+                <ul className="divide-y divide-[#E6EAF0] dark:divide-white/10">
+                  {group.items.map((item) => (
+                    <ItemRow
+                      key={item.id}
+                      item={item}
+                      price={roughPrice(item, priceBookEntries)}
+                      by={addedBy(item)}
+                      onToggle={() => isReady && onToggle(item)}
+                      onOpen={() => isReady && setEditId(item.id)}
+                    />
+                  ))}
+                </ul>
+              </section>
             ))}
           </div>
-        </div>
+        )}
+      </section>
+
+      {isReady && basket.length > 0 && (
+        <section aria-label="In the basket" className="space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-base font-medium text-[#000000]">
+              In the basket ({basket.length})
+            </h2>
+            {/* On phones this stays above the bottom menu */}
+            <div className="fixed inset-x-4 bottom-[108px] z-30 md:static">
+              <Button
+                type="button"
+                className="h-12 w-full shadow-[0_10px_24px_-6px_rgba(57,0,153,0.5)] md:w-auto md:shadow-none"
+                onClick={() => setPaying(basket)}
+              >
+                Finish Shopping ({basket.length})
+              </Button>
+            </div>
+          </div>
+          <ul className="divide-y divide-[#E6EAF0] overflow-hidden rounded-2xl border border-[#DFE3E8] bg-[#FFFFFF] dark:divide-white/10">
+            {basket.map((item) => (
+              <ItemRow
+                key={item.id}
+                item={item}
+                onToggle={() => onToggle(item)}
+                onOpen={() => setEditId(item.id)}
+              />
+            ))}
+          </ul>
+        </section>
       )}
 
-      {/* Check-Off Cost Popup */}
-      <Dialog
-        open={Boolean(checkingItem)}
-        onOpenChange={(open) => !open && setCheckingItem(null)}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>How much did it cost?</DialogTitle>
-          </DialogHeader>
-          {checkingItem && (
-            <form onSubmit={handleConfirmCheckAndLog} className="mt-3 space-y-4">
-              <div className="rounded-xl border border-[#E5E7EB] bg-[#F8F9FA] px-4 py-3">
-                <p className="text-xs font-medium text-[#000000]">Item</p>
-                <p className="text-lg font-medium text-[#000000]">
-                  {checkingItem.item_name}
-                </p>
-                <p className="mt-0.5 text-xs font-normal text-[#9e0059]">
-                  Will log automatically into {kitchenJarName}
-                </p>
-              </div>
+      {isReady && (
+        <BoughtSection
+          trips={trips}
+          members={members}
+          meId={profile.id}
+          onBuyAgain={buyAgain}
+          onClear={() => onClearBought(done)}
+          onRefresh={onRefresh}
+        />
+      )}
 
-              <div className="space-y-1.5">
-                <Label htmlFor="shopCost">Amount Paid (₹)</Label>
-                <Input
-                  id="shopCost"
-                  type="number"
-                  inputMode="decimal"
-                  min="1"
-                  placeholder="e.g. 120"
-                  value={costInput}
-                  onChange={(e) => setCostInput(e.target.value)}
-                  className="text-2xl font-medium"
-                  required
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setPurse("cash")}
-                  className={`flex h-10 items-center justify-center gap-1.5 rounded-xl border text-xs font-medium sm:text-sm ${purse === "cash"
-                      ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
-                      : "border-[#E5E7EB] bg-[#F8F9FA] text-[#000000]"
-                    }`}
-                >
-                  <Banknote className="h-4 w-4" />
-                  Cash in Hand
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPurse("bank")}
-                  className={`flex h-10 items-center justify-center gap-1.5 rounded-xl border text-xs font-medium sm:text-sm ${purse === "bank"
-                      ? "border-[#9e0059] bg-[#9e0059] text-[#FFFFFF] shadow-sm"
-                      : "border-[#E5E7EB] bg-[#F8F9FA] text-[#000000]"
-                    }`}
-                >
-                  <Landmark className="h-4 w-4" />
-                  Bank & Online
-                </button>
-              </div>
-
-              <div className="space-y-2 pt-1">
-                <Button
-                  type="submit"
-                  variant="green"
-                  size="lg"
-                  className="w-full"
-                  disabled={savingCheck}
-                >
-                  {savingCheck
-                    ? "Logging..."
-                    : `Save & Log to ${kitchenJarName}`}
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="default"
-                  className="w-full"
-                  disabled={savingCheck}
-                  onClick={handleCheckWithoutCost}
-                >
-                  Just Check Off (No Cost)
-                </Button>
-              </div>
-            </form>
-          )}
-        </DialogContent>
-      </Dialog>
-      <UndoToast toast={undoToast} onDismiss={() => setUndoToast(null)} />
+      {inShop && (
+        <ShoppingView
+          items={[...toBuy, ...basket]}
+          prices={priceBookEntries}
+          waiting={waiting}
+          onToggle={onToggle}
+          onFinish={() => setPaying(basket)}
+          onClose={() => setInShop(false)}
+        />
+      )}
+      {editing && (
+        <EditItemDialog
+          key={editing.id}
+          item={editing}
+          prices={priceBookEntries}
+          onDelete={() => {
+            setEditId(null);
+            onDeleteItem(editing);
+          }}
+          onClose={() => setEditId(null)}
+          onRefresh={onRefresh}
+        />
+      )}
+      {sending && (
+        <SendDialog
+          items={toBuy}
+          members={members}
+          profile={profile}
+          householdId={household.id}
+          onClose={() => setSending(false)}
+          onSent={async (ids, to) => {
+            onForgetTicks(ids);
+            setSending(false);
+            setToast({
+              id: `sent-${Date.now()}`,
+              message: `Sent to ${to}. See Bring Home.`,
+              tone: "success",
+            });
+            await onRefresh();
+          }}
+        />
+      )}
+      {paying && (
+        <FinishDialog
+          items={paying}
+          leftCount={toBuy.length}
+          profile={profile}
+          household={household}
+          jars={jars}
+          onClose={() => setPaying(null)}
+          onDone={async ({ id, itemIds, total: paid }) => {
+            onForgetTicks(itemIds);
+            setPaying(null);
+            setInShop(false);
+            setToast({
+              id: `trip-${id}`,
+              message: paid > 0 ? `${formatCurrency(paid)} saved` : "Shopping finished",
+              tone: "success",
+              onUndo: () => undoTrip(id),
+            });
+            await onRefresh();
+          }}
+        />
+      )}
+      <UndoToast toast={toast} onDismiss={dismissToast} />
     </div>
   );
 }
