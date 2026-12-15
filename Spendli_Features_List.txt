@@ -1,0 +1,235 @@
+========================================================================
+SPENDLI — COMPLETE FAMILY FEATURE GUIDE
+Simple Household Expense, Budget, Shopping & Saving Platform
+========================================================================
+
+1. GETTING STARTED & FAMILY HOME SETUP
+------------------------------------------------------------------------
+- Sign Up / Sign In: Family members log in securely with their own
+  account and password.
+- Create a Family Home: Start a household by naming your family group
+  (e.g., "Sharma Family") and setting a shared monthly budget target.
+- Join via 6-Character Invite Code: Other family members enter the
+  6-character family code to join the exact same shared home.
+- Install on Phone & Desktop: Can be added directly to your phone's
+  home screen like a regular mobile app, with offline banner support.
+
+
+2. HOME DASHBOARD (AT A GLANCE)
+------------------------------------------------------------------------
+- Greeting & Monthly Overview Banner: Shows total family spending this
+  month, money left (or over budget), and a visual budget progress bar.
+- Quick Actions: One-tap buttons for "Add Spend" and "Upcoming Bills",
+  plus "Share Summary" to copy/share the month's family breakdown on
+  WhatsApp.
+- Sunday Brief (Weekly 60-Second Summary):
+  * Appears as a closeable banner on Sundays at your chosen time
+    (customizable in My Profile).
+  * Opens into a calm 60-second summary showing how this week compared
+    to last week, which category changed most, pending errands, and one
+    practical money-saving tip for next week.
+  * Includes "Refresh Brief" and "Past Briefs" history viewer.
+- Daily "Today's Spend?" Check-In: Quick evening prompt with 1-tap
+  buttons (+ Groceries, + Milk, + Maid, or "No Spend Today").
+- Month-End Celebration & Savings Split:
+  * When the family finishes under the monthly budget (last 3 days of
+    the month or anytime via the button), celebrates exact savings.
+  * Lets you split leftover money (default 70% to Emergency Savings and
+    30% to a "Family Treat / Dinner Out" goal jar) with a slider.
+- Cash & Bank Balance Cards + Emergency Savings:
+  * Track Cash in Hand and Bank / UPI balances separately.
+  * Move Money between Bank and Cash (e.g., ATM withdrawal) or edit
+    starting balances anytime.
+  * One-tap "+ Add Change" to transfer ₹50/₹100/₹200/₹500 into your
+    Emergency Savings ("Rainy Day") fund.
+- Repeat Monthly & Yearly Bills Alert: Alerts you 3 days before
+  repeat charges (e.g., streaming apps, memberships) with "Keep" or
+  "Mark Cancelled / Remind Me to Stop" buttons.
+- Running Low Soon (Kitchen Refill Reminder):
+  * Tracks how often you buy staples (like Cooking Oil, Rice, Gas
+    Cylinder, Detergent).
+  * Prompts you when an item is nearly due with a 1-tap button to add
+    it straight to your "Bring Home" list.
+- Quick Status Cards: Live shortcut cards for Bring Home, Bill &
+  Payment, Shopping List, and Important Alerts (budgets >85% full or
+  bills due today).
+- Recent Family Spends:
+  * Instant search by item, category, or family member.
+  * Quick filter pills (All, This Week, Today, My Spends, Shared, plus
+    per-member pills via "+N more").
+  * Grouped neatly under sticky date headers (Today, Yesterday, Earlier
+    This Week).
+  * Color-coded family member initial badge on each entry, private/shared
+    lock badge, and delete with a 5-second "Undo" bar.
+
+
+3. ADD SPEND (FAST EXPENSE LOGGING & BILL READER)
+------------------------------------------------------------------------
+- Two Easy Modes:
+  * Quick Tap (Manual Entry)
+  * Read Bill Photo (Snap or upload a handwritten or printed receipt —
+    Spendli reads the amount, date, category, and note automatically).
+- One-Tap Quick-Pick Chips: Shows your family's top recurring items
+  (or smart starter items like Milk, Groceries, Vegetables, Fuel,
+  Medicines) so tapping fills the item & category instantly.
+- Category & Sub-Item Picker:
+  * Categories: Groceries, Rent, Electricity, Milk, Maid, Medical,
+    School Fees, and Others.
+  * Dedicated compact sub-items under every category (plus "Others") and
+    quick quantity pills (250g, 500g, 1 kg, 5 kg, 15 kg, 1 L, 2 L, 5 L,
+    1 Pack, 1 Cylinder, 1 Month).
+- Instant Price Check Badge: While entering an item price, alerts you
+  in green if it is cheaper than usual or red if the price jumped.
+- Clean Collapsible "More Details":
+  * Optional note/shop name, Date (auto-filled to today), Cash vs Bank /
+    UPI mode (remembers your last choice), Repeat Monthly Bill switch,
+    and "Keep Private" toggle (hidden from shared family totals).
+- Automatic Updates: Saving an expense automatically updates Cash/Bank
+  balances, Budget Jar progress, Price Memory, kitchen refill cycles,
+  and sends live alerts to family members.
+
+
+4. BRING HOME (REAL-TIME FAMILY MARKET LIST)
+------------------------------------------------------------------------
+- Build & Send Market Lists Without Typing:
+  * Choose a family member ("Send to...") or "Anyone in Family" (open
+    in the optional Options section).
+  * One-Tap Usuals: Compact pills based on your family's most frequent
+    market items.
+  * Connected Icon Category Tabs (Milk, Veggies, Grocery, Medical, Home,
+    Others) + 1-Tap Add with default quantities and an inline quantity
+    switcher (`qty v`) right beside every item.
+  * Snap a Handwritten Paper List: Upload/take a photo of a paper slip
+    and Spendli turns every handwritten line into ready checklist items.
+  * Custom item text box inside "Other item" / "Others" as fallback.
+- Live Checklist While Shopping:
+  * Shopper taps items grouped by category to tick them off in real time
+    (with an "Undo" toast if needed).
+  * "Mark Done & Log Expense" opens a clean big-button keypad to enter
+    total spent, pick Cash vs Bank / UPI, and auto-log the spend into
+    the matching Budget Jar(s) while deducting Cash/Bank balances.
+- Search & Filter Completed Runs: Search past market runs, filter by
+  All / This Week / My Runs / Shared / Family Member, grouped under
+  sticky date headers.
+
+
+5. PRICE MEMORY (SMART RATE HELPER)
+------------------------------------------------------------------------
+- Available inside both Add Spend and Bring Home in a compact layout:
+  * Smart Tip Banner: Highlights major price drops, jumps, or savings
+    opportunities in plain English (with a refresh button).
+  * Horizontal Quick-Rate Pills: Shows your tracked staples with best
+    saved rate and green/red trend arrows (automatically merges unit
+    variations like "5 Kg" and "5kg" and filters noisy run labels).
+  * Tap Any Item to Check Price: Opens a 1-box rate check showing Best
+    Price, Average Price, Shop & Date, and a helpful rate verdict.
+  * Expandable Search & "Check": Search any item or ask a quick price
+    check (e.g., "Rice 350") to compare against your family's history.
+
+
+6. SHOPPING LIST (DAILY KITCHEN LIST)
+------------------------------------------------------------------------
+- Simple shared checklist for everyday grocery needs with estimated
+  costs.
+- Tap an item when bought to check it off and move it to the "Bought"
+  tray (with 5-second Undo).
+- One-tap "Add Bought Items to Kitchen Spend" lets you enter the total
+  paid via Cash or Bank / UPI and log the whole basket as a single
+  Groceries spend.
+
+
+7. MONTHLY BUDGETS & GOAL JARS
+------------------------------------------------------------------------
+- Monthly Budget Jars:
+  * Pre-built and custom category jars (e.g., Groceries, Bills, Rent,
+    School Fees, Maid, Medical, Others) with custom monthly limits and
+    icons.
+  * Visual progress bars turning red above 85% with "Almost full"
+    warnings.
+  * Add, edit, or delete jars anytime.
+- Goal Jars (Savings Funds for Big Occasions):
+  * Create separate savings goals (or pick templates like School Annual
+    Fees, Festival Shopping, Family Holiday, Insurance Renewal).
+  * Shows Saved vs Target amount, Target Date, and an auto-calculated
+    "Suggested Monthly Save" amount.
+  * One-tap "+ Add Money" moves funds from Cash or Bank / UPI directly
+    into the Goal Jar.
+
+
+8. BILL & PAYMENT (HELPERS & MONTHLY BILLS DIARY)
+------------------------------------------------------------------------
+- Track monthly payouts for Maid, Milkman, Cook, Newspaper, Wi-Fi,
+  Cable, Society Maintenance, Car Cleaner, Driver, Tuition, or custom
+  helpers/bills.
+- "Quick Add Common Helpers": One-tap setup for regular household staff
+  and utilities.
+- Absent Days Deduction Calculator: Adjust "-" / "+" absent days on
+  a helper card and Spendli automatically calculates the final pro-rata
+  payout before marking paid.
+- Uniform Paid / Unpaid Cards: Mark Paid with Cash or Bank / UPI
+  (automatically logs an expense & updates balances), or tap "Undo" on
+  Paid cards to revert cleanly (refunding the purse and removing the
+  logged expense).
+- "Start New Month": One-tap reset moves all Paid cards back to Unpaid
+  for the fresh month.
+
+
+9. UPCOMING BILLS (CHECKLIST & REPEAT CHARGES)
+------------------------------------------------------------------------
+- Upcoming Bills Checklist:
+  * Generates an expected monthly checklist based on your family's
+    spending history and repeat bills.
+  * Shows estimated total pending for the month.
+  * Tap "Mark Paid" (Cash or Bank / UPI) to record the bill or "Skip"
+    to dismiss for the month.
+- Repeat Monthly & Yearly Bills Card:
+  * Automatically spots recurring bills/subscriptions from past expenses
+    and lets you Keep or Mark Cancelled.
+
+
+10. PAST MONTHS (HISTORY & REPORTS)
+------------------------------------------------------------------------
+- Browse up to 12 months back with next/previous controls or dropdown.
+- Shows Total Family Spend, Budget Used/Remaining, Cash vs Bank / UPI
+  split, Private Spends (visible only to you), Category-wise Budget
+  breakdown, Member Contribution breakdown, and a full itemized list for
+  that month.
+- Share any past month's summary cleanly via WhatsApp/Copy.
+
+
+11. FAMILY & MY PROFILE
+------------------------------------------------------------------------
+- Family Screen:
+  * View and copy your 6-digit Family Invite Code (plus 1-tap Share to
+    WhatsApp).
+  * Update your Household Name and Monthly Family Budget Limit.
+  * See all family members joined to your home.
+- My Profile Screen:
+  * Edit Display Name, Profile Photo, and WhatsApp Number.
+  * Customize Sunday Brief Display Time (9 AM, 12 PM, 5 PM, 8 PM, or any
+    custom time).
+  * Switch App Theme between Light Mode and Dark Mode.
+  * Change Password and Logout safely.
+  * View and remove family members if needed.
+
+
+12. LIVE UPDATES, NOTIFICATIONS & HELPER CHAT
+------------------------------------------------------------------------
+- Updated Live Across Devices: Expenses, budgets, shopping items, and
+  market errands update live across every family member's screen.
+- In-App Notification Drawer & Mobile Alerts:
+  * Bell drawer collects unread market lists, overdue bills, unpaid
+    helpers, high budget alerts (>85%), and shopping list reminders.
+  * Includes "Clear All" and tap-to-jump navigation to the right screen.
+  * Opt-in mobile/browser alerts notify family members even when the app
+    is in the background (e.g., when someone sends a Bring Home list or
+    logs a spend).
+- Ask Spendli Helper Drawer:
+  * Floating helper button on desktop and quick access on mobile.
+  * Context-aware tap-to-ask questions for the current page (e.g., "How
+    much did we spend on groceries this month?", "Why was this month
+    higher than last month?") or type any spending question in plain
+    English.
+- Legal & Privacy Footer: Displays copyright and a modal Privacy Policy
+  view inside the app.
+========================================================================

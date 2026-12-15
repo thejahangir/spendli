@@ -19,7 +19,7 @@ async function generateWithAi(prompt: string): Promise<{
     try {
       const ai = new GoogleGenAI({ apiKey: geminiKey });
       const geminiModel =
-        process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash";
+        process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
       const res = await ai.models.generateContent({
         model: geminiModel,
         contents: prompt,
