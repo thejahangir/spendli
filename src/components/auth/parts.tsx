@@ -93,7 +93,7 @@ export function EmailField({ id, value, error, onChange }: EmailFieldProps) {
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
-          placeholder="anita@gmail.com"
+          placeholder="Enter your User ID"
           value={value}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? errorId : undefined}
