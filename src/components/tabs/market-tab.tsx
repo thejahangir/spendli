@@ -1107,7 +1107,7 @@ export function MarketTab({
                                   Have a paper list?
                                 </p>
                                 <p className="text-[11px] font-normal text-[#000000]/75">
-                                  Snap a photo - AI reads items &amp; quantities
+                                  Take a photo — Spendli reads items &amp; quantities
                                 </p>
                               </div>
                             </div>

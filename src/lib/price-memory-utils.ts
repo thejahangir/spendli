@@ -182,7 +182,7 @@ export function buildLocalPriceWhisper(
   summaries: GroupedPriceSummary[]
 ): string {
   if (summaries.length === 0) {
-    return "Save item prices while adding spends — AI will spotlight deals and price jumps here.";
+    return "Save item prices while adding spends — Spendli will spotlight deals and price jumps here.";
   }
 
   const biggestGap = [...summaries].sort(

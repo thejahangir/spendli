@@ -363,7 +363,7 @@ export function ShoppingTab({
           <EmptyState
             icon={ShoppingCart}
             title="Your family shopping list is empty"
-            description="Add milk, vegetables, or groceries above so everyone stays in sync."
+            description="Add milk, vegetables, or groceries above so everyone stays updated."
             actionLabel="Add first item"
             onAction={() => {
               document.getElementById("shopping-item-input")?.focus();
