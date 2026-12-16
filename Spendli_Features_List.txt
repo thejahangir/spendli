@@ -527,6 +527,7 @@ FOR THE OWNER: SUPER ADMIN (on a computer)
 - Announcements: Write a message for everyone, choose how many days, and stop it
   any time. It also goes out as a phone alert, and you see how many phones got
   it. If some did not, tap "Send to phones again".
+  Delete removes a message for good, for everyone.
 - Help for Users: Send someone a "choose a new password" email, or block and
   allow a login.
 - Admin Record: A list of what each admin did and when. It cannot be changed on

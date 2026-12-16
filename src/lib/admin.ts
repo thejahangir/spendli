@@ -133,6 +133,11 @@ export interface AdminLogRow {
 async function ask<T>(name: string, args: Record<string, unknown> = {}) {
   const { data, error } = await createClient().rpc(name, args);
   if (!error) return data as T;
+  if (error.code === "PGRST202") {
+    throw new FriendlyError(
+      "This needs the newest SQL file. Run it in Supabase first."
+    );
+  }
   throw new FriendlyError(
     error.message.includes("NOT_ADMIN")
       ? "Your login has ended. Please log in again."
@@ -208,6 +213,9 @@ export const sendToPhonesAgain = (id: string) =>
 
 export const stopAnnouncement = (id: string) =>
   ask<void>("admin_stop_announcement", { p_id: id });
+/** Gone from the app and from the list. Needs migration 021. */
+export const deleteAnnouncement = (id: string) =>
+  ask<void>("admin_delete_announcement", { p_id: id });
 export const blockUser = (id: string, block: boolean) =>
   ask<void>("admin_block", { p_user_id: id, p_block: block });
 export const getRecord = (page: number) =>

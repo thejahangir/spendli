@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState, type FormEvent } from "react";
+import { Trash2 } from "lucide-react";
 import {
   Loaded,
   Nothing,
@@ -16,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   announce,
+  deleteAnnouncement,
   getAnnouncements,
   getRecord,
   momentOf,
@@ -73,6 +75,9 @@ export function AnnouncementsPage() {
   const stopping = useSaving();
   const [done, setDone] = useState<SentAlert | null>(null);
   const again = useSaving();
+  const deleting = useSaving();
+  // The message that is about to be deleted, asked once more
+  const [deleteId, setDeleteId] = useState<string | null>(null);
   const [sentAgain, setSentAgain] = useState<SentAlert | null>(null);
 
   const changed = () => {
@@ -172,7 +177,7 @@ export function AnnouncementsPage() {
         </form>
       </Panel>
 
-      <ErrorNote text={stopping.error ?? again.error} />
+      <ErrorNote text={stopping.error ?? again.error ?? deleting.error} />
       {sentAgain && <PhoneResult result={sentAgain} />}
       <Loaded from={from}>
         {(list) => (
@@ -197,39 +202,97 @@ export function AnnouncementsPage() {
                         {momentOf(a.starts_at)} to {momentOf(a.ends_at)}
                       </p>
                     </div>
-                    {Date.parse(a.ends_at) > Date.now() ? (
-                      <div className="flex shrink-0 gap-2">
+                    {deleteId === a.id ? (
+                      <div
+                        role="group"
+                        aria-label="Delete this message?"
+                        className="flex shrink-0 flex-wrap items-center justify-end gap-2"
+                      >
+                        <span className="text-sm">Delete it for everyone?</span>
                         <Button
                           type="button"
                           size="sm"
-                          variant="outline"
-                          disabled={again.saving}
+                          variant="danger"
+                          disabled={deleting.saving}
                           onClick={async () => {
-                            setSentAgain(null);
-                            await again.save(async () =>
-                              setSentAgain(await sendToPhonesAgain(a.id))
-                            );
+                            if (
+                              await deleting.save(() =>
+                                deleteAnnouncement(a.id)
+                              )
+                            )
+                              from.reload();
+                            setDeleteId(null);
                           }}
                         >
-                          {again.saving ? "Sending..." : "Send to phones again"}
+                          {deleting.saving ? "Deleting..." : "Yes, delete"}
                         </Button>
                         <Button
                           type="button"
                           size="sm"
                           variant="outline"
-                          disabled={stopping.saving}
-                          onClick={async () => {
-                            if (
-                              await stopping.save(() => stopAnnouncement(a.id))
-                            )
-                              from.reload();
-                          }}
+                          disabled={deleting.saving}
+                          onClick={() => setDeleteId(null)}
                         >
-                          Stop showing
+                          Cancel
                         </Button>
                       </div>
                     ) : (
-                      <span className="text-xs text-[#000000]/75">Ended</span>
+                      <div className="flex shrink-0 items-center gap-2">
+                        {Date.parse(a.ends_at) > Date.now() ? (
+                          <>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              disabled={again.saving}
+                              onClick={async () => {
+                                setSentAgain(null);
+                                await again.save(async () =>
+                                  setSentAgain(await sendToPhonesAgain(a.id))
+                                );
+                              }}
+                            >
+                              {again.saving
+                                ? "Sending..."
+                                : "Send to phones again"}
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              disabled={stopping.saving}
+                              onClick={async () => {
+                                if (
+                                  await stopping.save(() =>
+                                    stopAnnouncement(a.id)
+                                  )
+                                )
+                                  from.reload();
+                              }}
+                            >
+                              Stop showing
+                            </Button>
+                          </>
+                        ) : (
+                          <span className="px-2 text-xs text-[#000000]/75">
+                            Ended
+                          </span>
+                        )}
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          aria-label={`Delete ${a.title}`}
+                          onClick={() => {
+                            deleting.setError(null);
+                            setDeleteId(a.id);
+                          }}
+                          className="text-[#c00c0c]"
+                        >
+                          <Trash2 />
+                          Delete
+                        </Button>
+                      </div>
                     )}
                   </li>
                 ))}
@@ -250,6 +313,7 @@ const ACTIONS: Record<string, string> = {
   password_email: "Asked for a password email",
   announce: "Showed a message to everyone",
   announce_stop: "Stopped a message",
+  announce_delete: "Deleted a message",
 };
 
 export function RecordPage() {
