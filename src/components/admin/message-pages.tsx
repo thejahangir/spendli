@@ -19,6 +19,7 @@ import {
   getAnnouncements,
   getRecord,
   momentOf,
+  sendToPhonesAgain,
   stopAnnouncement,
   type SentAlert,
 } from "@/lib/admin";
@@ -37,12 +38,28 @@ const ALERT_PROBLEMS = {
   "not-read": "the list of phones could not be read. Please try again later.",
 };
 
-function doneText({ sent = 0, phones = 0, problem }: SentAlert): string {
-  if (problem)
-    return `It is shown in the app. Phone alerts were not sent, because ${ALERT_PROBLEMS[problem]}`;
-  if (!phones)
-    return "It is shown in the app. No phone has alerts on yet. People turn them on in My Profile.";
-  return `It is shown in the app and was sent to ${sent} of ${phones} ${phones === 1 ? "phone" : "phones"}.`;
+/** What happened, and whether phones really got it */
+function PhoneResult({ result }: { result: SentAlert }) {
+  const { sent = 0, phones = 0, problem } = result;
+  if (problem || !phones || !sent) {
+    return (
+      <ErrorNote
+        text={`It is shown in the app, but not on phones: ${
+          problem
+            ? ALERT_PROBLEMS[problem]
+            : phones
+              ? `none of the ${phones} phones took it.`
+              : "no phone has alerts on yet. People turn them on in My Profile."
+        }`}
+      />
+    );
+  }
+  return (
+    <p role="status" className="text-sm font-medium text-[#008000]">
+      Sent to {sent} of {phones} {phones === 1 ? "phone" : "phones"}. It is also
+      shown in the app.
+    </p>
+  );
 }
 
 export function AnnouncementsPage() {
@@ -54,7 +71,9 @@ export function AnnouncementsPage() {
   const [checking, setChecking] = useState(false);
   const { saving, error, setError, save } = useSaving();
   const stopping = useSaving();
-  const [done, setDone] = useState<string | null>(null);
+  const [done, setDone] = useState<SentAlert | null>(null);
+  const again = useSaving();
+  const [sentAgain, setSentAgain] = useState<SentAlert | null>(null);
 
   const changed = () => {
     setChecking(false);
@@ -77,7 +96,7 @@ export function AnnouncementsPage() {
       result = await announce(title, body, days);
     });
     if (isShown) {
-      setDone(doneText(result));
+      setDone(result);
       setTitle("");
       setBody("");
       from.reload();
@@ -141,11 +160,7 @@ export function AnnouncementsPage() {
               Please read it once more, then click &ldquo;Yes, show it&rdquo;.
             </p>
           )}
-          {done && (
-            <p role="status" className="text-sm font-medium text-[#008000]">
-              {done}
-            </p>
-          )}
+          {done && <PhoneResult result={done} />}
           <ErrorNote text={error} />
           <Button type="submit" disabled={saving}>
             {saving
@@ -157,7 +172,8 @@ export function AnnouncementsPage() {
         </form>
       </Panel>
 
-      <ErrorNote text={stopping.error} />
+      <ErrorNote text={stopping.error ?? again.error} />
+      {sentAgain && <PhoneResult result={sentAgain} />}
       <Loaded from={from}>
         {(list) => (
           <Panel title="Messages so far">
@@ -182,18 +198,36 @@ export function AnnouncementsPage() {
                       </p>
                     </div>
                     {Date.parse(a.ends_at) > Date.now() ? (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        disabled={stopping.saving}
-                        onClick={async () => {
-                          if (await stopping.save(() => stopAnnouncement(a.id)))
-                            from.reload();
-                        }}
-                      >
-                        Stop showing
-                      </Button>
+                      <div className="flex shrink-0 gap-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={again.saving}
+                          onClick={async () => {
+                            setSentAgain(null);
+                            await again.save(async () =>
+                              setSentAgain(await sendToPhonesAgain(a.id))
+                            );
+                          }}
+                        >
+                          {again.saving ? "Sending..." : "Send to phones again"}
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={stopping.saving}
+                          onClick={async () => {
+                            if (
+                              await stopping.save(() => stopAnnouncement(a.id))
+                            )
+                              from.reload();
+                          }}
+                        >
+                          Stop showing
+                        </Button>
+                      </div>
                     ) : (
                       <span className="text-xs text-[#000000]/75">Ended</span>
                     )}

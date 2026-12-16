@@ -184,23 +184,27 @@ export interface SentAlert {
   problem?: "no-keys" | "no-sql" | "not-read";
 }
 
-export async function announce(
-  title: string,
-  body: string,
-  days: number
-): Promise<SentAlert> {
+async function sendAnnouncement(message: object): Promise<SentAlert> {
   const response = await fetch("/api/admin/announce", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ title, body, days }),
+    body: JSON.stringify(message),
   });
   if (response.ok) return await response.json();
   throw new FriendlyError(
     response.status === 403
       ? "Your login has ended. Please log in again."
-      : "Could not do this. Check your internet and try again."
+      : response.status === 504
+        ? "The phones took too long to answer. The message is shown in the app, but some phones may not have got it."
+        : "Could not do this. Check your internet and try again."
   );
 }
+
+export const announce = (title: string, body: string, days: number) =>
+  sendAnnouncement({ title, body, days });
+/** Only the phone alert, for a message that is in the app already */
+export const sendToPhonesAgain = (id: string) =>
+  sendAnnouncement({ again: id });
 
 export const stopAnnouncement = (id: string) =>
   ask<void>("admin_stop_announcement", { p_id: id });

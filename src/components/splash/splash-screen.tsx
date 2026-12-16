@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Heart, IndianRupee, ReceiptText, ShoppingBag } from "lucide-react";
 import { SPLASH_SEEN_KEY } from "@/lib/splash";
 import styles from "./splash.module.css";
@@ -35,6 +35,16 @@ export function SplashScreen({ ready }: { ready: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const [stage, setStage] = useState<"shown" | "leaving" | "gone">("shown");
   const [slow, setSlow] = useState(false);
+
+  // Pulling down loads the page again. That is not opening Spendli, so the
+  // grey boxes of the page are enough.
+  useLayoutEffect(() => {
+    try {
+      if (window.sessionStorage.getItem(SPLASH_SEEN_KEY)) setStage("gone");
+    } catch {
+      // Then they see it
+    }
+  }, []);
 
   useEffect(() => {
     if (ready) return;

@@ -18,23 +18,43 @@ export async function POST(request: NextRequest) {
     string,
     unknown
   > | null;
-  const title = typeof body?.title === "string" ? body.title.trim() : "";
-  const text = typeof body?.body === "string" ? body.body.trim() : "";
-  const days = Math.min(Math.max(Math.round(Number(body?.days)) || 1, 1), 90);
-
-  // The database checks that this is an admin, and writes it in the record
   const admin = await createClient();
-  const { error } = await admin.rpc("admin_announce", {
-    p_title: title,
-    p_body: text,
-    p_days: days,
-  });
-  if (error) {
-    const notAdmin = /NOT_ADMIN|permission denied/.test(error.message);
-    return NextResponse.json(
-      { error: notAdmin ? "NOT_ADMIN" : "NOT_SAVED" },
-      { status: notAdmin ? 403 : 400 }
-    );
+
+  let title = typeof body?.title === "string" ? body.title.trim() : "";
+  let text = typeof body?.body === "string" ? body.body.trim() : "";
+  let days = Math.min(Math.max(Math.round(Number(body?.days)) || 1, 1), 90);
+
+  if (body?.again) {
+    // Only to the phones once more. The text is the one people see in the app.
+    const { data: isAdmin } = await admin.rpc("is_admin");
+    if (isAdmin !== true) {
+      return NextResponse.json({ error: "NOT_ADMIN" }, { status: 403 });
+    }
+    const { data: shown } = await admin
+      .from("announcements")
+      .select("title, body, ends_at")
+      .eq("id", String(body.again))
+      .maybeSingle();
+    if (!shown) {
+      return NextResponse.json({ error: "ENDED" }, { status: 400 });
+    }
+    title = shown.title;
+    text = shown.body;
+    days = (Date.parse(shown.ends_at) - Date.now()) / 86_400_000;
+  } else {
+    // The database checks that this is an admin, and writes it in the record
+    const { error } = await admin.rpc("admin_announce", {
+      p_title: title,
+      p_body: text,
+      p_days: days,
+    });
+    if (error) {
+      const notAdmin = /NOT_ADMIN|permission denied/.test(error.message);
+      return NextResponse.json(
+        { error: notAdmin ? "NOT_ADMIN" : "NOT_SAVED" },
+        { status: notAdmin ? 403 : 400 }
+      );
+    }
   }
 
   if (!pushIsReady()) return NextResponse.json({ problem: "no-keys" });
@@ -50,7 +70,7 @@ export async function POST(request: NextRequest) {
   // message has ended. Alert services keep nothing longer than 28 days.
   const options = {
     urgency: "high" as const,
-    TTL: Math.min(days, 28) * 86_400,
+    TTL: Math.max(Math.round(Math.min(days, 28) * 86_400), 60),
   };
   const done = new Set<string>();
   let sent = 0;
