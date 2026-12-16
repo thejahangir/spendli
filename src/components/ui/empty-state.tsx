@@ -29,7 +29,7 @@ export function EmptyState({
 
   return (
     <Card className="border-dashed border-[#DFE3E8] bg-[#F8F9FA]">
-      <CardContent className="flex flex-col items-center justify-center space-y-3 px-5 py-9 text-center">
+      <CardContent className="flex flex-col items-center justify-center space-y-3 px-5 py-9 sm:pt-9 text-center">
         <div
           className={`flex h-12 w-12 items-center justify-center rounded-2xl ${badgeClasses}`}
         >

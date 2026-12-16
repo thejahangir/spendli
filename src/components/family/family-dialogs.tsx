@@ -68,7 +68,7 @@ export function RequestsCard({
                     disabled={saving}
                     aria-label={`Do not allow ${request.full_name}`}
                     onClick={() => answer(request, false)}
-                    className="text-sm sm:text-sm"
+                    
                   >
                     No
                   </Button>
@@ -77,7 +77,7 @@ export function RequestsCard({
                     disabled={saving}
                     aria-label={`Allow ${request.full_name}`}
                     onClick={() => answer(request, true)}
-                    className="text-sm sm:text-sm"
+                    
                   >
                     Allow
                   </Button>

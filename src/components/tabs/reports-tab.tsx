@@ -25,6 +25,7 @@ import { YearView } from "@/components/reports/year-view";
 import { SummaryShareModal } from "@/components/summary-share-modal";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { PageTitle } from "@/components/ui/page-title";
 import { Progress } from "@/components/ui/progress";
 import { SelectMenu } from "@/components/ui/select-menu";
 import { SkeletonCard } from "@/components/ui/skeleton-card";
@@ -174,24 +175,25 @@ export function ReportsTab({
 
   return (
     <div className="space-y-4 sm:space-y-6">
+      <PageTitle
+        title="Past Months Summary"
+        detail="See where your money went"
+      >
+        {!year && ready && spends.length > 0 && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setShareOpen(true)}
+            className="shrink-0 px-4"
+          >
+            <Share2 className="h-4 w-4 text-[#390099]" />
+            Share
+          </Button>
+        )}
+      </PageTitle>
+
       <Card>
         <CardContent className="space-y-3 pt-5 sm:pt-6">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-xl font-medium text-[#000000]">
-              Past Months Summary
-            </h2>
-            {!year && ready && spends.length > 0 && (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setShareOpen(true)}
-                className="px-4 text-sm sm:text-sm"
-              >
-                <Share2 className="h-4 w-4 text-[#390099]" />
-                Share
-              </Button>
-            )}
-          </div>
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex gap-2">
               <Pill active={!year} onClick={() => setYear(null)}>

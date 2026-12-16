@@ -158,7 +158,7 @@ function ShareContent({
           <Button
             type="button"
             variant="outline"
-            className="px-2 text-sm sm:text-sm"
+            className="px-2"
             onClick={() =>
               window.open(
                 buildWhatsAppUrl(buildShareText(data)),
@@ -173,7 +173,7 @@ function ShareContent({
           <Button
             type="button"
             variant="outline"
-            className="px-2 text-sm sm:text-sm"
+            className="px-2"
             onClick={() =>
               run(async () => {
                 await navigator.clipboard.writeText(buildShareText(data));

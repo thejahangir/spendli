@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonVariants } from "@/components/ui/button";
 import {
   useCallback,
   useEffect,
@@ -14,10 +15,10 @@ import {
   Calendar,
   CalendarClock,
   Home,
+  Info,
   Menu,
   Package,
   PlusCircle,
-  ShieldCheck,
   ShoppingBag,
   ShoppingCart,
   Sparkles,
@@ -44,7 +45,7 @@ import type {
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { formatCurrency, getMonthRange, getTodayIso } from "@/lib/utils";
 import { AuthScreen } from "@/components/auth/auth-screen";
-import { rememberLogin } from "@/lib/last-login";
+import { forgetLastLogin, rememberLogin } from "@/lib/last-login";
 import { OnboardingScreen } from "@/components/onboarding/onboarding-screen";
 import { HomeTab, type AppTabId } from "@/components/tabs/home-tab";
 import { AddTab } from "@/components/tabs/add-tab";
@@ -55,6 +56,7 @@ import { ShoppingTab } from "@/components/tabs/shopping-tab";
 import { MarketTab } from "@/components/tabs/market-tab";
 import { ReportsTab } from "@/components/tabs/reports-tab";
 import { FamilyTab } from "@/components/tabs/family-tab";
+import { AboutView } from "@/components/about/about-view";
 import { ProfileView } from "@/components/profile-view";
 import { NotificationsDrawer } from "@/components/notifications-drawer";
 import { UserAvatarMenu } from "@/components/user-avatar-menu";
@@ -62,6 +64,7 @@ import { AskSpendliPanel } from "@/components/ask-spendli-card";
 import { forgetChat } from "@/components/ask-spendli/chat-types";
 import { PWAInstallButton } from "@/components/pwa-install-button";
 import { UndoToast } from "@/components/ui/undo-toast";
+import { movePage } from "@/lib/page-move";
 import { useExpenseDelete } from "@/lib/use-expense-delete";
 import { deleteBudget, deleteGoal } from "@/lib/budget-actions";
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
@@ -92,12 +95,6 @@ import {
 import { useDelayedDelete } from "@/lib/use-delayed-delete";
 import { useMarketListDelete } from "@/lib/use-market-list-delete";
 import { DashboardSkeleton } from "@/components/ui/skeleton-card";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 
 const DESKTOP_NAV_ITEMS: Array<{
   id: AppTabId;
@@ -166,6 +163,13 @@ const DESKTOP_NAV_ITEMS: Array<{
     id: "forecast",
     label: "Upcoming Bills",
     icon: Sparkles,
+    iconBg: "bg-[#9e0059]/10",
+    iconColor: "text-[#9e0059]",
+  },
+  {
+    id: "about",
+    label: "About Spendli",
+    icon: Info,
     iconBg: "bg-[#9e0059]/10",
     iconColor: "text-[#9e0059]",
   },
@@ -273,20 +277,30 @@ export function SpendliApp() {
     unsavedRef.current = unsaved;
   }, []);
   const [leaveTo, setLeaveTo] = useState<AppTabId | null>(null);
-  const setActiveTab = useCallback((tab: AppTabId) => {
-    if (unsavedRef.current && tab !== "profile") setLeaveTo(tab);
-    else changeTab(tab);
+  const activeTabRef = useRef(activeTab);
+  useEffect(() => {
+    activeTabRef.current = activeTab;
+  }, [activeTab]);
+  const goToTab = useCallback((tab: AppTabId) => {
+    movePage(activeTabRef.current, tab, () => changeTab(tab));
   }, []);
+  const setActiveTab = useCallback(
+    (tab: AppTabId) => {
+      if (unsavedRef.current && tab !== "profile") setLeaveTo(tab);
+      else goToTab(tab);
+    },
+    [goToTab]
+  );
   const [loggingOut, setLoggingOut] = useState(false);
   // Opened from the "Forgot password" email
   const [resetting, setResetting] = useState(false);
   const [resetFailed, setResetFailed] = useState(false);
+  const [accountDeleted, setAccountDeleted] = useState(false);
   const [focusJarId, setFocusJarId] = useState<string | null>(null);
   // Budget to start with when Add Spend is opened from a budget
   const [addToJarId, setAddToJarId] = useState<string | null>(null);
   const [reportsThisMonth, setReportsThisMonth] = useState(false);
   const clearFocusJar = useCallback(() => setFocusJarId(null), []);
-  const [privacyOpen, setPrivacyOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [askOpen, setAskOpen] = useState(false);
   const closeAsk = useCallback(() => setAskOpen(false), []);
@@ -769,6 +783,12 @@ export function SpendliApp() {
     return true;
   }
 
+  async function handleAccountDeleted() {
+    await handleSignOut();
+    forgetLastLogin();
+    setAccountDeleted(true);
+  }
+
   const logOutDialog = loggingOut && (
     <LogOutDialog
       unsaved={unsavedRef.current}
@@ -841,14 +861,14 @@ export function SpendliApp() {
                 setLoading(true);
                 loadWorkspace();
               }}
-              className="min-h-[48px] rounded-xl bg-[#390099] px-5 py-2.5 text-sm font-medium text-[#FFFFFF] hover:bg-[#2a0073]"
+              className={buttonVariants()}
             >
               Try Again
             </button>
             <button
               type="button"
               onClick={() => setLoggingOut(true)}
-              className="min-h-[48px] rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-5 py-2.5 text-sm font-medium text-[#000000] hover:bg-[#F8F9FA]"
+              className={buttonVariants({ variant: "outline" })}
             >
               Log Out
             </button>
@@ -863,8 +883,10 @@ export function SpendliApp() {
     return (
       <AuthScreen
         resetFailed={resetFailed}
+        accountDeleted={accountDeleted}
         onAuthSuccess={() => {
           setResetFailed(false);
+          setAccountDeleted(false);
           // Keeps "start a family" from flashing by while the family is found
           setLoading(true);
           loadWorkspace();
@@ -988,7 +1010,7 @@ export function SpendliApp() {
     ? createPortal(
         <>
           <div
-              className={`fixed inset-0 z-[90] bg-black/40 backdrop-blur-[1px] md:hidden transition-opacity duration-300 ${
+              className={`page-menu-shade fixed inset-0 z-[90] bg-black/40 backdrop-blur-[1px] md:hidden transition-opacity duration-300 ${
                 mobileMenuOpen ? "opacity-100" : "pointer-events-none opacity-0"
               }`}
               onClick={() => setMobileMenuOpen(false)}
@@ -998,7 +1020,7 @@ export function SpendliApp() {
           <aside
             aria-label="Mobile Sidebar Menu"
             aria-hidden={!mobileMenuOpen}
-            className={`fixed inset-y-0 left-0 z-[100] flex w-[280px] max-w-[85vw] flex-col border-r border-[#DFE3E8] bg-[#FFFFFF] text-[#000000] shadow-2xl transition-all duration-300 ease-out md:hidden ${
+            className={`page-menu fixed inset-y-0 left-0 z-[100] flex w-[280px] max-w-[85vw] flex-col border-r border-[#DFE3E8] bg-[#FFFFFF] text-[#000000] shadow-2xl transition-all duration-300 ease-out md:hidden ${
               mobileMenuOpen
                 ? "visible translate-x-0 opacity-100"
                 : "invisible pointer-events-none -translate-x-full opacity-0"
@@ -1074,13 +1096,13 @@ export function SpendliApp() {
         <UnsavedDialog
           onStay={() => setLeaveTo(null)}
           onLeave={() => {
-            changeTab(leaveTo);
+            goToTab(leaveTo);
             setLeaveTo(null);
           }}
         />
       )}
       {/* Desktop/Tablet Sidebar Navigation */}
-      <aside className="hidden md:block md:w-[260px] md:shrink-0 md:border-r md:border-dashed md:border-[#919EAB]/30 md:bg-[#FFFFFF]">
+      <aside className="page-side hidden md:block md:w-[260px] md:shrink-0 md:border-r md:border-dashed md:border-[#919EAB]/30 md:bg-[#FFFFFF] dark:md:!bg-[#1e293b]">
         <div className="flex h-screen flex-col md:sticky md:top-0">
         <div className="flex flex-col gap-1 px-5 py-5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1127,7 +1149,7 @@ export function SpendliApp() {
       {/* Fluid Main Content Wrapper */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Fluid Sticky Header */}
-        <header className="sticky top-0 z-30 border-b border-dashed border-[#919EAB]/25 bg-[#F4F6F8]/90 px-4 py-2.5 backdrop-blur-md sm:px-6 lg:px-8 xl:px-10 md:py-4">
+        <header className="page-header sticky top-0 z-30 border-b border-dashed border-[#919EAB]/25 bg-[#F4F6F8]/90 px-4 py-2.5 backdrop-blur-md sm:px-6 lg:px-8 xl:px-10 md:py-4">
           <div className="relative flex w-full items-center justify-between gap-2 sm:gap-3">
             <div className="flex items-center md:hidden">
               <button
@@ -1152,9 +1174,12 @@ export function SpendliApp() {
             />
 
             <div className="hidden items-center gap-3 md:flex">
-              <h2 className="text-xl font-medium tracking-tight text-[#000000]">
-                {activeNavTitle}
-              </h2>
+              {/* The other pages start with their own title */}
+              {["home", "profile", "about"].includes(activeTab) && (
+                <h2 className="text-xl font-medium tracking-tight text-[#000000]">
+                  {activeNavTitle}
+                </h2>
+              )}
               <span
                 title="Updates live for your whole family"
                 className="inline-flex items-center gap-1.5 rounded-full border border-[#DFE3E8] bg-[#FFFFFF] px-2.5 py-0.5 text-[11px] font-medium text-[#000000]/75"
@@ -1458,7 +1483,17 @@ export function SpendliApp() {
               onUnsaved={noteUnsaved}
               onOpenFamily={() => setActiveTab("family")}
               onRefresh={loadWorkspace}
+              alone={members.length < 2}
+              onOpenReports={() => setActiveTab("reports")}
               onSignOut={() => setLoggingOut(true)}
+              onDeleted={handleAccountDeleted}
+            />
+          )}
+
+          {activeTab === "about" && (
+            <AboutView
+              onNavigateTab={setActiveTab}
+              onOpenAsk={() => setAskOpen(true)}
             />
           )}
 
@@ -1479,63 +1514,8 @@ export function SpendliApp() {
             />
           )}
 
-          {/* Footer: privacy promise and copyright only */}
-          <footer className="mt-auto flex shrink-0 flex-col items-center pt-4 text-center">
-            <span
-              aria-hidden="true"
-              className="h-1 w-12 rounded-full bg-gradient-to-r from-[#390099] via-[#9e0059] to-[#ff5400]"
-            />
-            <button
-              type="button"
-              onClick={() => setPrivacyOpen(true)}
-              className="group mt-2 inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-xs font-normal text-[#000000]/75 transition-colors hover:bg-[#390099]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#390099]"
-            >
-              <ShieldCheck className="h-4 w-4 shrink-0 text-[#390099]" />
-              <span>
-                Private to your family.{" "}
-                <span className="font-medium text-[#390099] underline-offset-4 group-hover:underline">
-                  Privacy Policy
-                </span>
-              </span>
-            </button>
-            <p className="text-xs font-normal text-[#000000]/65">
-              © 2026-27 Jahangir A
-            </p>
-          </footer>
         </main>
       </div>
-
-      <Dialog open={privacyOpen} onOpenChange={setPrivacyOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5 text-[#9e0059]" />
-              Spendli Privacy Policy
-            </DialogTitle>
-          </DialogHeader>
-          <div className="mt-3 space-y-3 text-sm font-normal text-[#000000]">
-            <p>
-              <span className="font-medium">Private Family Data:</span>{" "}
-              Your expenses, Monthly Budgets, helper &amp; monthly pay records, shopping
-              list, and Bring Home lists are kept strictly inside your own family
-              account.
-            </p>
-            <p>
-              <span className="font-medium">Personal Spends:</span>{" "}
-              Spends marked as Private Pocket are visible only to the person who
-              added them and hidden from other family members.
-            </p>
-            <p>
-              <span className="font-medium">Bill &amp; List Photos:</span>{" "}
-              Photos you snap for bills or handwritten lists are used only to
-              read items and totals for your home, and are never shared or sold.
-            </p>
-            <div className="border-t border-dashed border-[#DFE3E8] pt-3 text-xs text-[#000000]">
-              Copyright © 2026-27 Jahangir A. Crafted by Jahangir A
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
 
       {/* Mobile Floating Dock Navigation Bar */}
       <AskSpendliPanel
@@ -1565,7 +1545,7 @@ export function SpendliApp() {
 
       <nav
         aria-label="Mobile Navigation"
-        className={`fixed bottom-3 left-3 right-3 z-40 rounded-[26px] border bg-[#FFFFFF]/95 px-1.5 py-1.5 shadow-[0_12px_32px_-8px_rgba(15,23,42,0.18)] backdrop-blur-xl transition-colors md:hidden ${
+        className={`page-dock fixed bottom-3 left-3 right-3 z-40 rounded-[26px] border bg-[#FFFFFF]/95 px-1.5 py-1.5 shadow-[0_12px_32px_-8px_rgba(15,23,42,0.18)] backdrop-blur-xl transition-colors md:hidden ${
           askOpen ? "border-[#390099]/40" : "border-[#E6EAF0]/90"
         }`}
       >
@@ -1574,7 +1554,7 @@ export function SpendliApp() {
             const Icon = item.icon;
             const active = activeTab === item.id;
             const activeClass = active
-              ? "bg-[#9e0059]/10 text-[#9e0059]"
+              ? "text-[#9e0059]"
               : "bg-transparent text-[#000000] hover:bg-[#F4F6F8]";
             const userInitial = (profile.full_name || "U")
               .trim()
@@ -1589,8 +1569,14 @@ export function SpendliApp() {
                   setAskOpen(false);
                   setActiveTab(item.id);
                 }}
-                className={`relative flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1.5 text-[11px] font-medium transition-all ${activeClass}`}
+                className={`relative isolate flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1.5 text-[11px] font-medium transition-all ${activeClass}`}
               >
+                {active && (
+                  <span
+                    aria-hidden
+                    className="page-pill absolute inset-0 -z-10 rounded-2xl bg-[#9e0059]/10"
+                  />
+                )}
                 {item.id === "profile" ? (
                   profile.avatar_url ? (
                     /* eslint-disable-next-line @next/next/no-img-element */
@@ -1656,7 +1642,7 @@ export function SpendliApp() {
             const Icon = item.icon;
             const active = activeTab === item.id;
             const activeClass = active
-              ? "bg-[#9e0059]/10 text-[#9e0059]"
+              ? "text-[#9e0059]"
               : "bg-transparent text-[#000000] hover:bg-[#F4F6F8]";
             const userInitial = (profile.full_name || "U")
               .trim()
@@ -1671,8 +1657,14 @@ export function SpendliApp() {
                   setAskOpen(false);
                   setActiveTab(item.id);
                 }}
-                className={`relative flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1.5 text-[11px] font-medium transition-all ${activeClass}`}
+                className={`relative isolate flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1.5 text-[11px] font-medium transition-all ${activeClass}`}
               >
+                {active && (
+                  <span
+                    aria-hidden
+                    className="page-pill absolute inset-0 -z-10 rounded-2xl bg-[#9e0059]/10"
+                  />
+                )}
                 {item.id === "profile" ? (
                   profile.avatar_url ? (
                     /* eslint-disable-next-line @next/next/no-img-element */

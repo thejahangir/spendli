@@ -91,7 +91,7 @@ export function AuthLayout({ title, showPoints, children }: AuthLayoutProps) {
     <main className="flex overflow-x-clip min-h-dvh w-full flex-col bg-[#F8F9FA] text-[#000000] md:items-center md:justify-center md:p-4">
       <div className="flex flex-1 flex-col md:grid md:min-h-[560px] md:flex-none md:w-full md:max-w-4xl md:grid-cols-2 md:overflow-hidden md:rounded-[28px] md:shadow-[0_20px_50px_-20px_rgba(57,0,153,0.35)]">
         <div className="bg-gradient-to-br from-[#390099] via-[#9e0059] to-[#ff5400] px-5 pb-14 pt-5 text-center max-md:[@media(max-height:640px)]:pt-3 text-[#FFFFFF] md:flex md:flex-col md:justify-center md:p-10 md:text-left">
-          <span className="inline-block rounded-2xl bg-white px-4 py-1.5 md:self-start md:py-2">
+          <span className="inline-block rounded-2xl bg-white px-4 py-1.5 max-md:[@media(max-height:580px)]:hidden md:self-start md:py-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/icons/logo-spendli.png"

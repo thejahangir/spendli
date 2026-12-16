@@ -1,0 +1,354 @@
+import type { AppTabId } from "@/components/tabs/home-tab";
+
+/** Who is behind Spendli. Everything shown to people about this is kept here. */
+export const ABOUT = {
+  company: "Spendli",
+  credit: "Concept, Design, Developed by Jahangir A",
+  year: 2026,
+  // The same as in package.json
+  version: "0.1.0",
+  // Not real yet. Put in the real ones before anyone else uses the app.
+  email: "support@spendli.com",
+  phone: "+91 88888 88888",
+};
+
+/** The day the Privacy Policy or Terms of Use last changed */
+export const POLICY_DATE = "16 December 2026";
+
+export interface TextPart {
+  title: string;
+  text: string[];
+}
+
+export type QuestionGroup =
+  "Money" | "Family" | "Bills & Alerts" | "My Account";
+
+export const QUESTION_GROUPS: QuestionGroup[] = [
+  "Money",
+  "Family",
+  "Bills & Alerts",
+  "My Account",
+];
+
+export interface Question extends TextPart {
+  group: QuestionGroup;
+  /** Other words people may search with */
+  words?: string;
+  /** The page where they can do it */
+  open?: { tab: AppTabId; label: string };
+}
+
+export const QUESTIONS: Question[] = [
+  {
+    group: "Money",
+    title: "I added a wrong spend. How do I fix it?",
+    text: [
+      "Open Past Months, choose the month, and tap the spend. You can change or delete the ones you added. Your cash or bank balance is corrected too.",
+    ],
+    words: "mistake edit change delete remove correct",
+    open: { tab: "reports", label: "Open Past Months" },
+  },
+  {
+    group: "Money",
+    title: "What is Private Pocket?",
+    text: [
+      "It is for spends you want to keep to yourself, like a gift. On Add Spend, open More Details and choose Private Pocket. Your family does not see that spend or its bill photo, and gets no alert. The cash or bank balance of the family still goes down.",
+    ],
+    words: "secret hide hidden",
+    open: { tab: "add", label: "Open Add Spend" },
+  },
+  {
+    group: "Money",
+    title: "Can Spendli see or move my bank money?",
+    text: [
+      "No. Spendli is not joined to your bank. The cash and bank amounts are only what your family types in and the spends you add.",
+    ],
+    words: "upi account safe balance cash",
+  },
+  {
+    group: "Money",
+    title: "How do I set a budget?",
+    text: [
+      "Open Monthly Budgets and tap New Budget. Pick a name like Groceries and how much you want to spend each month. Spendli tells you when it is almost used up.",
+    ],
+    words: "limit savings goal",
+    open: { tab: "jars", label: "Open Monthly Budgets" },
+  },
+  {
+    group: "Money",
+    title: "Can I get a copy of our spends?",
+    text: [
+      "Yes. Open Past Months, choose a month, and download the file. It opens in Excel.",
+    ],
+    words: "download export excel backup save",
+    open: { tab: "reports", label: "Open Past Months" },
+  },
+  {
+    group: "Family",
+    title: "How do I add my family?",
+    text: [
+      "Open Family and tap Invite. Send them the link or the family code on WhatsApp. They make their own account and ask to join. Then a family head taps Allow.",
+    ],
+    words: "invite join member code husband wife parents",
+    open: { tab: "family", label: "Open Family" },
+  },
+  {
+    group: "Family",
+    title: "Who can see my spends?",
+    text: [
+      "Only the people in your family on Spendli. When someone asks to join, a family head has to say yes first.",
+      "Spends you mark as Private Pocket are seen only by you.",
+    ],
+    words: "privacy safe hide private",
+  },
+  {
+    group: "Family",
+    title: "What can a family head do?",
+    text: [
+      "Let new people in, remove someone, and change the family code. Whoever started the family is a family head, and can make others family head too.",
+    ],
+    words: "admin owner remove member",
+    open: { tab: "family", label: "Open Family" },
+  },
+  {
+    group: "Family",
+    title: "What happens if I leave the family?",
+    text: [
+      "The shared spends you added stay with the family. Your private spends stay hidden. To come back, you need the family code and a yes from a family head.",
+    ],
+    words: "exit quit",
+    open: { tab: "family", label: "Open Family" },
+  },
+  {
+    group: "Bills & Alerts",
+    title: "How do I stop alerts?",
+    text: [
+      "Open My Profile and look for Alerts. Turn them off on this phone, or choose only the kinds you want.",
+    ],
+    words: "notification mute off sound",
+    open: { tab: "profile", label: "Open My Profile" },
+  },
+  {
+    group: "Bills & Alerts",
+    title: "Why am I not getting alerts?",
+    text: [
+      "Open My Profile and check that alerts are on for this phone. Also check that your phone allows alerts from Spendli.",
+      "On an iPhone, add Spendli to the Home Screen first.",
+    ],
+    words: "notification missing not working",
+    open: { tab: "profile", label: "Open My Profile" },
+  },
+  {
+    group: "Bills & Alerts",
+    title: "Does Spendli pay my bills?",
+    text: [
+      "No. It reminds you when a bill is due. You pay it the way you always do, then tap Pay in Spendli to note it. It shows up again on the next date.",
+    ],
+    words: "electricity rent payment reminder",
+    open: { tab: "forecast", label: "Open Upcoming Bills" },
+  },
+  {
+    group: "Bills & Alerts",
+    title: "How do I take off days my helper was absent?",
+    text: [
+      "Open Helpers & Monthly Pay and tap Absent today, or pick another day. Spendli takes those days off the pay.",
+    ],
+    words: "maid cook driver milkman salary leave holiday",
+    open: { tab: "vendors", label: "Open Helpers" },
+  },
+  {
+    group: "My Account",
+    title: "Can I use Spendli on two phones?",
+    text: [
+      "Yes. Log in with the same email and password on both. If you change your password, your other phones are logged out.",
+    ],
+    words: "device tablet computer laptop login",
+  },
+  {
+    group: "My Account",
+    title: "I forgot my password. What do I do?",
+    text: [
+      "On the Log In page, tap Forgot password? and enter your email. Open the link we send you on the same phone, and choose a new password.",
+    ],
+    words: "reset login cannot",
+  },
+  {
+    group: "My Account",
+    title: "Does it work without internet?",
+    text: [
+      "You need internet to save a spend or see what your family added. In Shopping List, your ticks are kept on your phone if the internet is weak, and saved when it is back.",
+    ],
+    words: "offline network",
+  },
+  {
+    group: "My Account",
+    title: "How do I delete my account?",
+    text: [
+      "Open My Profile and tap Delete my account at the bottom. Spendli tells you what will go, and offers you a copy first.",
+    ],
+    words: "remove close erase data",
+    open: { tab: "profile", label: "Open My Profile" },
+  },
+];
+
+/** The newest first. Add to the top when something changes. */
+export const WHATS_NEW: { date: string; title: string; text: string }[] = [
+  {
+    date: "16 December 2026",
+    title: "Pages slide in smoothly",
+    text: "Moving around the app now feels softer and quicker to follow.",
+  },
+  {
+    date: "16 December 2026",
+    title: "Help is easier to find",
+    text: "Search common questions here, or write to us with one tap.",
+  },
+  {
+    date: "16 December 2026",
+    title: "Neater buttons",
+    text: "The main buttons are smaller, slimmer and the same on every page.",
+  },
+  {
+    date: "16 December 2026",
+    title: "Ask Spendli can do more",
+    text: "Tell it to add a spend or set a budget, and ask in your own language.",
+  },
+  {
+    date: "16 December 2026",
+    title: "Bills come back by themselves",
+    text: "Add a bill once. After you pay it, it shows up on the next date.",
+  },
+  {
+    date: "16 December 2026",
+    title: "See a whole year together",
+    text: "Past Months shows the year's total and your highest month.",
+  },
+  {
+    date: "13 December 2026",
+    title: "Spendli is here",
+    text: "The first version, with spends, budgets and lists for the family.",
+  },
+];
+
+/** The main points, shown above the full text */
+export const PRIVACY_BRIEF = [
+  "Only your family sees what you add. Private Pocket is only for you.",
+  "We do not sell your data, and we do not show ads.",
+  "Bill photos and some questions go to an AI service to be read.",
+  "You can download a copy or delete your account at any time.",
+];
+
+export const TERMS_BRIEF = [
+  "Spendli keeps records. It is not a bank and does not pay your bills.",
+  "AI answers and alerts can be wrong or late, so please check before you pay.",
+  "Keep your password to yourself, and invite only people you trust.",
+];
+
+export const PRIVACY: TextPart[] = [
+  {
+    title: "What we keep",
+    text: [
+      "Your name, email, WhatsApp number and photo.",
+      "What you and your family add: spends, budgets, bills, helper records, lists, prices and bill photos.",
+    ],
+  },
+  {
+    title: "Who can see it",
+    text: [
+      "Only the people in your family on Spendli. Private Pocket spends and their bill photos are shown only to you.",
+      "Anyone who has the exact web link to your profile photo can open that photo.",
+    ],
+  },
+  {
+    title: "Smart features",
+    text: [
+      "When you take a photo of a bill or a list, it is sent to an AI service, such as Google's, to be read.",
+      "Some questions to Ask Spendli are also sent there, with first names, budget names and the family totals needed to answer. So are weekly totals for the Sunday summary, and saved prices for price tips. Private Pocket spends are left out.",
+      "If you speak instead of typing, your phone or browser turns your voice into words.",
+    ],
+  },
+  {
+    title: "Other services that help us",
+    text: [
+      "Supabase keeps your data and bill photos. Vercel runs the app and counts page visits. Alerts come through the alert service of your phone or browser.",
+      "Their computers may be outside India.",
+    ],
+  },
+  {
+    title: "What stays on your phone",
+    text: [
+      "Your language, light or dark look, small choices like these, and the name and email of who logged in last. Tap Not you? on the Log In page to clear the name and email.",
+    ],
+  },
+  {
+    title: "Our promise",
+    text: ["We do not sell your data, and we do not show ads."],
+  },
+  {
+    title: "How long we keep it",
+    text: [
+      "Until you delete it, or delete your account. Bill photos are kept until you delete your account. Safety copies may take a little longer to go.",
+    ],
+  },
+  {
+    title: "Your choices",
+    text: [
+      "Correct your details in My Profile. Download your family's spends in Past Months. Delete your account and what you added in My Profile.",
+      "For anything else about your data, write to us.",
+    ],
+  },
+  {
+    title: "Children",
+    text: [
+      "Anyone under 18 should use Spendli only when a parent or guardian agrees.",
+    ],
+  },
+];
+
+export const TERMS: TextPart[] = [
+  {
+    title: "What Spendli is",
+    text: [
+      "Spendli helps you keep records. It is not a bank, it never moves your money, and it does not pay your bills. It does not give financial advice.",
+    ],
+  },
+  {
+    title: "Please check the numbers",
+    text: [
+      "AI answers and photo readings can be wrong. Alerts can be late or not arrive. Please check the amount and date yourself before you pay.",
+    ],
+  },
+  {
+    title: "Your account",
+    text: [
+      "Keep your password to yourself. Invite only people you trust, because they will see your family's spends.",
+    ],
+  },
+  {
+    title: "Fair use",
+    text: [
+      "Add only what is yours to add. Do not try to break Spendli, or look at another family's records.",
+    ],
+  },
+  {
+    title: "Changes",
+    text: [
+      "We may improve, change or stop parts of Spendli. When these terms or the Privacy Policy change, the date at the top changes too.",
+    ],
+  },
+];
+
+export const CREDITS: TextPart[] = [
+  {
+    title: "Photos",
+    text: [
+      "The photos on the Log In page are free to use (CC0). They are by Direct Media, Lukas Budimaier and Artsy Crafty on StockSnap, and from rawpixel.",
+    ],
+  },
+  {
+    title: "Software",
+    text: [
+      "Spendli is built with free and open software, such as Next.js, React, Tailwind CSS, Radix UI, Lucide icons and Supabase. Thank you to the people who make them.",
+    ],
+  },
+];

@@ -9,11 +9,13 @@ import {
   Moon,
   Smartphone,
   Sun,
+  Trash2,
   Users,
 } from "lucide-react";
 import { ErrorNote, useSaving } from "@/components/budgets/parts";
 import { ChangePasswordModal } from "@/components/change-password-modal";
 import { AlertsCard } from "@/components/profile/alerts-card";
+import { DeleteAccountDialog } from "@/components/profile/delete-account-dialog";
 import { PhotoHeader } from "@/components/profile/photo-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -41,6 +43,10 @@ interface ProfileViewProps {
   onOpenFamily: () => void;
   onRefresh: () => Promise<void>;
   onSignOut: () => void;
+  /** Nobody else is in the family */
+  alone: boolean;
+  onOpenReports: () => void;
+  onDeleted: () => Promise<void>;
 }
 
 const LOOKS = [
@@ -59,8 +65,12 @@ export function ProfileView({
   onOpenFamily,
   onRefresh,
   onSignOut,
+  alone,
+  onOpenReports,
+  onDeleted,
 }: ProfileViewProps) {
   const [passwordOpen, setPasswordOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [email, setEmail] = useState("");
 
   useEffect(() => {
@@ -99,7 +109,7 @@ export function ProfileView({
 
       <Card>
         <CardHeader className="pb-2 sm:pb-2">
-          <CardTitle>Password and log out</CardTitle>
+          <CardTitle>Your account</CardTitle>
         </CardHeader>
         <CardContent className="space-y-1">
           {email && (
@@ -117,10 +127,21 @@ export function ProfileView({
             <span className="flex-1">Change password</span>
             <ChevronRight className="h-4 w-4 shrink-0 text-[#390099]" />
           </button>
+          {email && (
+            <button
+              type="button"
+              onClick={() => setDeleteOpen(true)}
+              className={rowClass}
+            >
+              <Trash2 className="h-5 w-5 shrink-0 text-[#390099]" />
+              <span className="flex-1">Delete my account</span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-[#390099]" />
+            </button>
+          )}
           <button
             type="button"
             onClick={onSignOut}
-            className="flex min-h-[52px] w-full items-center gap-3 text-left text-sm font-medium text-[#ff0054]"
+            className="flex min-h-[52px] w-full items-center justify-center gap-2 border-t border-dashed border-[#DFE3E8] text-sm font-medium text-[#ff0054]"
           >
             <LogOut className="h-5 w-5 shrink-0" />
             Log out
@@ -129,6 +150,17 @@ export function ProfileView({
       </Card>
 
       <ChangePasswordModal open={passwordOpen} onOpenChange={setPasswordOpen} />
+      {deleteOpen && (
+        <DeleteAccountDialog
+          userId={profile.id}
+          email={email}
+          familyName={household.name}
+          alone={alone}
+          onOpenReports={onOpenReports}
+          onClose={() => setDeleteOpen(false)}
+          onDeleted={onDeleted}
+        />
+      )}
     </div>
   );
 }

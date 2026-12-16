@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonVariants } from "@/components/ui/button";
 import { useState } from "react";
 import { Check, PackageOpen, Plus } from "lucide-react";
 import type {
@@ -116,7 +117,7 @@ export function PantryRefillItem({
         type="button"
         disabled={adding || added}
         onClick={handleAddToBringHome}
-        className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#390099] px-4 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#2a0073] disabled:opacity-60"
+        className={buttonVariants({ size: "sm", className: "shrink-0" })}
       >
         {added ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
         {added ? "Added!" : adding ? "Adding..." : "Add to Bring Home"}

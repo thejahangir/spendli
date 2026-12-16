@@ -6,7 +6,7 @@ import type { Household } from "@/types/database";
 import { adjustHouseholdBalances } from "@/lib/household-actions";
 import { createClient } from "@/lib/supabase/client";
 import { formatCurrency } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
@@ -108,7 +108,7 @@ export function PurseBalanceCards({
             <button
               type="button"
               onClick={openEditBalances}
-              className="hidden h-10 items-center gap-1.5 rounded-xl border border-[#DFE3E8] bg-[#FFFFFF] px-3.5 text-xs font-medium text-[#000000] transition-colors hover:bg-[#F8F9FA] sm:inline-flex"
+              className={buttonVariants({ variant: "outline", size: "sm", className: "hidden sm:inline-flex" })}
             >
               <Pencil className="h-3.5 w-3.5" />
               Set Balance
@@ -116,7 +116,7 @@ export function PurseBalanceCards({
             <button
               type="button"
               onClick={() => openMoveWithDirection("bank_to_cash")}
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#390099] px-3 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#2a0073] sm:h-10 sm:px-3.5"
+              className={buttonVariants({ size: "sm" })}
             >
               <ArrowLeftRight className="h-3.5 w-3.5" />
               Move Money

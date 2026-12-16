@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import {
+  Fragment,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { ArrowLeft, Lock, User } from "lucide-react";
 import {
   EmailField,
@@ -9,6 +16,11 @@ import {
   useAuthCall,
   wrongBox,
 } from "@/components/auth/parts";
+import {
+  POLICIES,
+  PolicyDialog,
+  type Policy,
+} from "@/components/about/policy-text";
 import { ErrorNote } from "@/components/budgets/parts";
 import {
   PasswordHint,
@@ -64,6 +76,7 @@ export function SignupForm({
   const [wrong, setWrong] = useState<Partial<Record<Box, string>>>({});
   const [taken, setTaken] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [reading, setReading] = useState<Policy | null>(null);
   const { busy, call } = useAuthCall();
 
   const lastStep = useRef(step);
@@ -275,6 +288,27 @@ export function SignupForm({
       <Button type="submit" size="lg" className="w-full" disabled={busy}>
         {step === 1 ? "Next" : busy ? "Creating..." : "Create Account"}
       </Button>
+      <Collapse open={step === 2}>
+        <p className="pt-3 text-center text-xs">
+          By creating an account, you agree to the{" "}
+          {(["terms", "privacy"] as const).map((policy, i) => (
+            <Fragment key={policy}>
+              {i > 0 && " and "}
+              <button
+                type="button"
+                onClick={() => setReading(policy)}
+                className="-my-3 py-3 font-medium text-[#390099] underline underline-offset-2"
+              >
+                {POLICIES[policy].title}
+              </button>
+            </Fragment>
+          ))}
+          .
+        </p>
+      </Collapse>
+      {reading && (
+        <PolicyDialog policy={reading} onClose={() => setReading(null)} />
+      )}
     </form>
   );
 }

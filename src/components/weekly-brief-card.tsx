@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonVariants } from "@/components/ui/button";
 import { useCallback, useEffect, useState } from "react";
 import {
   Calendar,
@@ -432,7 +433,7 @@ export function WeeklyBriefCard({
                 type="button"
                 disabled={refreshing}
                 onClick={handleRefreshBrief}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#DFE3E8] bg-[#F8F9FA] px-4 text-xs font-medium text-[#000000] transition-colors hover:border-[#1e96fc] hover:bg-[#FFFFFF] disabled:opacity-55 sm:text-sm"
+                className={buttonVariants({ variant: "secondary", size: "sm" })}
               >
                 <RefreshCw
                   className={`h-4 w-4 text-[#1e96fc] ${
@@ -448,7 +449,7 @@ export function WeeklyBriefCard({
                   setDetailsOpen(false);
                   setTimeout(() => setHistoryOpen(true), 120);
                 }}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#390099] px-4 text-xs font-medium text-[#FFFFFF] shadow-sm transition-colors hover:bg-[#2a0073] sm:text-sm"
+                className={buttonVariants({ size: "sm" })}
               >
                 <History className="h-4 w-4" />
                 Past Briefs ({pastBriefs.length})

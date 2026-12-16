@@ -15,6 +15,7 @@ import {
   WaitingNote,
 } from "@/components/shopping/item-list";
 import { Button } from "@/components/ui/button";
+import { PageTitle } from "@/components/ui/page-title";
 import { UndoToast, type UndoToastState } from "@/components/ui/undo-toast";
 import { createRecordId } from "@/lib/add-spend-helpers";
 import { errorText } from "@/lib/budget-actions";
@@ -186,6 +187,11 @@ export function ShoppingTab({
         basket.length > 0 ? "pb-16 md:pb-0" : ""
       }`}
     >
+      <PageTitle
+        title="Shopping List"
+        detail="One list for the home that everyone can add to"
+      />
+
       {isReady ? (
         <AddBox
           householdId={household.id}
@@ -211,9 +217,9 @@ export function ShoppingTab({
       <section aria-label="To buy" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-xl font-medium text-[#000000]">
+            <h3 className="text-base font-medium text-[#000000]">
               To buy{toBuy.length > 0 ? ` (${toBuy.length})` : ""}
-            </h2>
+            </h3>
             {total > 0 && (
               <p className="text-sm text-[#000000]/75">
                 About {formatCurrency(total)}
@@ -293,7 +299,7 @@ export function ShoppingTab({
             <div className="fixed inset-x-4 bottom-[108px] z-30 md:static">
               <Button
                 type="button"
-                className="h-12 w-full shadow-[0_10px_24px_-6px_rgba(57,0,153,0.5)] md:w-auto md:shadow-none"
+                className="w-full shadow-[0_10px_24px_-6px_rgba(57,0,153,0.5)] md:w-auto md:shadow-none"
                 onClick={() => setPaying(basket)}
               >
                 Finish Shopping ({basket.length})

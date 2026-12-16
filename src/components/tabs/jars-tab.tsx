@@ -15,6 +15,7 @@ import { CategoryIcon } from "@/components/category-icon";
 import type { AppTabId } from "@/components/tabs/home-tab";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { PageTitle } from "@/components/ui/page-title";
 import { Progress } from "@/components/ui/progress";
 import type { MoneyPlace } from "@/lib/budget-actions";
 import {
@@ -247,11 +248,16 @@ export function JarsTab({
 
   return (
     <div className="space-y-6">
+      <PageTitle
+        title="Monthly Budgets"
+        detail="Plan your spends and see what is left"
+      />
+
       <SummaryCard plan={plan} onSetFamilyBudget={() => onNavigateTab("family")} />
 
       <section aria-label="Budgets" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-xl font-medium text-[#000000]">Budgets</h2>
+          <h3 className="text-base font-medium text-[#000000]">Your budgets</h3>
           {jars.length > 0 && (
             <Button
               type="button"
@@ -265,7 +271,7 @@ export function JarsTab({
 
         {jars.length === 0 ? (
           <Card>
-            <CardContent className="space-y-3 px-4 py-5 sm:px-6">
+            <CardContent className="space-y-3 px-4 py-5 sm:px-6 sm:pt-5">
               <div>
                 <p className="text-base font-medium text-[#000000]">
                   Make your first budget

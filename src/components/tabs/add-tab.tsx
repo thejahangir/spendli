@@ -61,8 +61,9 @@ import { createClient } from "@/lib/supabase/client";
 import { BillPhotoCard } from "@/components/bill-photo-card";
 import { CategoryIcon } from "@/components/category-icon";
 import { PriceMemoryCard } from "@/components/price-memory-card";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PageTitle } from "@/components/ui/page-title";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SelectMenu } from "@/components/ui/select-menu";
@@ -577,12 +578,10 @@ export function AddTab({
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      <div>
-        <h2 className="text-xl font-medium text-[#000000]">Add Spend</h2>
-        <p className="text-sm font-normal text-[#000000]">
-          Type it in, or let Spendli read a bill photo
-        </p>
-      </div>
+      <PageTitle
+        title="Add Spend"
+        detail="Type it in, or let Spendli read a bill photo"
+      />
 
       <div aria-live="polite" className="empty:hidden">
         {saved && (
@@ -621,7 +620,7 @@ export function AddTab({
                 type="button"
                 disabled={undoing}
                 onClick={handleUndo}
-                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#DFE3E8] bg-[#FFFFFF] px-4 text-xs font-medium text-[#000000] disabled:opacity-50 sm:text-sm"
+                className={buttonVariants({ variant: "outline", size: "sm" })}
               >
                 <RotateCcw className="h-4 w-4" />
                 {undoing ? "Removing..." : "Undo"}
@@ -629,7 +628,7 @@ export function AddTab({
               <button
                 type="button"
                 onClick={startAnother}
-                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#390099] px-4 text-xs font-medium text-[#FFFFFF] hover:bg-[#2a0073] sm:text-sm"
+                className={buttonVariants({ size: "sm" })}
               >
                 <Plus className="h-4 w-4" />
                 Add another
@@ -1085,7 +1084,7 @@ export function AddTab({
             type="submit"
             size="lg"
             disabled={saving || scanning}
-            className="w-full text-sm shadow-[0_10px_24px_-6px_rgba(57,0,153,0.55)] disabled:opacity-100 disabled:brightness-75 sm:text-base"
+            className="w-full shadow-[0_10px_24px_-6px_rgba(57,0,153,0.55)] disabled:opacity-100 disabled:brightness-75"
           >
             <span className="truncate">{saveLabel}</span>
           </Button>

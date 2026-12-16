@@ -1,5 +1,6 @@
 "use client";
 
+import { primaryLook } from "@/components/ui/button";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -209,7 +210,7 @@ export function AskSpendliPanel({
         aria-label="Close Ask Spendli"
         tabIndex={-1}
         onClick={onClose}
-        className={`fixed inset-x-0 bottom-[84px] top-0 z-30 bg-black/25 transition-opacity md:inset-0 md:z-40 ${
+        className={`page-ask-shade fixed inset-x-0 bottom-[84px] top-0 z-30 bg-black/25 transition-opacity md:inset-0 md:z-40 ${
           open ? "opacity-100" : "pointer-events-none opacity-0"
         }`}
       />
@@ -217,7 +218,7 @@ export function AskSpendliPanel({
       <section
         aria-label="Ask Spendli"
         inert={!open}
-        className={`fixed inset-x-3 bottom-[92px] z-30 flex h-[min(76dvh,680px)] flex-col overflow-hidden rounded-[24px] border border-[#E6EAF0] bg-[#FFFFFF] shadow-[0_18px_50px_-12px_rgba(15,23,42,0.28)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:inset-x-auto md:bottom-24 md:right-6 md:z-40 ${
+        className={`page-ask-panel fixed inset-x-3 bottom-[92px] z-30 flex h-[min(76dvh,680px)] flex-col overflow-hidden rounded-[24px] border border-[#E6EAF0] bg-[#FFFFFF] shadow-[0_18px_50px_-12px_rgba(15,23,42,0.28)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:inset-x-auto md:bottom-24 md:right-6 md:z-40 ${
           large
             ? "md:h-[calc(100dvh-8rem)] md:w-[min(720px,calc(100vw-3rem))]"
             : "md:h-[min(74dvh,660px)] md:w-[420px]"
@@ -467,7 +468,7 @@ export function AskSpendliPanel({
               type="submit"
               disabled={asking || !draft.trim()}
               aria-label="Send question"
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#390099] text-[#FFFFFF] disabled:opacity-50"
+              className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl disabled:opacity-50 ${primaryLook}`}
             >
               <Send className="h-4 w-4" />
             </button>
@@ -480,7 +481,7 @@ export function AskSpendliPanel({
         aria-label={open ? "Close Ask Spendli" : "Ask Spendli"}
         aria-expanded={open}
         onClick={onToggle}
-        className="fixed bottom-6 right-6 z-40 hidden h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-[#390099] to-[#9e0059] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(57,0,153,0.7)] md:flex"
+        className="page-ask fixed bottom-6 right-6 z-40 hidden h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-[#390099] to-[#9e0059] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(57,0,153,0.7)] md:flex"
       >
         {open ? <X className="h-6 w-6" /> : <Sparkles className="h-6 w-6" />}
       </button>

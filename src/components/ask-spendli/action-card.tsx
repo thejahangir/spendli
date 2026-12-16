@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonVariants } from "@/components/ui/button";
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, RotateCcw, X } from "lucide-react";
 import type { ActionState } from "@/components/ask-spendli/chat-types";
@@ -332,7 +333,7 @@ export function ActionCard({
           type="button"
           disabled={!isReady}
           onClick={run}
-          className="min-h-[44px] flex-1 rounded-xl bg-[#390099] px-4 text-sm font-medium text-[#FFFFFF] disabled:opacity-50"
+          className={buttonVariants({ className: "flex-1" })}
         >
           {busy ? "Saving..." : buttonLabel}
         </button>
@@ -345,7 +346,7 @@ export function ActionCard({
               message: "Okay, nothing was changed.",
             })
           }
-          className="min-h-[44px] rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-4 text-sm font-medium text-[#000000]"
+          className={buttonVariants({ variant: "outline" })}
         >
           Cancel
         </button>

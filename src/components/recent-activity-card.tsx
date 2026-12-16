@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonVariants } from "@/components/ui/button";
 import { useMemo, useState } from "react";
 import {
   ArrowRight,
@@ -200,7 +201,7 @@ export function RecentActivityCard({
           <button
             type="button"
             onClick={onAddClick}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#390099] px-4 text-xs font-medium text-[#FFFFFF] shadow-sm transition-colors hover:bg-[#2a0073] sm:text-sm"
+            className={buttonVariants({ size: "sm" })}
           >
             <Plus className="h-4 w-4" />
             Add Spend

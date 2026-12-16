@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonVariants } from "@/components/ui/button";
 import { useState } from "react";
 import { PiggyBank, Plus } from "lucide-react";
 import type { Household } from "@/types/database";
@@ -47,7 +48,7 @@ export function RainyDayCard({ household, onRefresh }: RainyDayCardProps) {
                   type="button"
                   aria-label="Use Emergency Savings"
                   onClick={() => setWay("use")}
-                  className="inline-flex min-h-[44px] items-center rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-3.5 text-xs font-medium text-[#000000] hover:bg-[#F8F9FA]"
+                  className={buttonVariants({ variant: "outline", size: "sm" })}
                 >
                   Use
                 </button>
@@ -56,7 +57,7 @@ export function RainyDayCard({ household, onRefresh }: RainyDayCardProps) {
                 type="button"
                 aria-label="Add to Emergency Savings"
                 onClick={() => setWay("add")}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#390099] px-3.5 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#2a0073]"
+                className={buttonVariants({ size: "sm" })}
               >
                 <Plus className="h-4 w-4" />
                 Add

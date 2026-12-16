@@ -26,6 +26,7 @@ import { createClient } from "@/lib/supabase/client";
 import { ListBuilder } from "@/components/market/list-builder";
 import { OpenListCard } from "@/components/market/open-list-card";
 import { PastLists } from "@/components/market/past-lists";
+import { PageTitle } from "@/components/ui/page-title";
 import { MarketCheckoutModal } from "@/components/market-checkout-modal";
 import { PriceMemoryCard } from "@/components/price-memory-card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -198,12 +199,10 @@ export function MarketTab({
         view === "new" && draft.items.length > 0 ? "pb-16 lg:pb-0" : ""
       }`}
     >
-      <div>
-        <h2 className="text-xl font-medium text-[#000000]">Bring Home</h2>
-        <p className="text-sm font-normal text-[#000000]">
-          Ask family members outside to bring things home
-        </p>
-      </div>
+      <PageTitle
+        title="Bring Home"
+        detail="Ask family members outside to bring things home"
+      />
 
       <div className="grid w-full grid-cols-2 gap-1.5 rounded-2xl border border-[#DFE3E8] bg-[#FFFFFF] p-1.5 shadow-sm sm:max-w-md">
         <button

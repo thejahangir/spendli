@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ChevronRight, Clock, Home, LogOut, MessageCircle, Users } from "lucide-react";
 import { AmountInput, ErrorNote, useSaving } from "@/components/budgets/parts";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -149,7 +149,7 @@ function Waiting({
           )}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#390099] px-6 text-base font-medium text-[#FFFFFF] shadow-sm hover:bg-[#2a0073]"
+          className={buttonVariants({ size: "lg", className: "w-full" })}
         >
           <MessageCircle className="h-5 w-5" />
           Tell them on WhatsApp

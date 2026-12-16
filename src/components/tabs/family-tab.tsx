@@ -12,6 +12,7 @@ import { InviteDialog } from "@/components/family/invite-dialog";
 import { PersonDialog } from "@/components/family/person-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PageTitle } from "@/components/ui/page-title";
 import { MemberAvatar } from "@/components/ui/member-avatar";
 import {
   daysSinceAdded,
@@ -85,20 +86,19 @@ export function FamilyTab({
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="truncate text-xl font-medium text-[#000000]">
-            {household.name}
-          </h2>
-          <p className="text-sm text-[#000000]/75">
-            {members.length} {members.length === 1 ? "person" : "people"}
-          </p>
-        </div>
-        <Button type="button" onClick={() => setInviting(true)} className="px-4">
+      <PageTitle
+        title="Family"
+        detail={`Everyone in ${household.name}`}
+      >
+        <Button
+          type="button"
+          onClick={() => setInviting(true)}
+          className="shrink-0 px-4"
+        >
           <UserPlus className="h-4 w-4" />
           Invite
         </Button>
-      </div>
+      </PageTitle>
 
       <RequestsCard
         requests={requests}
@@ -124,7 +124,7 @@ export function FamilyTab({
         <Card className="lg:col-span-7">
           <CardHeader className="pb-2 sm:pb-2">
             <div className="flex items-baseline justify-between gap-3">
-              <CardTitle>Family members</CardTitle>
+              <CardTitle>Family members ({members.length})</CardTitle>
               <p className="pr-6 text-sm font-medium tabular-nums text-[#000000]">
                 {formatCurrency(sumOf(shared))}
               </p>

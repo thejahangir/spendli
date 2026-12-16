@@ -12,7 +12,7 @@ import {
 } from "@/components/budgets/savings-money-dialog";
 import { CategoryIcon } from "@/components/category-icon";
 import { RainyDayCard } from "@/components/rainy-day-card";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import type { MoneyPlace } from "@/lib/budget-actions";
@@ -44,7 +44,7 @@ export function SavingsSection({
     <section aria-label="Savings" className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-medium text-[#000000]">Savings</h2>
+          <h3 className="text-base font-medium text-[#000000]">Savings</h3>
           <p className="text-sm font-normal text-[#000000]/75">
             Save little by little for school fees, festivals or a trip
           </p>
@@ -121,7 +121,7 @@ export function SavingsSection({
                         type="button"
                         aria-label={`Use money from ${goal.title}`}
                         onClick={() => setMoney({ goal, way: "use" })}
-                        className="inline-flex min-h-[44px] items-center rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-3.5 text-xs font-medium text-[#000000] hover:bg-[#F8F9FA]"
+                        className={buttonVariants({ variant: "outline", size: "sm" })}
                       >
                         Use
                       </button>
@@ -131,7 +131,7 @@ export function SavingsSection({
                         type="button"
                         aria-label={`Add money to ${goal.title}`}
                         onClick={() => setMoney({ goal, way: "add" })}
-                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#390099] px-3.5 text-xs font-medium text-[#FFFFFF] hover:bg-[#2a0073]"
+                        className={buttonVariants({ size: "sm" })}
                       >
                         <Plus className="h-4 w-4" />
                         Add

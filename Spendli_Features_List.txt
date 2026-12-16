@@ -350,7 +350,7 @@ Simple Household Expense, Budget, Shopping & Saving Platform
 11. FAMILY & MY PROFILE
 ------------------------------------------------------------------------
 - Family Screen:
-  * See everyone in your family first: their photo, what they spent this
+  * See everyone in your family and how many you are: their photo, what they spent this
     month and when they last added a spend.
   * The totals are the same for everyone. Your own private spends are on a
     separate line that only you see.
@@ -388,9 +388,21 @@ Simple Household Expense, Budget, Shopping & Saving Platform
   * Password: Shows the email you log in with. Changing the password asks for
     your current one first, and logs out your other phones.
   * Log Out: Asks you first. Family alerts stop on that phone too.
+  * Delete My Account: Deletes your details and everything you added. It tells
+    you what will go, offers a copy first, and asks for your password. If you
+    are the last one in the family, the family's records go too.
+  * Private Bill Photos: The photo of a Private Pocket spend can be opened only
+    by you.
 - Forgot Password: On the login page, ask for an email with a link to choose
   a new password. Open the link on the same phone. If it does not arrive, send
   it again after one minute.
+- Neat Buttons: The main buttons look the same on every page. They are small
+  and slim, with a soft shine, and still easy to tap.
+- Clear Page Titles: Every page starts with its name and one short line that says
+  what it is for.
+- Smooth Page Changes: Pages slide in gently when you move around the app. The
+  top bar and bottom bar stay still, and the coloured spot glides to the button
+  you tapped. On older phones, pages simply change at once.
 - Smooth Opening and Closing: Lists, menus and hidden parts slide open and
   slide shut gently everywhere in the app, instead of jumping. If your phone is
   set to show less movement, they open at once.
@@ -440,6 +452,22 @@ Simple Household Expense, Budget, Shopping & Saving Platform
     stay in English.
   * The chat stays while the app is open. Clear it any time. It is also
     cleared when you sign out.
-- Simple Footer: A short "Private to your family" note that opens the
-  Privacy Policy when tapped, with the copyright line below it.
+- About Spendli Page: The last item in the menu. It takes the place of the old
+  footer at the bottom of every page.
+  * Need Help?: Message us on WhatsApp, email us, or report a problem, right at
+    the top.
+  * Our Promise: No ads, we never sell your data, and Private Pocket is only
+    for you.
+  * Common Questions: 17 answers under Money, Family, Bills & Alerts and My
+    Account. Search with a word like "password". Many answers have a button
+    that opens the right page. No answer? Ask us on WhatsApp.
+  * What You Can Do: A small picture button for each part of the app.
+  * What's New: A short list of the latest changes, with dates.
+  * Privacy Policy and Terms of Use: In simple words, with the main points first
+    and buttons to jump to any part. New people can also read them while
+    creating an account.
+  * Share Spendli: Tell a friend on WhatsApp. They do not see your family.
+  * Install App: Put Spendli on your home screen. If your phone does not ask by
+    itself, the steps are shown.
+  * Copyright and thanks to the people whose photos and software we use.
 ========================================================================

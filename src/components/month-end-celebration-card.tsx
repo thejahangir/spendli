@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonVariants } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import { ChevronRight, PartyPopper, PiggyBank, Utensils, X } from "lucide-react";
 import type { GoalJar, Household } from "@/types/database";
@@ -170,7 +171,7 @@ export function MonthEndCelebrationCard({
         type="button"
         disabled={saving}
         onClick={handleSplitSavings}
-        className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#390099] px-4 text-sm font-medium text-[#FFFFFF] shadow-sm transition-colors hover:bg-[#2a0073] disabled:opacity-50"
+        className={buttonVariants({ className: "w-full" })}
       >
         <PartyPopper className="h-4 w-4" />
         {saving ? "Splitting savings..." : "Split and celebrate"}

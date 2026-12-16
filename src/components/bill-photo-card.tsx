@@ -1,5 +1,6 @@
 "use client";
 
+import { primaryLook } from "@/components/ui/button";
 import { useRef } from "react";
 import {
   AlertCircle,
@@ -77,7 +78,7 @@ export function BillPhotoCard({
             <button
               type="button"
               onClick={() => cameraRef.current?.click()}
-              className="flex min-h-[104px] flex-col items-center justify-center gap-2 rounded-2xl bg-[#390099] p-3 text-sm font-medium text-[#FFFFFF] transition-colors hover:bg-[#2a0073]"
+              className={`flex min-h-[84px] flex-col items-center justify-center gap-1.5 rounded-2xl p-3 text-sm font-medium ${primaryLook}`}
             >
               <Camera className="h-6 w-6" />
               Take Photo
@@ -85,7 +86,7 @@ export function BillPhotoCard({
             <button
               type="button"
               onClick={() => galleryRef.current?.click()}
-              className="flex min-h-[104px] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#390099]/40 bg-[#F8F9FA] p-3 text-sm font-medium text-[#390099] transition-colors hover:bg-[#390099]/10"
+              className="flex min-h-[84px] flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-[#390099]/40 bg-[#F8F9FA] p-3 text-sm font-medium text-[#390099] transition-colors hover:bg-[#390099]/10"
             >
               <Images className="h-6 w-6" />
               Choose from Gallery

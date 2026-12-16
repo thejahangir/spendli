@@ -26,9 +26,15 @@ interface AuthScreenProps {
   onAuthSuccess: () => void;
   /** The link in the "Forgot password" email did not work */
   resetFailed?: boolean;
+  /** Just now, from My Profile */
+  accountDeleted?: boolean;
 }
 
-export function AuthScreen({ onAuthSuccess, resetFailed }: AuthScreenProps) {
+export function AuthScreen({
+  onAuthSuccess,
+  resetFailed,
+  accountDeleted,
+}: AuthScreenProps) {
   const [invited] = useState(() => Boolean(readJoinCode()));
   const [last, setLast] = useState<LastLogin | null>(readLastLogin);
   // Opened from a family invite link, so this is most likely a new person
@@ -74,6 +80,15 @@ export function AuthScreen({ onAuthSuccess, resetFailed }: AuthScreenProps) {
           Setup needed: add NEXT_PUBLIC_SUPABASE_URL and
           NEXT_PUBLIC_SUPABASE_ANON_KEY to .env.local, and run the files in
           supabase/migrations.
+        </p>
+      )}
+
+      {accountDeleted && (
+        <p
+          role="status"
+          className="mb-4 rounded-xl border border-[#390099]/30 bg-[#390099]/5 p-3 text-center text-sm"
+        >
+          Your account is deleted. Thank you for using Spendli.
         </p>
       )}
 

@@ -109,3 +109,54 @@ export async function saveNewPassword(password: string) {
   const { error: othersError } = await auth.signOut({ scope: "others" });
   return { othersOut: !othersError };
 }
+
+/** Deletes all files in a folder. Throws when some of them stay. */
+async function clearFolder(bucket: string, folder: string) {
+  const files = createClient().storage.from(bucket);
+  // Many more rounds than anyone has photos for, so it always ends
+  for (let round = 0; round < 200; round++) {
+    const { data, error } = await files.list(folder);
+    if (error) throw error;
+    const paths = data.filter((f) => f.id).map((f) => `${folder}/${f.name}`);
+    if (!paths.length) return;
+    const { data: gone, error: stayed } = await files.remove(paths);
+    if (stayed) throw stayed;
+    if (!gone.length) throw new Error("Photos not deleted");
+  }
+}
+
+/** The account and everything this person added. Cannot be undone. */
+export async function deleteMyAccount(
+  userId: string,
+  email: string,
+  password: string
+) {
+  await checkPassword(email, password);
+  const db = createClient();
+
+  // Photos go first, so be sure that the rest can follow
+  const { error: notReady } = await db.rpc("delete_my_account", {
+    p_check: true,
+  });
+  if (notReady) {
+    // The function from migration 017 is missing
+    throw ["PGRST202", "42883"].includes(notReady.code)
+      ? new FriendlyError(
+          "This page is being updated. Deleting your account will work a little later."
+        )
+      : notReady;
+  }
+
+  await clearFolder("avatars", userId);
+  // One folder for each family this person has been in
+  const { data: homes, error: homesError } = await db.storage
+    .from("receipts")
+    .list("", { limit: 1000 });
+  if (homesError) throw homesError;
+  for (const home of homes) {
+    await clearFolder("receipts", `${home.name}/${userId}`);
+  }
+
+  const { error } = await db.rpc("delete_my_account", { p_check: false });
+  if (error) throw error;
+}

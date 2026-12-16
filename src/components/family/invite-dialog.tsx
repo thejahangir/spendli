@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import qrcode from "qrcode-generator";
 import { Check, Copy, MessageCircle, RefreshCw, Share2 } from "lucide-react";
 import { ErrorNote, useSaving } from "@/components/budgets/parts";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -131,7 +131,7 @@ export function InviteDialog({
             href={buildWhatsAppUrl(text)}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#390099] px-6 text-base font-medium text-[#FFFFFF] shadow-sm hover:bg-[#2a0073]"
+            className={buttonVariants({ size: "lg", className: "w-full" })}
           >
             <MessageCircle className="h-5 w-5" />
             Send on WhatsApp
@@ -141,7 +141,7 @@ export function InviteDialog({
               type="button"
               variant="outline"
               onClick={copy}
-              className="flex-1 px-2 text-sm sm:text-sm"
+              className="flex-1 px-2"
             >
               {copied ? (
                 <Check className="h-4 w-4 text-[#008000]" />
@@ -155,7 +155,7 @@ export function InviteDialog({
                 type="button"
                 variant="outline"
                 onClick={share}
-                className="flex-1 px-2 text-sm sm:text-sm"
+                className="flex-1 px-2"
               >
                 <Share2 className="h-4 w-4 text-[#390099]" />
                 Other ways
@@ -177,7 +177,7 @@ export function InviteDialog({
                       variant="outline"
                       disabled={saving}
                       onClick={() => setAsking(false)}
-                      className="px-2 text-sm sm:text-sm"
+                      className="px-2"
                     >
                       Keep old code
                     </Button>
@@ -185,7 +185,7 @@ export function InviteDialog({
                       type="button"
                       disabled={saving}
                       onClick={replace}
-                      className="px-2 text-sm sm:text-sm"
+                      className="px-2"
                     >
                       {saving ? "Changing..." : "Change code"}
                     </Button>

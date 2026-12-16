@@ -74,7 +74,8 @@ export type AppTabId =
   | "market"
   | "reports"
   | "profile"
-  | "family";
+  | "family"
+  | "about";
 
 interface HomeTabProps {
   profile: Profile;
@@ -533,7 +534,7 @@ export function HomeTab({
             type="button"
             size="lg"
             onClick={() => onNavigateTab("add")}
-            className="w-full px-3 text-sm sm:text-base"
+            className="w-full px-3"
           >
             <Plus className="h-5 w-5 shrink-0" />
             <span>Add Spend</span>
@@ -543,7 +544,7 @@ export function HomeTab({
             variant="green"
             size="lg"
             onClick={() => onNavigateTab("forecast")}
-            className="w-full px-3 text-sm sm:text-base"
+            className="w-full px-3"
           >
             <Sparkles className="h-5 w-5 shrink-0" />
             <span className="md:hidden">Bills</span>

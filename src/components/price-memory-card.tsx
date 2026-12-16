@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonVariants } from "@/components/ui/button";
 import { useEffect, useMemo, useState } from "react";
 import {
   BookOpen,
@@ -405,7 +406,7 @@ export function PriceMemoryCard({ entries }: PriceMemoryCardProps) {
               <button
                 type="submit"
                 disabled={!query.trim()}
-                className="inline-flex h-9 shrink-0 items-center gap-1 rounded-xl bg-[#390099] px-3 text-xs font-medium text-[#FFFFFF] disabled:opacity-45"
+                className={buttonVariants({ size: "sm", className: "shrink-0" })}
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 Check

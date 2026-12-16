@@ -17,8 +17,9 @@ import { AddBillsDialog, EditBillDialog } from "@/components/bills/bill-forms";
 import { BillMatchNote } from "@/components/bills/bill-notes";
 import { PayBillDialog } from "@/components/bills/pay-bill-dialog";
 import { Pill } from "@/components/budgets/parts";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { PageTitle } from "@/components/ui/page-title";
 import { UndoToast, type UndoToastState } from "@/components/ui/undo-toast";
 import { changeBill, undoBillPayment } from "@/lib/bill-actions";
 import {
@@ -153,7 +154,7 @@ function Row({
           type="button"
           aria-label={`Pay ${name}`}
           onClick={onPay}
-          className="inline-flex min-h-[44px] shrink-0 items-center rounded-xl bg-[#390099] px-4 text-xs font-medium text-[#FFFFFF] hover:bg-[#2a0073]"
+          className={buttonVariants({ size: "sm", className: "shrink-0" })}
         >
           Pay
         </button>
@@ -353,6 +354,11 @@ export function ForecastTab({
 
   return (
     <div className="space-y-5">
+      <PageTitle
+        title="Upcoming Bills"
+        detail="See what is due next and mark it as paid"
+      />
+
       {!isReady && (
         <p
           role="status"
@@ -367,7 +373,7 @@ export function ForecastTab({
       {isEmpty ? (
         isReady && (
           <Card>
-            <CardContent className="space-y-4 px-4 pb-5 pt-5 sm:px-6">
+            <CardContent className="space-y-4 px-4 pb-5 pt-5 sm:px-6 sm:pt-5">
               <div>
                 <h2 className="text-base font-medium text-[#000000]">
                   Which bills do you pay?

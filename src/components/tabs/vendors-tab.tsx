@@ -18,8 +18,9 @@ import {
   EditHelperDialog,
 } from "@/components/helpers/helper-forms";
 import { PayDialog } from "@/components/helpers/pay-dialog";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { PageTitle } from "@/components/ui/page-title";
 import {
   daysText,
   HELPER_PRESETS,
@@ -126,7 +127,7 @@ function HelperRow({
           type="button"
           aria-label={`Pay ${view.vendor.name}`}
           onClick={onPay}
-          className="inline-flex min-h-[44px] shrink-0 items-center rounded-xl bg-[#390099] px-4 text-xs font-medium text-[#FFFFFF] hover:bg-[#2a0073]"
+          className={buttonVariants({ size: "sm", className: "shrink-0" })}
         >
           Pay
         </button>
@@ -179,6 +180,11 @@ export function VendorsTab({
 
   return (
     <div className="space-y-5">
+      <PageTitle
+        title="Helpers & Monthly Pay"
+        detail="Pay and days off for people who help at home"
+      />
+
       {!isReady && (
         <p
           role="status"
@@ -192,7 +198,7 @@ export function VendorsTab({
 
       {helpers.length === 0 ? isReady && (
         <Card>
-          <CardContent className="space-y-4 px-4 pb-5 pt-5 sm:px-6">
+          <CardContent className="space-y-4 px-4 pb-5 pt-5 sm:px-6 sm:pt-5">
             <div>
               <h2 className="text-base font-medium text-[#000000]">
                 Who do you pay every month?
@@ -262,7 +268,7 @@ export function VendorsTab({
 
           {toPay.length > 0 && (
             <section aria-label="To pay" className="space-y-2.5">
-              <h2 className="text-xl font-medium text-[#000000]">To pay</h2>
+              <h3 className="text-base font-medium text-[#000000]">To pay</h3>
               <ul className={listClass}>{toPay.map(row)}</ul>
             </section>
           )}

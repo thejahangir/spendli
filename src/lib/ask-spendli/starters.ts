@@ -18,6 +18,12 @@ export const PAGE_QUESTIONS: Record<AppTabId, string[]> = {
     "What will we spend by month end?",
     "How can we save money?",
   ],
+  about: [
+    "How are we doing this month?",
+    "Why was this month higher than last month?",
+    "What will we spend by month end?",
+    "How can we save money?",
+  ],
   add: [
     "Show our latest spends",
     "How much did we spend on groceries this month?",

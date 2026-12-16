@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonVariants } from "@/components/ui/button";
 import { useEffect } from "react";
 
 export default function Error({
@@ -25,7 +26,7 @@ export default function Error({
         <button
           type="button"
           onClick={() => reset()}
-          className="mt-5 min-h-[48px] rounded-xl bg-[#390099] px-5 py-2.5 text-sm font-medium text-[#FFFFFF] hover:bg-[#2a0073]"
+          className={buttonVariants({ className: "mt-5" })}
         >
           Try Again
         </button>
