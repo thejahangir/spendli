@@ -8,6 +8,7 @@ import {
   Pill,
   useSaving,
 } from "@/components/budgets/parts";
+import { SpendReplies } from "@/components/replies/spend-replies";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -107,6 +108,7 @@ function Details({
         ))}
       </dl>
       {spend.receipt_url && <BillPhoto path={spend.receipt_url} />}
+      <SpendReplies spend={spend} />
       {isMine ? (
         <div className="grid grid-cols-2 gap-3">
           <Button type="button" onClick={onEdit}>

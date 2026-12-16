@@ -48,7 +48,7 @@ import { AuthScreen } from "@/components/auth/auth-screen";
 import { forgetLastLogin, rememberLogin } from "@/lib/last-login";
 import { OnboardingScreen } from "@/components/onboarding/onboarding-screen";
 import { HomeTab, type AppTabId } from "@/components/tabs/home-tab";
-import { AddTab } from "@/components/tabs/add-tab";
+import { AddTab, type AddStart } from "@/components/tabs/add-tab";
 import { ForecastTab } from "@/components/tabs/forecast-tab";
 import { JarsTab } from "@/components/tabs/jars-tab";
 import { VendorsTab } from "@/components/tabs/vendors-tab";
@@ -58,12 +58,20 @@ import { ReportsTab } from "@/components/tabs/reports-tab";
 import { FamilyTab } from "@/components/tabs/family-tab";
 import { AboutView } from "@/components/about/about-view";
 import { ProfileView } from "@/components/profile-view";
+import { RepliesProvider } from "@/components/replies/replies-provider";
+import { SpendDialog } from "@/components/reports/spend-dialog";
 import { NotificationsDrawer } from "@/components/notifications-drawer";
 import { UserAvatarMenu } from "@/components/user-avatar-menu";
 import { AskSpendliPanel } from "@/components/ask-spendli-card";
 import { forgetChat } from "@/components/ask-spendli/chat-types";
 import { PWAInstallButton } from "@/components/pwa-install-button";
 import { UndoToast } from "@/components/ui/undo-toast";
+import {
+  readOpening,
+  takeOpening,
+  takeSharedPicture,
+  type Opening,
+} from "@/lib/opening";
 import { movePage } from "@/lib/page-move";
 import { useExpenseDelete } from "@/lib/use-expense-delete";
 import { deleteBudget, deleteGoal } from "@/lib/budget-actions";
@@ -302,6 +310,11 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
   const [focusJarId, setFocusJarId] = useState<string | null>(null);
   // Budget to start with when Add Spend is opened from a budget
   const [addToJarId, setAddToJarId] = useState<string | null>(null);
+  // From a shortcut on the app icon, or with a picture shared to Spendli
+  const [addStart, setAddStart] = useState<AddStart | null>(null);
+  const [opening, setOpening] = useState<Opening | null>(null);
+  // Opened from an alert
+  const [openSpendId, setOpenSpendId] = useState<string | null>(null);
   const [reportsThisMonth, setReportsThisMonth] = useState(false);
   const clearFocusJar = useCallback(() => setFocusJarId(null), []);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -324,6 +337,23 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
       applyLook();
       return followPhoneLook();
     }
+  }, []);
+
+  // Where a shortcut, an alert or a shared picture wants to go. Kept until the
+  // person is logged in and the family is loaded.
+  useEffect(() => {
+    const first = takeOpening();
+    if (first) setOpening(first);
+    const worker = navigator.serviceWorker;
+    if (!worker) return;
+    const onMessage = (event: MessageEvent) => {
+      if (event.data?.type !== "spendli-open") return;
+      const next = readOpening(String(event.data.url));
+      if (next) setOpening(next);
+    };
+    worker.addEventListener("message", onMessage);
+    worker.startMessages();
+    return () => worker.removeEventListener("message", onMessage);
   }, []);
 
   useEffect(() => {
@@ -352,7 +382,10 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
       window.scrollTo({ top: 0, left: 0, behavior: "auto" });
       document.documentElement.scrollTop = 0;
     }
-    if (activeTab !== "add") setAddToJarId(null);
+    if (activeTab !== "add") {
+      setAddToJarId(null);
+      setAddStart(null);
+    }
     if (activeTab !== "forecast") setOpenBillId(null);
     if (activeTab !== "reports") setReportsThisMonth(false);
   }, [activeTab]);
@@ -762,6 +795,42 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
     setInviteNotice(true);
   }, [hasFamily, loading, userId]);
 
+  const canOpen = !loading && Boolean(userId) && hasFamily && !resetting;
+  useEffect(() => {
+    if (!canOpen || !opening) return;
+    setOpening(null);
+    setAskOpen(false);
+    setMobileMenuOpen(false);
+    switch (opening.to) {
+      case "add":
+      case "shopping":
+        setActiveTab(opening.to);
+        break;
+      case "scan":
+        setAddStart({ id: Date.now() });
+        setActiveTab("add");
+        break;
+      case "shared":
+        void takeSharedPicture().then((photo) => {
+          setAddStart({
+            id: Date.now(),
+            photo: photo ?? undefined,
+            photoMissing: !photo,
+          });
+          setActiveTab("add");
+        });
+        break;
+      case "bill":
+        setOpenBillId(opening.id);
+        setActiveTab("forecast");
+        break;
+      case "spend":
+        setOpenSpendId(opening.id);
+        // It can be newer than what is on screen
+        void loadWorkspace();
+    }
+  }, [canOpen, loadWorkspace, opening, setActiveTab]);
+
   async function handleLeftFamily() {
     if (profile) forgetChat(profile.id);
     setAskOpen(false);
@@ -1092,7 +1161,12 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
       )
     : null;
 
-  return (
+  const openBill = (id: string) => {
+    setOpenBillId(id);
+    setActiveTab("forecast");
+  };
+  const openSpend = visibleExpenses.find((e) => e.id === openSpendId);
+  const screen = (
     <div className="flex min-h-screen w-full bg-[#F4F6F8] text-[#000000]">
       {logOutDialog}
       {leaveTo && (
@@ -1212,11 +1286,14 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
                 members={members}
                 jars={jars}
                 monthExpenses={monthExpenses}
+                recentExpenses={visibleExpenses}
                 bills={billViews}
                 vendors={vendors}
                 shoppingList={shoppingList}
                 marketRequests={marketRequests}
                 onNavigateTab={setActiveTab}
+                onOpenBill={openBill}
+                onOpenSpend={setOpenSpendId}
                 onRealtimeRefresh={() => {
                   triggerSyncPulse();
                   return loadWorkspace();
@@ -1301,10 +1378,7 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
               billViews={billViews}
               billMatches={billMatches}
               onNotThisBill={sayNotThisBill}
-              onOpenBill={(id) => {
-                setOpenBillId(id);
-                setActiveTab("forecast");
-              }}
+              onOpenBill={openBill}
               vendors={vendors}
               shoppingList={shoppingList}
               marketRequests={marketRequests}
@@ -1327,18 +1401,21 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
 
           {activeTab === "add" && (
             <AddTab
+              key={addStart?.id}
               profile={profile}
               household={household}
               jars={jars}
               priceBookEntries={priceBookEntries}
               recentExpenses={visibleExpenses}
               startJarId={addToJarId}
+              startScan={addStart}
               onExpenseAdded={loadWorkspace}
             />
           )}
 
           {activeTab === "forecast" && (
             <ForecastTab
+              key={openBillId}
               profile={profile}
               household={household}
               members={members}
@@ -1712,6 +1789,35 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
               : dismissUndoToast
         }
       />
+      {openSpend && (
+        <SpendDialog
+          spend={openSpend}
+          who={
+            openSpend.user_id === profile.id
+              ? "You"
+              : members.find((m) => m.id === openSpend.user_id)?.full_name ||
+                "Family"
+          }
+          isMine={openSpend.user_id === profile.id}
+          jars={jars}
+          onClose={() => setOpenSpendId(null)}
+          onDelete={() => {
+            deleteExpense(openSpend);
+            setOpenSpendId(null);
+          }}
+          onChanged={loadWorkspace}
+        />
+      )}
     </div>
+  );
+
+  return (
+    <RepliesProvider
+      profile={profile}
+      householdId={household.id}
+      members={members}
+    >
+      {screen}
+    </RepliesProvider>
   );
 }

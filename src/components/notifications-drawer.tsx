@@ -8,6 +8,7 @@ import {
   Bell,
   CalendarClock,
   CheckCheck,
+  Heart,
   ShoppingBag,
   Sparkles,
   Trash2,
@@ -23,7 +24,14 @@ import type {
   ShoppingItem,
   Vendor,
 } from "@/types/database";
-import { showNativeNotification, type AlertKind } from "@/lib/native-notify";
+import {
+  replyAlert,
+  showNativeNotification,
+  type AlertKind,
+} from "@/lib/native-notify";
+import type { AlertAbout } from "@/lib/alerts";
+import { useReplies } from "@/components/replies/replies-provider";
+import { useSnoozedBills } from "@/lib/use-snoozed-bills";
 import { usePhoneAlerts } from "@/lib/use-phone-alerts";
 import { describeList, isBringHomeNote } from "@/lib/market-list";
 import { createClient } from "@/lib/supabase/client";
@@ -52,11 +60,13 @@ const ALERT_KIND: Partial<Record<AppTabId, AlertKind>> = {
 
 export interface AppNotification {
   id: string;
-  kind: "expense" | "reminder" | "shopping" | "alert";
+  kind: "expense" | "reminder" | "shopping" | "alert" | "reply";
   title: string;
   subtitle: string;
   targetTab: AppTabId;
   timeLabel: string;
+  /** Gives the phone alert its buttons */
+  about?: AlertAbout;
 }
 
 interface NotificationsDrawerProps {
@@ -65,11 +75,15 @@ interface NotificationsDrawerProps {
   members: Profile[];
   jars: BudgetJar[];
   monthExpenses: Expense[];
+  /** The last two months */
+  recentExpenses: Expense[];
   bills: BillView[];
   vendors: Vendor[];
   shoppingList: ShoppingItem[];
   marketRequests: MarketRequest[];
   onNavigateTab: (tab: AppTabId) => void;
+  onOpenBill: (id: string) => void;
+  onOpenSpend: (id: string) => void;
   onRealtimeRefresh: () => Promise<void>;
 }
 
@@ -79,11 +93,14 @@ export function NotificationsDrawer({
   members,
   jars,
   monthExpenses,
+  recentExpenses,
   bills,
   vendors,
   shoppingList,
   marketRequests,
   onNavigateTab,
+  onOpenBill,
+  onOpenSpend,
   onRealtimeRefresh,
 }: NotificationsDrawerProps) {
   const [open, setOpen] = useState(false);
@@ -96,6 +113,10 @@ export function NotificationsDrawer({
   } = usePhoneAlerts(profile.id, household.id);
   const [readIds, setReadIds] = useState<Record<string, boolean>>({});
   const [dismissedIds, setDismissedIds] = useState<Record<string, boolean>>({});
+  const replies = useReplies();
+  const snoozed = useSnoozedBills(
+    bills.map((b) => `${b.bill.id} ${b.bill.due_date}`).join()
+  );
   const marketRequestsRef = useRef(marketRequests);
   const seenPhoneAlerts = useRef<Set<string> | null>(null);
   marketRequestsRef.current = marketRequests;
@@ -161,6 +182,7 @@ export function NotificationsDrawer({
               subtitle: `${row.category}${row.note ? ` - ${row.note}` : ""}`,
               targetTab: "home",
               timeLabel: "Just now",
+              about: { type: "spend", id: row.id },
             },
             ...prev.slice(0, 14),
           ]);
@@ -344,12 +366,48 @@ export function NotificationsDrawer({
       }
     }
 
+    // What the family says about a spend of mine, and answers to my questions
+    const since = Date.now() - 3 * 24 * 60 * 60 * 1000;
+    for (const r of replies?.all ?? []) {
+      if (r.user_id === profile.id || Date.parse(r.created_at) < since) continue;
+      const spend = recentExpenses.find((e) => e.id === r.expense_id);
+      if (!spend) continue;
+      const isForMe =
+        r.kind === "answer"
+          ? replies?.of(spend.id).some(
+              (q) => q.kind === "ask" && q.user_id === profile.id
+            )
+          : spend.user_id === profile.id &&
+            // Done once it is answered
+            !(
+              r.kind === "ask" &&
+              replies?.of(spend.id).some((q) => q.kind === "answer")
+            );
+      if (!isForMe) continue;
+      const who = memberMap.get(r.user_id)?.full_name || "Family";
+      const alert = replyAlert(who, r.kind, spend, r.body);
+      items.push({
+        id: `reply-${r.expense_id}-${r.user_id}-${r.kind}`,
+        kind: "reply",
+        title: alert.title,
+        subtitle: alert.body,
+        targetTab: "home",
+        timeLabel: "Family reply",
+        about: alert.about,
+      });
+    }
+
     // 1. Bills that are late, or close enough to be reminded of
     for (const view of bills) {
+      if (!snoozed) break;
       if (view.days >= 0 && !isReminded(view)) continue;
       const { bill } = view;
+      const snoozedTo = snoozed[bill.id];
+      if (snoozedTo > todayIso) continue;
       // A closed reminder comes back once when the bill gets late
-      const id = `rem-bill-${bill.id}-${bill.due_date}${view.days < 0 ? "-late" : ""}`;
+      const id = `rem-bill-${bill.id}-${bill.due_date}${view.days < 0 ? "-late" : ""}${
+        snoozedTo ? `-${snoozedTo}` : ""
+      }`;
       items.push({
         id,
         kind: "alert",
@@ -358,6 +416,12 @@ export function NotificationsDrawer({
           view.amount > 0 ? `About ${formatCurrency(view.amount)}` : "Tap to see it",
         targetTab: "forecast",
         timeLabel: "Reminder",
+        about: {
+          type: "bill",
+          id: bill.id,
+          dueDate: bill.due_date,
+          amount: view.amount,
+        },
       });
     }
 
@@ -458,6 +522,7 @@ export function NotificationsDrawer({
         subtitle: `${exp.category}${exp.note ? ` - ${exp.note}` : ""}`,
         targetTab: "home",
         timeLabel: formatShortDate(exp.expense_date),
+        about: { type: "spend", id: exp.id },
       });
     }
 
@@ -473,6 +538,9 @@ export function NotificationsDrawer({
     shoppingList,
     bills,
     vendors,
+    recentExpenses,
+    replies,
+    snoozed,
   ]);
 
   const unreadCount = notifications.filter((n) => !readIds[n.id]).length;
@@ -508,6 +576,7 @@ export function NotificationsDrawer({
       void showNativeNotification({
         title: item.title,
         body: item.subtitle,
+        about: item.about,
       });
     }
     if (changed) {
@@ -578,7 +647,9 @@ export function NotificationsDrawer({
   function handleItemClick(item: AppNotification) {
     persistRead({ ...readIds, [item.id]: true });
     setOpen(false);
-    onNavigateTab(item.targetTab);
+    if (item.about?.type === "bill") onOpenBill(item.about.id);
+    else if (item.about) onOpenSpend(item.about.id);
+    else onNavigateTab(item.targetTab);
   }
 
   const drawerPortal = mounted
@@ -696,6 +767,8 @@ export function NotificationsDrawer({
                     <CalendarClock className="h-5 w-5 text-[#390099]" />
                   ) : item.kind === "shopping" ? (
                     <ShoppingBag className="h-5 w-5 text-[#9e0059]" />
+                  ) : item.kind === "reply" ? (
+                    <Heart className="h-5 w-5 text-[#9e0059]" />
                   ) : (
                     <Wallet className="h-5 w-5 text-[#390099]" />
                   );
@@ -703,7 +776,7 @@ export function NotificationsDrawer({
                 const badgeBg =
                   item.kind === "alert"
                     ? "bg-[#ff0054]/10"
-                    : item.kind === "shopping"
+                    : item.kind === "shopping" || item.kind === "reply"
                       ? "bg-[#9e0059]/10"
                       : "bg-[#390099]/10";
 

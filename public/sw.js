@@ -1,4 +1,7 @@
-const CACHE_NAME = "spendli-shell-v8";
+const CACHE_NAME = "spendli-shell-v9";
+// Holds a shared picture until the app has read it, see src/lib/opening.ts
+const SHARED_CACHE = "spendli-shared";
+const SHARED_PICTURE = "/shared-picture";
 const SHELL_URLS = [
   "/manifest.json",
   "/icons/favicon-spendli.png",
@@ -20,13 +23,24 @@ self.addEventListener("activate", (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((key) => key !== CACHE_NAME)
+          .filter((key) => key !== CACHE_NAME && key !== SHARED_CACHE)
           .map((oldKey) => caches.delete(oldKey))
       )
     )
   );
   self.clients.claim();
 });
+
+function showAlert({ title, body, tag, url, actions, about, undoId }) {
+  return self.registration.showNotification(title, {
+    body,
+    icon: "/icons/pwa-192.png",
+    badge: "/icons/favicon-spendli.png",
+    tag,
+    actions: actions || [],
+    data: { url: url || "/", about, undoId },
+  });
+}
 
 self.addEventListener("push", (event) => {
   let payload = {
@@ -42,39 +56,116 @@ self.addEventListener("push", (event) => {
   } catch {
     // Keep the fallback copy.
   }
-
-  event.waitUntil(
-    self.registration.showNotification(payload.title, {
-      body: payload.body,
-      icon: "/icons/pwa-192.png",
-      badge: "/icons/favicon-spendli.png",
-      tag: payload.tag,
-      data: { url: payload.url || "/" },
-    })
-  );
+  event.waitUntil(showAlert(payload));
 });
+
+async function openApp(url) {
+  const windows = await self.clients.matchAll({
+    type: "window",
+    includeUncontrolled: true,
+  });
+  const open = windows.find((client) => "focus" in client);
+  if (!open) return self.clients.openWindow(url);
+  // The app is open already and goes to the right page by itself
+  open.postMessage({ type: "spendli-open", url });
+  return open.focus();
+}
+
+const two = (n) => String(n).padStart(2, "0");
+
+/** What the server has to do for a button. Null when the app has to open. */
+function toRequest(action, { about, undoId }, reply) {
+  if (action === "bill-undo" && undoId) return { action, id: undoId };
+  if (!about) return null;
+  if (action === "bill-paid") {
+    return {
+      action,
+      id: about.id,
+      dueDate: about.dueDate,
+      paymentId: self.crypto.randomUUID(),
+    };
+  }
+  if (action === "answer") {
+    const text = (reply || "").trim();
+    return text ? { action, id: about.id, text } : null;
+  }
+  return ["bill-later", "heart", "ask"].includes(action)
+    ? { action, id: about.id }
+    : null;
+}
+
+async function runButton(request, data) {
+  const now = new Date();
+  const url = data.url || "/";
+  try {
+    const response = await fetch("/api/alert-action", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...request,
+        today: `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`,
+      }),
+    });
+    const answer = await response.json();
+    if (!response.ok || !answer.ok) throw new Error("not done");
+    if (!answer.title) return;
+    await showAlert({
+      title: answer.title,
+      body: answer.body,
+      tag: `spendli-answer-${request.id}`,
+      url,
+      undoId: answer.undoId,
+      actions: answer.undoId ? [{ action: "bill-undo", title: "Undo" }] : [],
+    });
+  } catch {
+    await showAlert({
+      title: "That did not work",
+      body: "Tap here to do it in Spendli.",
+      tag: `spendli-answer-${request.id}`,
+      url,
+    });
+  }
+}
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const targetUrl = (event.notification.data && event.notification.data.url) || "/";
-  event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
-      for (const client of clients) {
-        if ("focus" in client) {
-          return client.focus();
-        }
-      }
-      if (self.clients.openWindow) {
-        return self.clients.openWindow(targetUrl);
-      }
-      return undefined;
-    })
-  );
+  const data = event.notification.data || {};
+  const request = toRequest(event.action, data, event.reply);
+  event.waitUntil(request ? runButton(request, data) : openApp(data.url || "/"));
 });
 
+/** Keeps the shared picture on the phone and opens Add Spend */
+async function takeSharedPicture(request) {
+  try {
+    const form = await request.formData();
+    const cache = await caches.open(SHARED_CACHE);
+    await cache.delete(SHARED_PICTURE);
+    const picture = form.getAll("picture").find((f) => typeof f !== "string" && f.size);
+    if (picture) {
+      await cache.put(
+        SHARED_PICTURE,
+        new Response(picture, {
+          headers: { "Content-Type": picture.type || "image/jpeg" },
+        })
+      );
+    }
+  } catch {
+    // The app asks for the picture when there is none
+  }
+  return Response.redirect("/?open=shared", 303);
+}
+
 self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
+  if (
+    event.request.method === "POST" &&
+    url.origin === self.location.origin &&
+    url.pathname === "/share"
+  ) {
+    event.respondWith(takeSharedPicture(event.request));
+    return;
+  }
+  if (event.request.method !== "GET") return;
 
   // Never intercept API calls, cross-origin requests, or Next.js dev/static chunks
   if (
@@ -90,7 +181,7 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     fetch(event.request)
       .then((response) => {
-        if (response.ok) {
+        if (response.ok && !url.search) {
           const copy = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
         }

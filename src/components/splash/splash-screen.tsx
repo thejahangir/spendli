@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Heart, IndianRupee, ReceiptText, ShoppingBag } from "lucide-react";
+import { SPLASH_SEEN_KEY } from "@/lib/splash";
 import styles from "./splash.module.css";
 
-const SEEN_KEY = "spendli_splash_seen";
 /** When loading takes this long, the person is told about it */
 const SLOW_AFTER = 7000;
 const LONGEST_WAIT = 2500;
@@ -19,8 +19,8 @@ const THINGS = [
 
 function seenBefore() {
   try {
-    const seen = window.sessionStorage.getItem(SEEN_KEY) !== null;
-    window.sessionStorage.setItem(SEEN_KEY, "1");
+    const seen = window.sessionStorage.getItem(SPLASH_SEEN_KEY) !== null;
+    window.sessionStorage.setItem(SPLASH_SEEN_KEY, "1");
     return seen;
   } catch {
     return false;

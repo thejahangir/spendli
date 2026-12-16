@@ -35,6 +35,7 @@ import { deductPurseForExpense } from "@/lib/household-actions";
 import { getCategoryTheme } from "@/lib/category-theme";
 import { getUpcomingRefillItems } from "@/lib/smart-saving-helpers";
 import { formatCurrency, getTodayIso } from "@/lib/utils";
+import { createRecordId } from "@/lib/add-spend-helpers";
 import { expensePhoneAlert, pushFamilyAlert } from "@/lib/native-notify";
 import { createClient } from "@/lib/supabase/client";
 import { MonthEndCelebrationCard } from "@/components/month-end-celebration-card";
@@ -203,8 +204,10 @@ export function HomeTab({
 
     setSavingCheckIn(true);
     setCheckInError(null);
+    const spendId = createRecordId();
     try {
       const { error } = await createClient().from("expenses").insert({
+        id: spendId,
         household_id: household.id,
         jar_id: jarId,
         user_id: profile.id,
@@ -230,7 +233,7 @@ export function HomeTab({
     setCheckInOption(null);
     pushFamilyAlert({
       householdId: household.id,
-      ...expensePhoneAlert(profile.full_name, amt, category, note),
+      ...expensePhoneAlert(profile.full_name, amt, category, note, spendId),
     });
     try {
       await deductPurseForExpense(household, amt, checkInPurse);

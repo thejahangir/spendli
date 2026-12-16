@@ -75,7 +75,8 @@ export async function saveSpend(
         profile.full_name,
         action.amount,
         action.category,
-        action.item || null
+        action.item || null,
+        id
       ),
     });
     try {

@@ -1,20 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
-import { sendNotification, setVapidDetails } from "web-push";
-import type { PushSubscription } from "web-push";
+import type { AlertAbout } from "@/lib/alerts";
+import { pushIsReady, sendToFamily } from "@/lib/push-server";
 import { createClient } from "@/lib/supabase/server";
+import { isRecordId } from "@/lib/utils";
 
 export const runtime = "nodejs";
 
-interface StoredSubscription {
-  user_id: string;
-  endpoint: string;
-  subscription: PushSubscription;
+/** Other phones only get buttons about a spend that can be real */
+function checkAbout(about: unknown): AlertAbout | undefined {
+  const { type, id } = (about ?? {}) as { type?: unknown; id?: unknown };
+  if (type !== "spend" && type !== "question" && type !== "reply") return;
+  return isRecordId(id) ? { type, id } : undefined;
 }
 
 export async function POST(request: NextRequest) {
-  const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-  const privateKey = process.env.VAPID_PRIVATE_KEY;
-  if (!publicKey || !privateKey) {
+  if (!pushIsReady()) {
     return NextResponse.json({ ok: true, skipped: "push-not-configured" });
   }
 
@@ -23,7 +23,10 @@ export async function POST(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return NextResponse.json({ error: "Please log in first." }, { status: 401 });
+    return NextResponse.json(
+      { error: "Please log in first." },
+      { status: 401 }
+    );
   }
 
   const body = (await request.json().catch(() => null)) as {
@@ -33,11 +36,11 @@ export async function POST(request: NextRequest) {
     tag?: string;
     kind?: string;
     onlyUserId?: string | null;
+    about?: unknown;
   } | null;
 
   const householdId = body?.householdId;
   const title = body?.title?.trim();
-  const message = body?.body?.trim() || "";
   if (!householdId || !title) {
     return NextResponse.json({ error: "Missing alert." }, { status: 400 });
   }
@@ -52,52 +55,20 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Wrong household." }, { status: 403 });
   }
 
-  const { data: rows } = await supabase
-    .from("push_subscriptions")
-    .select("user_id, endpoint, subscription")
-    .eq("household_id", householdId);
-
-  // Who does not want this kind. Nobody, until migration 016 has been run.
-  const { data: muted } = await supabase
-    .from("profiles")
-    .select("id")
-    .eq("household_id", householdId)
-    .contains("alerts_off", [body?.kind ?? ""]);
-  const mutedIds = new Set((muted ?? []).map((m) => m.id as string));
-
-  const targets = ((rows || []) as StoredSubscription[]).filter((row) => {
-    if (row.user_id === user.id || mutedIds.has(row.user_id)) return false;
-    if (body?.onlyUserId && row.user_id !== body.onlyUserId) return false;
-    return true;
-  });
-
-  if (targets.length === 0) {
-    return NextResponse.json({ ok: true, sent: 0 });
-  }
-
-  setVapidDetails("mailto:hello@spendli.app", publicKey, privateKey);
-  const payload = JSON.stringify({
-    title,
-    body: message,
-    tag: body?.tag || `spendli-${title}`,
-    url: "/",
-  });
-
-  await Promise.all(
-    targets.map(async (row) => {
-      try {
-        await sendNotification(row.subscription, payload);
-      } catch (err) {
-        const status = (err as { statusCode?: number }).statusCode;
-        if (status === 404 || status === 410) {
-          await supabase
-            .from("push_subscriptions")
-            .delete()
-            .eq("endpoint", row.endpoint);
-        }
-      }
-    })
+  const sent = await sendToFamily(
+    supabase,
+    {
+      householdId,
+      senderId: user.id,
+      kind: body?.kind,
+      onlyUserId: body?.onlyUserId,
+    },
+    {
+      title,
+      body: body?.body?.trim() || "",
+      tag: body?.tag,
+      about: checkAbout(body?.about),
+    }
   );
-
-  return NextResponse.json({ ok: true, sent: targets.length });
+  return NextResponse.json({ ok: true, sent });
 }

@@ -23,6 +23,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { MemberAvatar } from "@/components/ui/member-avatar";
 import { StickyDateGroup } from "@/components/ui/sticky-date-group";
+import { ReplyMarks, SpendReplies } from "@/components/replies/spend-replies";
 import { Collapse, SmoothList } from "@/components/ui/collapse";
 
 interface RecentActivityCardProps {
@@ -443,6 +444,7 @@ export function RecentActivityCard({
                                           Private
                                         </span>
                                       )}
+                                      <ReplyMarks spend={expense} />
                                     </div>
                                   </div>
                                 </div>
@@ -459,31 +461,32 @@ export function RecentActivityCard({
                               </button>
 
                               <Collapse open={isOpen} id={detailsId}>
-                                <div
-                                  className="mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#F8F9FA] px-3.5 py-2"
-                                >
-                                  <div className="min-w-0 flex-1 break-words text-xs font-normal text-[#000000]">
-                                    {formatShortDate(expense.expense_date)} •{" "}
-                                    {expense.note || "No note added"}
-                                    {!isOwn && (
-                                      <p className="mt-0.5 text-[#000000]/70">
-                                        Only the person who added this can delete it
-                                      </p>
+                                <div className="mb-2.5 space-y-2 rounded-xl bg-[#F8F9FA] px-3.5 py-2.5">
+                                  <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div className="min-w-0 flex-1 break-words text-xs font-normal text-[#000000]">
+                                      {formatShortDate(expense.expense_date)} •{" "}
+                                      {expense.note || "No note added"}
+                                      {!isOwn && (
+                                        <p className="mt-0.5 text-[#000000]/70">
+                                          Only the person who added this can delete it
+                                        </p>
+                                      )}
+                                    </div>
+                                    {isOwn && (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setOpenExpenseId(null);
+                                          onDeleteExpense(expense);
+                                        }}
+                                        className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-medium text-[#c00c0c] transition-colors hover:bg-[#c00c0c]/10"
+                                      >
+                                        <Trash2 className="h-4 w-4" />
+                                        Delete
+                                      </button>
                                     )}
                                   </div>
-                                  {isOwn && (
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setOpenExpenseId(null);
-                                        onDeleteExpense(expense);
-                                      }}
-                                      className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-medium text-[#c00c0c] transition-colors hover:bg-[#c00c0c]/10"
-                                    >
-                                      <Trash2 className="h-4 w-4" />
-                                      Delete
-                                    </button>
-                                  )}
+                                  <SpendReplies spend={expense} />
                                 </div>
                               </Collapse>
                             </div>

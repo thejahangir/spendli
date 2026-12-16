@@ -76,12 +76,31 @@ export const QUESTIONS: Question[] = [
   },
   {
     group: "Money",
+    title: "How do I add a UPI payment quickly?",
+    text: [
+      "On Android, install Spendli first. After you pay, tap Share in the payment app and choose Spendli. The details are filled in, and you check them and tap Save.",
+      "On iPhone, take a screenshot, open Add Spend, tap Snap a Bill and choose the picture.",
+    ],
+    words: "google pay gpay phonepe paytm screenshot share bhim",
+    open: { tab: "add", label: "Open Add Spend" },
+  },
+  {
+    group: "Money",
     title: "Can I get a copy of our spends?",
     text: [
       "Yes. Open Past Months, choose a month, and download the file. It opens in Excel.",
     ],
     words: "download export excel backup save",
     open: { tab: "reports", label: "Open Past Months" },
+  },
+  {
+    group: "Family",
+    title: "How do I reply to a spend?",
+    text: [
+      "Tap a spend that someone else added on Home or in Past Months. You can send a heart, say thank you, or ask what it was for. They get an alert and can answer. Tap a button again to take it back.",
+    ],
+    words: "heart like thanks comment ask question",
+    open: { tab: "home", label: "Open Home" },
   },
   {
     group: "Family",
@@ -118,6 +137,16 @@ export const QUESTIONS: Question[] = [
     ],
     words: "exit quit",
     open: { tab: "family", label: "Open Family" },
+  },
+  {
+    group: "Bills & Alerts",
+    title: "What do the buttons on an alert do?",
+    text: [
+      "Paid marks the bill as paid and adds it as a spend from your bank, with the amount on the button. If it is wrong, tap Undo on the next alert. Remind me tomorrow brings the alert back the next morning.",
+      "iPhones do not show these buttons. Tap the alert and the right page opens.",
+    ],
+    words: "already paid remind tomorrow later snooze notification",
+    open: { tab: "forecast", label: "Open Upcoming Bills" },
   },
   {
     group: "Bills & Alerts",
@@ -195,6 +224,26 @@ export const QUESTIONS: Question[] = [
 export const WHATS_NEW: { date: string; title: string; text: string }[] = [
   {
     date: "16 December 2026",
+    title: "Say thank you for a spend",
+    text: "Send a heart or a thank you, or ask what it was for. Tap any spend your family added.",
+  },
+  {
+    date: "16 December 2026",
+    title: "Share a payment to Spendli",
+    text: "On Android, share the picture of a UPI payment and the spend is filled in for you.",
+  },
+  {
+    date: "16 December 2026",
+    title: "Buttons on alerts",
+    text: "Mark a bill as paid or ask for a reminder tomorrow, without opening Spendli.",
+  },
+  {
+    date: "16 December 2026",
+    title: "Shortcuts on the app icon",
+    text: "Press and hold the Spendli icon to add a spend, snap a bill or see your list.",
+  },
+  {
+    date: "16 December 2026",
     title: "A new opening screen",
     text: "On phones, the Spendli house draws itself while the app opens.",
   },
@@ -254,7 +303,7 @@ export const PRIVACY: TextPart[] = [
     title: "What we keep",
     text: [
       "Your name, email, WhatsApp number and photo.",
-      "What you and your family add: spends, budgets, bills, helper records, lists, prices and bill photos.",
+      "What you and your family add: spends, replies to spends, budgets, bills, helper records, lists, prices and bill photos.",
     ],
   },
   {
@@ -267,7 +316,7 @@ export const PRIVACY: TextPart[] = [
   {
     title: "Smart features",
     text: [
-      "When you take a photo of a bill or a list, it is sent to an AI service, such as Google's, to be read.",
+      "When you take a photo of a bill or a list, or share a picture of a payment, it is sent to an AI service, such as Google's, to be read.",
       "Some questions to Ask Spendli are also sent there, with first names, budget names and the family totals needed to answer. So are weekly totals for the Sunday summary, and saved prices for price tips. Private Pocket spends are left out.",
       "If you speak instead of typing, your phone or browser turns your voice into words.",
     ],

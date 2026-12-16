@@ -70,6 +70,14 @@ import { SelectMenu } from "@/components/ui/select-menu";
 import { Switch } from "@/components/ui/switch";
 import { Collapse } from "@/components/ui/collapse";
 
+/** How Add Spend opens from a shortcut or with a picture from another app */
+export interface AddStart {
+  id: number;
+  photo?: File;
+  /** A picture was shared, but it did not arrive */
+  photoMissing?: boolean;
+}
+
 interface AddTabProps {
   profile: Profile;
   household: Household;
@@ -79,6 +87,8 @@ interface AddTabProps {
   recentExpenses?: Expense[];
   /** Budget the person came from, picked already */
   startJarId?: string | null;
+  /** Opens the bill photo part right away */
+  startScan?: AddStart | null;
   onExpenseAdded: () => Promise<void>;
 }
 
@@ -108,9 +118,12 @@ export function AddTab({
   priceBookEntries = [],
   recentExpenses = [],
   startJarId = null,
+  startScan = null,
   onExpenseAdded,
 }: AddTabProps) {
-  const [entryMode, setEntryMode] = useState<"quick" | "scan">("quick");
+  const [entryMode, setEntryMode] = useState<"quick" | "scan">(
+    startScan ? "scan" : "quick"
+  );
   const [amount, setAmount] = useState("");
   const startJar = jars.find((j) => j.id === startJarId);
   const [category, setCategory] = useState(() =>
@@ -139,7 +152,13 @@ export function AddTab({
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
   const [scanMessage, setScanMessage] = useState<string | null>(null);
-  const [scanError, setScanError] = useState<string | null>(null);
+  const [scanError, setScanError] = useState<string | null>(
+    startScan?.photoMissing
+      ? "The picture did not come through. Please choose it from your gallery."
+      : null
+  );
+  // The picture shows a phone payment, not a paper bill
+  const [isPayment, setIsPayment] = useState(false);
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -289,6 +308,7 @@ export function AddTab({
     setPreviewUrl(null);
     setScanMessage(null);
     setScanError(null);
+    setIsPayment(false);
   }
 
   async function readBill(file: File) {
@@ -314,6 +334,19 @@ export function AddTab({
 
       const foundAmount = Number(data.amount) || 0;
       const foundCategory = toSpendCategory(data.category || "", data.note);
+      const payment: string | null = data.payment ?? null;
+      setIsPayment(payment === "done");
+      if (payment && payment !== "done") {
+        setScanError(
+          payment === "received"
+            ? "This looks like money you received, so it is not a spend."
+            : payment === "failed"
+              ? "This payment did not go through, so there is nothing to add."
+              : "This payment is still waiting. Add it once the money has gone."
+        );
+        return;
+      }
+      if (payment) setPaymentMethod("bank");
       if (foundAmount > 0) setAmount(String(foundAmount));
       if (data.expense_date) {
         setPickedDate(data.expense_date === todayIso ? null : data.expense_date);
@@ -328,7 +361,20 @@ export function AddTab({
         setItem(String(data.note).slice(0, 80));
         setItemIsTyped(true);
       }
-      if (foundAmount > 0) {
+      const twin =
+        payment &&
+        recentExpenses.find(
+          (e) =>
+            Number(e.amount) === foundAmount &&
+            e.expense_date === (data.expense_date || todayIso)
+        );
+      if (foundAmount > 0 && twin) {
+        setScanError(
+          `Is this added already? There is a spend of ${formatExactAmount(
+            foundAmount
+          )} on the same day: ${twin.note || twin.category}.`
+        );
+      } else if (foundAmount > 0) {
         setScanMessage(
           data.message ||
             `Found ${formatExactAmount(foundAmount)} for ${
@@ -355,6 +401,16 @@ export function AddTab({
     setPreviewUrl(URL.createObjectURL(file));
     readBill(file);
   }
+
+  const sharedPhoto = startScan?.photo;
+  const sharedReadRef = useRef(false);
+  useEffect(() => {
+    if (!sharedPhoto || sharedReadRef.current) return;
+    sharedReadRef.current = true;
+    handlePhoto(sharedPhoto);
+    // Only once, when the page opens with a picture
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sharedPhoto]);
 
   function resetForm() {
     draftIdRef.current = null;
@@ -461,7 +517,8 @@ export function AddTab({
           profile.full_name,
           numericAmount,
           category,
-          itemName || null
+          itemName || null,
+          id
         ),
       });
       try {
@@ -683,6 +740,11 @@ export function AddTab({
               onFile={handlePhoto}
               onRetry={() => billFile && readBill(billFile)}
               onRemove={removePhoto}
+              note={
+                isPayment && !isPrivate
+                  ? "This picture is kept with the spend, so your family can see it. Tap Remove to leave it out. The details below stay."
+                  : null
+              }
             />
           )}
 

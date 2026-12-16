@@ -311,3 +311,14 @@ export interface BudgetHistoryRow {
   month: string;
   amount: number;
 }
+
+export interface SpendReply {
+  id: string;
+  expense_id: string;
+  household_id: string;
+  user_id: string;
+  kind: "heart" | "thanks" | "ask" | "answer";
+  /** Only for an answer */
+  body: string | null;
+  created_at: string;
+}

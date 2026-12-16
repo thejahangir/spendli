@@ -1,30 +1,17 @@
 import { createClient } from "@/lib/supabase/client";
-import { formatCurrency } from "@/lib/utils";
+import {
+  alertExtras,
+  expensePhoneAlert,
+  replyAlert,
+  ALERT_KINDS,
+  type AlertAbout,
+  type AlertKind,
+} from "@/lib/alerts";
 
-/** People can switch each kind off in My Profile */
-export const ALERT_KINDS = [
-  { kind: "spends", label: "Spends and budgets" },
-  { kind: "bills", label: "Bills and helpers to pay" },
-  { kind: "shopping", label: "Shopping List" },
-  { kind: "market", label: "Bring Home" },
-] as const;
-export type AlertKind = (typeof ALERT_KINDS)[number]["kind"];
+export { ALERT_KINDS, expensePhoneAlert, replyAlert, type AlertKind };
 
 export function nativeNotificationTag(title: string, body: string) {
   return `spendli-${title}-${body}`.slice(0, 140);
-}
-
-export function expensePhoneAlert(
-  actorName: string,
-  amount: number,
-  category: string,
-  note?: string | null
-) {
-  return {
-    kind: "spends" as const,
-    title: `${actorName} logged ${formatCurrency(amount)}`,
-    body: `${category}${note ? `  ${note}` : ""}`,
-  };
 }
 
 function urlBase64ToUint8Array(base64String: string) {
@@ -55,21 +42,27 @@ export async function showNativeNotification(input: {
   title: string;
   body: string;
   tag?: string;
+  about?: AlertAbout;
 }) {
   if (!notificationsSupported() || Notification.permission !== "granted") return;
 
   const title = input.title;
+  const { url, tag, actions, about } = alertExtras(input.about);
   const options: NotificationOptions = {
     body: input.body,
     icon: "/icons/pwa-192.png",
     badge: "/icons/favicon-spendli.png",
-    tag: input.tag || nativeNotificationTag(input.title, input.body),
-    data: { url: "/" },
+    tag: tag || input.tag || nativeNotificationTag(input.title, input.body),
+    data: { url, about },
   };
 
   try {
     const registration = await navigator.serviceWorker.ready;
-    await registration.showNotification(title, options);
+    // The buttons are missing in the types, not in the browser
+    await registration.showNotification(title, {
+      ...options,
+      actions,
+    } as NotificationOptions);
   } catch {
     try {
       new Notification(title, options);
@@ -165,6 +158,7 @@ export function pushFamilyAlert(input: {
   title: string;
   body: string;
   onlyUserId?: string | null;
+  about?: AlertAbout;
 }) {
   if (!input.householdId || !input.title) return;
   const tag = nativeNotificationTag(input.title, input.body);

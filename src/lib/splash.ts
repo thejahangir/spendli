@@ -22,3 +22,6 @@ export const STARTUP_IMAGES = IPHONES.map(([width, height, sharpness]) => ({
   url: `/splash/start-${width * sharpness}x${height * sharpness}.png`,
   media: `(device-width: ${width}px) and (device-height: ${height}px) and (-webkit-device-pixel-ratio: ${sharpness}) and (orientation: portrait)`,
 }));
+
+/** Kept for as long as the app is open: the drawing was shown already */
+export const SPLASH_SEEN_KEY = "spendli_splash_seen";

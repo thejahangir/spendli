@@ -32,6 +32,8 @@ Simple Household Expense, Budget, Shopping & Saving Platform
   tells you.
 - Install on Phone & Desktop: Can be added directly to your phone's
   home screen like a regular mobile app, with offline banner support.
+- Shortcuts on the App Icon: Press and hold the Spendli icon on your phone to
+  go straight to Add Spend, Snap a Bill or Shopping List. Mainly on Android.
 
 
 2. HOME DASHBOARD (AT A GLANCE)
@@ -124,7 +126,12 @@ Simple Household Expense, Budget, Shopping & Saving Platform
   next spend is never saved with the wrong date or privacy.
 - Snap a Bill: Take a photo or choose one from your gallery. Spendli fills
   in the details for you to check. You can try again, change, or remove
-  the photo.
+  the photo. It also reads screenshots of UPI payments: the amount, the day
+  and who was paid. It tells you if a payment failed, or if a spend with the
+  same amount is already there on that day.
+- Share a Payment to Spendli (Android): After you pay in Google Pay, PhonePe
+  or another app, tap Share and choose Spendli. The picture opens in Add
+  Spend with the details filled in. Nothing is saved until you tap Save.
 - Save Button Always in Reach: Stays on screen on phones and shows what
   will be saved (e.g., "Save ₹250 · Groceries · Cash").
 - Clear Message After Saving: Shows what was saved, with "Undo" and "Add
@@ -427,6 +434,18 @@ Simple Household Expense, Budget, Shopping & Saving Platform
   * Opt-in mobile/browser alerts notify family members even when the app
     is in the background (e.g., when someone sends a Bring Home list or
     logs a spend).
+  * Buttons on Alerts: Do it without opening Spendli. A bill alert has "Paid
+    ₹1,850" and "Remind me tomorrow". A spend alert has "Send a heart" and
+    "What was this for?". You can type your answer to a question right in the
+    alert. "Paid" has an Undo button and never adds the same bill twice. On
+    iPhone, tapping the alert opens the right page instead.
+  * Morning Bill Reminders: Around 9 in the morning, even when Spendli is
+    closed. They come on the day your reminder starts, on the last day to pay,
+    and when the bill is one day late.
+- Family Replies: Send a heart or a thank you for a spend someone added, or ask
+  "What was this for?". They get an alert and can answer in a few words. The
+  replies show under the spend on Home and in Past Months. Private spends never
+  have replies.
 - Ask Spendli, Your Family Money Helper:
   * Open it from any page. Type, speak, or tap a question. Follow up with
     short ones like "And last month?" and it knows what you mean.
@@ -466,7 +485,7 @@ Simple Household Expense, Budget, Shopping & Saving Platform
     the top.
   * Our Promise: No ads, we never sell your data, and Private Pocket is only
     for you.
-  * Common Questions: 17 answers under Money, Family, Bills & Alerts and My
+  * Common Questions: 20 answers under Money, Family, Bills & Alerts and My
     Account. Search with a word like "password". Many answers have a button
     that opens the right page. No answer? Ask us on WhatsApp.
   * What You Can Do: A small picture button for each part of the app.

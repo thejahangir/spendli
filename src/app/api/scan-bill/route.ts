@@ -16,6 +16,8 @@ interface ScannedBillResult {
   suggested_jar_name: string;
   note: string;
   confidence: "high" | "medium" | "low";
+  /** Only for a screenshot of a phone payment: what became of the money */
+  payment: "done" | "failed" | "waiting" | "received" | null;
   source: "gemini" | "openai" | "demo";
   message?: string;
 }
@@ -79,6 +81,45 @@ function sanitizeJsonResponse(raw: string): Record<string, unknown> {
   return JSON.parse(cleaned.slice(start, end + 1)) as Record<string, unknown>;
 }
 
+const PAYMENT_STATES = ["done", "failed", "waiting", "received"] as const;
+
+function toResult(
+  parsed: Record<string, unknown>,
+  source: ScannedBillResult["source"],
+  jars: JarInput[],
+  today: string
+): ScannedBillResult {
+  const matched = matchJar(
+    String(parsed.suggested_jar_name || ""),
+    String(parsed.category || ""),
+    jars
+  );
+  return {
+    amount: Math.max(0, Number(parsed.amount) || 0),
+    expense_date:
+      typeof parsed.expense_date === "string" &&
+      /^\d{4}-\d{2}-\d{2}$/.test(parsed.expense_date)
+        ? parsed.expense_date
+        : today,
+    category: String(parsed.category || "Groceries"),
+    suggested_jar_id: matched?.id || null,
+    suggested_jar_name:
+      matched?.name || String(parsed.suggested_jar_name || "Kitchen & Groceries"),
+    note: String(parsed.note || "Scanned bill"),
+    confidence:
+      parsed.confidence === "high" ||
+      parsed.confidence === "medium" ||
+      parsed.confidence === "low"
+        ? parsed.confidence
+        : "medium",
+    payment:
+      parsed.kind === "payment"
+        ? PAYMENT_STATES.find((p) => p === parsed.payment_status) ?? "done"
+        : null,
+    source,
+  };
+}
+
 export async function POST(request: NextRequest) {
   try {
     let base64Data = "";
@@ -133,16 +174,21 @@ export async function POST(request: NextRequest) {
         : "Kitchen & Groceries, Bills & Rent, Kids & School, Home Help & Daily, Medical, Personal Allowance";
 
     const today = getTodayIso();
-    const prompt = `You are Spendli's friendly family receipt reader. Read this photo of a handwritten grocery slip, delivery card, or printed receipt.
+    const prompt = `You are Spendli's friendly family receipt reader. Read this photo of a handwritten grocery slip, delivery card, or printed receipt. It can also be a screenshot of a phone payment (UPI apps like Google Pay, PhonePe, Paytm, BHIM, or a bank app).
 Extract:
 1. "amount": final total numeric amount (number only, no currency symbol).
 2. "expense_date": date on the bill in YYYY-MM-DD format (if missing or unclear, use "${today}").
 3. "category": exactly one of: ${SPEND_CATEGORIES.map((c) => `"${c.label}"`).join(", ")}. Milk and food items are "Groceries"; electricity, water, gas, phone and internet are "Bills"; petrol and taxis are "Travel".
 4. "suggested_jar_name": pick the single closest Budget Jar from: [${jarNames}].
 5. "note": very short plain description (max 5 words, e.g. "Fresh vegetables & milk" or "Apollo Pharmacy medicines").
+   For a payment screenshot use the message typed with the payment if there is one, otherwise who was paid (e.g. "Sharma Stores"). Never write a UPI ID, phone number or account number here.
 6. "confidence": "high", "medium", or "low".
+7. "kind": "payment" for a screenshot of a phone payment, otherwise "bill".
+8. "payment_status": for a payment screenshot "done", "failed", "waiting" (pending or processing), or "received" (money came in instead of going out). Otherwise "".
 
-Return ONLY valid JSON with keys: amount, expense_date, category, suggested_jar_name, note, confidence.`;
+For a payment screenshot the amount is the one that was paid, not a balance, a reward or a cashback. The year can be missing in its date: then use the latest one that is not after ${today}. When only a person was paid and nothing says why, the category is "Others".
+
+Return ONLY valid JSON with keys: amount, expense_date, category, suggested_jar_name, note, confidence, kind, payment_status.`;
 
     const geminiKey = process.env.GEMINI_API_KEY?.trim();
     const openaiKey = process.env.OPENAI_API_KEY?.trim();
@@ -170,34 +216,7 @@ Return ONLY valid JSON with keys: amount, expense_date, category, suggested_jar_
       });
 
       const parsed = sanitizeJsonResponse(response.text || "{}");
-      const matched = matchJar(
-        String(parsed.suggested_jar_name || ""),
-        String(parsed.category || ""),
-        jars
-      );
-
-      const result: ScannedBillResult = {
-        amount: Math.max(0, Number(parsed.amount) || 0),
-        expense_date:
-          typeof parsed.expense_date === "string" &&
-          /^\d{4}-\d{2}-\d{2}$/.test(parsed.expense_date)
-            ? parsed.expense_date
-            : today,
-        category: String(parsed.category || "Groceries"),
-        suggested_jar_id: matched?.id || null,
-        suggested_jar_name:
-          matched?.name || String(parsed.suggested_jar_name || "Kitchen & Groceries"),
-        note: String(parsed.note || "Scanned bill"),
-        confidence:
-          parsed.confidence === "high" ||
-          parsed.confidence === "medium" ||
-          parsed.confidence === "low"
-            ? parsed.confidence
-            : "medium",
-        source: "gemini",
-      };
-
-      return NextResponse.json(result);
+      return NextResponse.json(toResult(parsed, "gemini", jars, today));
     }
 
     if (openaiKey) {
@@ -242,34 +261,7 @@ Return ONLY valid JSON with keys: amount, expense_date, category, suggested_jar_
       };
       const rawText = payload.choices?.[0]?.message?.content || "{}";
       const parsed = sanitizeJsonResponse(rawText);
-      const matched = matchJar(
-        String(parsed.suggested_jar_name || ""),
-        String(parsed.category || ""),
-        jars
-      );
-
-      const result: ScannedBillResult = {
-        amount: Math.max(0, Number(parsed.amount) || 0),
-        expense_date:
-          typeof parsed.expense_date === "string" &&
-          /^\d{4}-\d{2}-\d{2}$/.test(parsed.expense_date)
-            ? parsed.expense_date
-            : today,
-        category: String(parsed.category || "Groceries"),
-        suggested_jar_id: matched?.id || null,
-        suggested_jar_name:
-          matched?.name || String(parsed.suggested_jar_name || "Kitchen & Groceries"),
-        note: String(parsed.note || "Scanned bill"),
-        confidence:
-          parsed.confidence === "high" ||
-          parsed.confidence === "medium" ||
-          parsed.confidence === "low"
-            ? parsed.confidence
-            : "medium",
-        source: "openai",
-      };
-
-      return NextResponse.json(result);
+      return NextResponse.json(toResult(parsed, "openai", jars, today));
     }
 
     // Friendly local fallback when GEMINI_API_KEY / OPENAI_API_KEY is not yet configured
@@ -282,6 +274,7 @@ Return ONLY valid JSON with keys: amount, expense_date, category, suggested_jar_
       suggested_jar_name: fallbackJar?.name || "Kitchen & Groceries",
       note: "Grocery slip (preview)",
       confidence: "medium",
+      payment: null,
       source: "demo",
       message:
         "Add GEMINI_API_KEY in .env.local to read real handwritten and printed bills automatically. Showing a sample scan so you can test the flow.",

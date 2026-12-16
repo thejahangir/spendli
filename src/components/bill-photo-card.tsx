@@ -18,6 +18,8 @@ interface BillPhotoCardProps {
   scanning: boolean;
   message: string | null;
   error: string | null;
+  /** Shown under the picture */
+  note?: string | null;
   onFile: (file: File) => void;
   onRetry: () => void;
   onRemove: () => void;
@@ -31,6 +33,7 @@ export function BillPhotoCard({
   scanning,
   message,
   error,
+  note,
   onFile,
   onRetry,
   onRemove,
@@ -50,10 +53,11 @@ export function BillPhotoCard({
       <CardHeader className="p-4 pb-3 sm:p-6 sm:pb-3">
         <CardTitle className="flex items-center gap-2">
           <Sparkles className="h-5 w-5 text-[#390099]" />
-          Read a bill photo
+          Read a bill or a payment
         </CardTitle>
         <p className="text-xs font-normal text-[#000000]/75">
-          Spendli fills in the details. You check them before saving.
+          Take a photo of a bill, or choose a screenshot of a UPI payment.
+          Spendli fills in the details and you check them before saving.
         </p>
       </CardHeader>
       <CardContent className="space-y-3 p-4 pt-0 sm:p-6 sm:pt-0">
@@ -98,7 +102,7 @@ export function BillPhotoCard({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={previewUrl}
-                alt="Your bill"
+                alt="Your picture"
                 className={`max-h-48 w-full rounded-lg object-contain ${
                   scanning ? "animate-pulse" : ""
                 }`}
@@ -132,6 +136,7 @@ export function BillPhotoCard({
                 Remove
               </button>
             </div>
+            {note && <p className="text-xs text-[#000000]/75">{note}</p>}
           </>
         )}
 
@@ -139,7 +144,7 @@ export function BillPhotoCard({
           {scanning ? (
             <p className="flex items-center gap-2 text-sm font-medium text-[#390099]">
               <Sparkles className="h-4 w-4 animate-pulse" />
-              Reading your bill...
+              Reading your picture...
             </p>
           ) : error ? (
             <p className="flex items-start gap-2 rounded-xl bg-[#ff0054]/10 p-3 text-sm font-medium text-[#ff0054]">
