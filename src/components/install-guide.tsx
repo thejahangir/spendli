@@ -1,6 +1,12 @@
 "use client";
 
-import { Smartphone } from "lucide-react";
+import {
+  CircleCheck,
+  EllipsisVertical,
+  Share,
+  Smartphone,
+  SquarePlus,
+} from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -8,26 +14,55 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
+const IPHONE_STEPS = [
+  {
+    Icon: Share,
+    text: "Tap the Share button. If you do not see it, tap the three dots first.",
+  },
+  { Icon: SquarePlus, text: "Scroll down and tap Add to Home Screen." },
+  { Icon: CircleCheck, text: "Tap Add. Spendli is now on your home screen." },
+];
+
+const OTHER_STEPS = [
+  {
+    Icon: EllipsisVertical,
+    text: "Tap the menu of your browser. In Chrome it is the three dots at the top.",
+  },
+  { Icon: SquarePlus, text: "Tap Add to Home screen or Install." },
+  {
+    Icon: CircleCheck,
+    text: "Tap Install. Spendli is now on your home screen.",
+  },
+];
+
+/** What to tap, for browsers where Spendli cannot open the install question */
+export function InstallSteps({ isIos }: { isIos: boolean }) {
+  return (
+    <ol className="space-y-3 text-sm text-[#000000]">
+      {(isIos ? IPHONE_STEPS : OTHER_STEPS).map(({ Icon, text }, index) => (
+        <li key={text} className="flex items-center gap-3">
+          <span
+            aria-hidden
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#390099]/10 text-[#390099]"
+          >
+            <Icon className="h-5 w-5" />
+          </span>
+          <span>
+            {index + 1}. {text}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 interface InstallGuideProps {
   isIos: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-/** For phones and browsers where Spendli cannot open the install question */
 export function InstallGuide({ isIos, open, onOpenChange }: InstallGuideProps) {
-  const steps = isIos
-    ? [
-        "Open Spendli in Safari and tap the Share button.",
-        "Scroll down and tap Add to Home Screen.",
-        "Tap Add. Spendli now opens like any other app.",
-      ]
-    : [
-        "Open Spendli in Chrome and tap the menu with three dots.",
-        "Tap Add to Home screen or Install.",
-        "Tap Install. Spendli now opens like any other app.",
-      ];
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent aria-describedby={undefined}>
@@ -37,13 +72,11 @@ export function InstallGuide({ isIos, open, onOpenChange }: InstallGuideProps) {
             {isIos ? "Install on iPhone or iPad" : "Install Spendli"}
           </DialogTitle>
         </DialogHeader>
-        <ol className="mt-3 list-decimal space-y-2.5 pl-5 text-sm text-[#000000]">
-          {steps.map((step) => (
-            <li key={step}>{step}</li>
-          ))}
-        </ol>
+        <div className="mt-4">
+          <InstallSteps isIos={isIos} />
+        </div>
         {!isIos && (
-          <p className="mt-3 text-sm text-[#000000]/75">
+          <p className="mt-4 text-sm text-[#000000]/75">
             Already installed? Open Spendli from your home screen.
           </p>
         )}

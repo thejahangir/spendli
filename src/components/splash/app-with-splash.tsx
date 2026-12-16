@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { InstallPrompt } from "@/components/install-prompt";
 import { SpendliApp } from "@/components/spendli-app";
 import { SplashScreen } from "@/components/splash/splash-screen";
 
@@ -11,6 +12,7 @@ export function AppWithSplash() {
     <>
       <SplashScreen ready={ready} />
       <SpendliApp onReady={onReady} />
+      <InstallPrompt ready={ready} />
     </>
   );
 }

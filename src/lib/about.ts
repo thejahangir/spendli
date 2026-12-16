@@ -224,6 +224,11 @@ export const QUESTIONS: Question[] = [
 export const WHATS_NEW: { date: string; title: string; text: string }[] = [
   {
     date: "16 December 2026",
+    title: "Get the app from your phone browser",
+    text: "Open Spendli in your phone browser and it helps you put the app on your home screen.",
+  },
+  {
+    date: "16 December 2026",
     title: "Say thank you for a spend",
     text: "Send a heart or a thank you, or ask what it was for. Tap any spend your family added.",
   },

@@ -32,6 +32,15 @@ Simple Household Expense, Budget, Shopping & Saving Platform
   tells you.
 - Install on Phone & Desktop: Can be added directly to your phone's
   home screen like a regular mobile app, with offline banner support.
+- Asks You to Install on Phones: When you open Spendli in a phone browser, a
+  full screen page asks you to install it and says why it helps.
+  * On most Android phones, one tap on Install Spendli is enough. On iPhone, or
+    if your phone is not ready to ask, the 3 steps are shown with pictures.
+  * Opened from a link inside Instagram or Facebook? It helps you open Spendli
+    in Chrome or Safari first, as apps cannot be installed from there.
+  * Not ready? Tap "Not now, use the browser". It asks again on your next visit.
+  * It does not show in the installed app, on a computer, or when you open a
+    family invite or a password link.
 - Shortcuts on the App Icon: Press and hold the Spendli icon on your phone to
   go straight to Add Spend, Snap a Bill or Shopping List. Mainly on Android.
 

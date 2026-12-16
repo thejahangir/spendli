@@ -416,3 +416,22 @@ html[data-page-move="back"] {
     opacity: 1;
   }
 }
+
+/* The page that asks phone users to install Spendli */
+.spendli-install[data-state="open"] {
+  animation: spendliInstallIn 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.spendli-install[data-state="closed"] {
+  animation: spendliInstallIn 200ms ease-in reverse forwards;
+}
+@keyframes spendliInstallIn {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spendli-install[data-state] {
+    animation-duration: 1ms;
+  }
+}
