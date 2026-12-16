@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState, type FormEvent } from "react";
-import { Trash2 } from "lucide-react";
+import { BellRing, EyeOff, Trash2 } from "lucide-react";
 import {
   Loaded,
   Nothing,
@@ -12,7 +12,7 @@ import {
   useLoad,
 } from "@/components/admin/parts";
 import { ErrorNote, Pill, useSaving } from "@/components/budgets/parts";
-import { Button } from "@/components/ui/button";
+import { Button, type ButtonProps } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -61,6 +61,24 @@ function PhoneResult({ result }: { result: SentAlert }) {
       Sent to {sent} of {phones} {phones === 1 ? "phone" : "phones"}. It is also
       shown in the app.
     </p>
+  );
+}
+
+/** Only a picture. Its name shows when the mouse is on it. */
+function IconButton({
+  label,
+  className = "",
+  ...props
+}: ButtonProps & { label: string }) {
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      aria-label={label}
+      title={label}
+      className={`h-10 w-10 p-0 ${className}`}
+      {...props}
+    />
   );
 }
 
@@ -178,6 +196,11 @@ export function AnnouncementsPage() {
       </Panel>
 
       <ErrorNote text={stopping.error ?? again.error ?? deleting.error} />
+      {again.saving && (
+        <p role="status" className="text-sm">
+          Sending to phones...
+        </p>
+      )}
       {sentAgain && <PhoneResult result={sentAgain} />}
       <Loaded from={from}>
         {(list) => (
@@ -240,10 +263,8 @@ export function AnnouncementsPage() {
                       <div className="flex shrink-0 items-center gap-2">
                         {Date.parse(a.ends_at) > Date.now() ? (
                           <>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
+                            <IconButton
+                              label="Send to phones again"
                               disabled={again.saving}
                               onClick={async () => {
                                 setSentAgain(null);
@@ -252,14 +273,10 @@ export function AnnouncementsPage() {
                                 );
                               }}
                             >
-                              {again.saving
-                                ? "Sending..."
-                                : "Send to phones again"}
-                            </Button>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
+                              <BellRing />
+                            </IconButton>
+                            <IconButton
+                              label="Stop showing"
                               disabled={stopping.saving}
                               onClick={async () => {
                                 if (
@@ -270,19 +287,16 @@ export function AnnouncementsPage() {
                                   from.reload();
                               }}
                             >
-                              Stop showing
-                            </Button>
+                              <EyeOff />
+                            </IconButton>
                           </>
                         ) : (
                           <span className="px-2 text-xs text-[#000000]/75">
                             Ended
                           </span>
                         )}
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          aria-label={`Delete ${a.title}`}
+                        <IconButton
+                          label="Delete"
                           onClick={() => {
                             deleting.setError(null);
                             setDeleteId(a.id);
@@ -290,8 +304,7 @@ export function AnnouncementsPage() {
                           className="text-[#c00c0c]"
                         >
                           <Trash2 />
-                          Delete
-                        </Button>
+                        </IconButton>
                       </div>
                     )}
                   </li>
