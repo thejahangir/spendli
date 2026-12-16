@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { countEvent } from "@/lib/count-event";
 import { createClient } from "@/lib/supabase/server";
 import {
   adviseWithAi,
@@ -211,6 +212,7 @@ export async function POST(request: NextRequest) {
     if (!local.sure && hasAi()) {
       const understood = await understandWithAi(question, data, previous, recent);
       if (!understood) {
+        await countEvent(supabase, "ask_failed");
         // A wrong guess would look like a real answer, so ask to try again
         return NextResponse.json(
           {
@@ -250,9 +252,11 @@ export async function POST(request: NextRequest) {
         response.note = `${answer.note ? `${answer.note} ` : ""}${reason}`;
       }
     }
+    await countEvent(supabase, "ask");
     return NextResponse.json(response);
   } catch (error) {
     console.error("ask-spending error:", error);
+    await countEvent(await createClient(), "ask_failed");
     return NextResponse.json(
       { error: "Could not answer right now. Please try again." },
       { status: 500 }

@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
+import { countEvent } from "@/lib/count-event";
+import { createClient } from "@/lib/supabase/server";
 import { MARKET_SUB_CATEGORIES, toMarketCategory } from "@/lib/market-list";
 
 const CATEGORY_NAMES = MARKET_SUB_CATEGORIES.map((c) => `"${c.name}"`).join(", ");
@@ -107,6 +109,7 @@ Return ONLY a valid JSON array.`;
         })
         .filter((x): x is ParsedSlipItem => x !== null);
 
+      await countEvent(await createClient(), "list_photo");
       return NextResponse.json({ items, source: "gemini" });
     }
 
@@ -166,6 +169,7 @@ Return ONLY a valid JSON array.`;
         })
         .filter((x): x is ParsedSlipItem => x !== null);
 
+      await countEvent(await createClient(), "list_photo");
       return NextResponse.json({ items, source: "openai" });
     }
 
@@ -192,6 +196,7 @@ Return ONLY a valid JSON array.`;
     });
   } catch (error) {
     console.error("parse-shopping-slip error:", error);
+    await countEvent(await createClient(), "list_photo_failed");
     return NextResponse.json(
       {
         error:

@@ -120,5 +120,14 @@ export async function GET(request: NextRequest) {
   }
 
   await supabase.from("bill_snoozes").delete().lte("remind_on", today);
+  // Screen time and errors are kept for about a year
+  const yearAgo = new Date(Date.now() - 400 * 86_400_000).toISOString();
+  await supabase.from("app_visits").delete().lt("started_at", yearAgo);
+  await supabase.from("app_errors").delete().lt("at", yearAgo);
+  await supabase
+    .from("app_page_days")
+    .delete()
+    .lt("day", yearAgo.slice(0, 10));
+
   return NextResponse.json({ ok: true, sent });
 }

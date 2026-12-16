@@ -497,4 +497,33 @@ Simple Household Expense, Budget, Shopping & Saving Platform
   * Install App: Put Spendli on your home screen. If your phone does not ask by
     itself, the steps are shown.
   * Copyright and thanks to the people whose photos and software we use.
+- Messages From Spendli: News for everyone, such as "Spendli will be closed
+  tonight", shows at the top of the app. Close it and it stays closed.
+
+FOR THE OWNER: SUPER ADMIN (on a computer)
+------------------------------------------------------------------------
+- Open it by adding /admin to the web address. It uses the same login screen.
+  Anyone who is not an admin only sees "Page not found".
+- What an Admin Never Sees: Spends, budgets, bills, balances, photos, family
+  notes and WhatsApp numbers.
+- Overview: How many users and families there are, who is new, who used Spendli
+  today, and how many installed it or turned alerts on.
+- Users: Name, email, family, joining day, last active, screen time and phone
+  type. Search, filter, sort, or download the list for Excel.
+- Families: Family name, number of people, last active and screen time.
+- Screen Time: Time spent each day, time for each visit and the busiest hours.
+  It counts from the day this was added.
+- Feature Use: Which pages people open most, and which nobody opens.
+- Visitors: Website visitors from Vercel (needs a key from Vercel), and the
+  country, phone, browser and system of logged-in users.
+- Growth: How many new people start a family, add a first spend and come back.
+- App Health: Errors people had, photos that could not be read, and alerts that
+  did not arrive. Private details are taken out.
+- Announcements: Write a message for everyone, choose how many days, and stop it
+  any time.
+- Help for Users: Send someone a "choose a new password" email, or block and
+  allow a login.
+- Admin Record: A list of what each admin did and when. It cannot be changed on
+  this page.
+- Change the admin password any time from the menu on the left.
 ========================================================================

@@ -1,4 +1,4 @@
-const CACHE_NAME = "spendli-shell-v9";
+const CACHE_NAME = "spendli-shell-v10";
 // Holds a shared picture until the app has read it, see src/lib/opening.ts
 const SHARED_CACHE = "spendli-shared";
 const SHARED_PICTURE = "/shared-picture";
@@ -171,6 +171,7 @@ self.addEventListener("fetch", (event) => {
   if (
     url.origin !== self.location.origin ||
     url.pathname.startsWith("/api/") ||
+    url.pathname.startsWith("/admin") ||
     url.pathname.startsWith("/_next/") ||
     url.hostname === "localhost" ||
     url.hostname === "127.0.0.1"

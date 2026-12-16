@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
 import { SPEND_CATEGORIES } from "@/lib/spend-categories";
+import { countEvent } from "@/lib/count-event";
+import { createClient } from "@/lib/supabase/server";
 import { getTodayIso } from "@/lib/utils";
 
 interface JarInput {
@@ -216,6 +218,7 @@ Return ONLY valid JSON with keys: amount, expense_date, category, suggested_jar_
       });
 
       const parsed = sanitizeJsonResponse(response.text || "{}");
+      await countEvent(await createClient(), "bill_photo");
       return NextResponse.json(toResult(parsed, "gemini", jars, today));
     }
 
@@ -261,6 +264,7 @@ Return ONLY valid JSON with keys: amount, expense_date, category, suggested_jar_
       };
       const rawText = payload.choices?.[0]?.message?.content || "{}";
       const parsed = sanitizeJsonResponse(rawText);
+      await countEvent(await createClient(), "bill_photo");
       return NextResponse.json(toResult(parsed, "openai", jars, today));
     }
 
@@ -283,6 +287,7 @@ Return ONLY valid JSON with keys: amount, expense_date, category, suggested_jar_
     return NextResponse.json(demoResult);
   } catch (error) {
     console.error("scan-bill error:", error);
+    await countEvent(await createClient(), "bill_photo_failed");
     return NextResponse.json(
       {
         error:

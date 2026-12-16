@@ -86,6 +86,8 @@ import {
 import { useNotThisBill } from "@/lib/use-not-this-bill";
 import { forgetJoinCode, keepJoinCode, withFamilyName } from "@/lib/family";
 import { forgetThisPhone } from "@/lib/native-notify";
+import { useAnnouncement } from "@/lib/use-announcement";
+import { useUsage } from "@/lib/use-usage";
 import { applyLook, followPhoneLook } from "@/lib/theme";
 import {
   LogOutDialog,
@@ -242,6 +244,8 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
     if (!loading) onReady?.();
   }, [loading, onReady]);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // On the way to the admin page
+  const [isLeaving, setIsLeaving] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [myProfile, setProfile] = useState<Profile | null>(null);
   const [household, setHousehold] = useState<Household | null>(null);
@@ -307,6 +311,7 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
   const [resetting, setResetting] = useState(false);
   const [resetFailed, setResetFailed] = useState(false);
   const [accountDeleted, setAccountDeleted] = useState(false);
+  const loadRef = useRef<() => Promise<void>>(async () => {});
   const [focusJarId, setFocusJarId] = useState<string | null>(null);
   // Budget to start with when Add Spend is opened from a budget
   const [addToJarId, setAddToJarId] = useState<string | null>(null);
@@ -367,7 +372,29 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
       window.sessionStorage.setItem(RESET_KEY, "1");
       setResetting(true);
     });
-    if (url.searchParams.has("reset")) {
+    // When an admin sent the email, the login is in the link itself
+    const inLink = new URLSearchParams(url.hash.slice(1));
+    const accessToken = inLink.get("access_token");
+    const refreshToken = inLink.get("refresh_token");
+    if (
+      url.searchParams.has("reset") &&
+      inLink.get("type") === "recovery" &&
+      accessToken &&
+      refreshToken
+    ) {
+      window.history.replaceState(null, "", url.pathname);
+      void auth
+        .setSession({ access_token: accessToken, refresh_token: refreshToken })
+        .then(({ error }) => {
+          if (error) {
+            setResetFailed(true);
+            return;
+          }
+          window.sessionStorage.setItem(RESET_KEY, "1");
+          setResetting(true);
+          void loadRef.current();
+        });
+    } else if (url.searchParams.has("reset")) {
       // Too old, or opened in another browser than the one that asked for it
       void auth.getSession().then(({ data: { session } }) => {
         setResetFailed(!session);
@@ -455,6 +482,13 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
       setProfile(currentProfile);
 
       if (!currentProfile.household_id) {
+        // Admins have no family. They belong on their own page.
+        const { data: isAdmin } = await supabase.rpc("is_admin");
+        if (isAdmin === true) {
+          setIsLeaving(true);
+          window.location.replace("/admin");
+          return;
+        }
         setHousehold(null);
         return;
       }
@@ -616,6 +650,10 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
       setLoading(false);
     }
   }, []);
+
+  useEffect(() => {
+    loadRef.current = loadWorkspace;
+  }, [loadWorkspace]);
 
   useEffect(() => {
     const safetyTimer = setTimeout(() => {
@@ -795,6 +833,10 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
     setInviteNotice(true);
   }, [hasFamily, loading, userId]);
 
+  const openPage = !hasFamily ? "start" : askOpen ? "ask" : activeTab;
+  useUsage(loading || isLeaving || !userId ? null : openPage);
+  const { message: news, close: closeNews } = useAnnouncement(hasFamily);
+
   const canOpen = !loading && Boolean(userId) && hasFamily && !resetting;
   useEffect(() => {
     if (!canOpen || !opening) return;
@@ -903,7 +945,7 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
     householdRef.current = household;
   }, [household]);
 
-  if (loading) {
+  if (loading || isLeaving) {
     return <DashboardSkeleton />;
   }
 
@@ -1344,6 +1386,12 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
           </div>
         )}
 
+        {news && (
+          <NoticeStrip onClose={closeNews}>
+            <span className="block font-medium">{news.title}</span>
+            <span className="block whitespace-pre-line">{news.body}</span>
+          </NoticeStrip>
+        )}
         {inviteNotice && (
           <NoticeStrip onClose={() => setInviteNotice(false)}>
             You opened an invite, but you are already in {household.name}. To

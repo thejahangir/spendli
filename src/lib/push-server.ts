@@ -5,6 +5,7 @@ import {
   type PushSubscription,
 } from "web-push";
 import { alertExtras, type AlertAbout, type AlertKind } from "@/lib/alerts";
+import { countEvent } from "@/lib/count-event";
 
 /** Sending phone alerts. Only for the server. */
 
@@ -60,7 +61,10 @@ export async function sendToPhones(
       }
     })
   );
-  return sent.filter(Boolean).length;
+  const good = sent.filter(Boolean).length;
+  await countEvent(supabase, "alert", good);
+  await countEvent(supabase, "alert_failed", sent.length - good);
+  return good;
 }
 
 /** To the phones of the family, but never to the person who did it. */

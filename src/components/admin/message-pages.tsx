@@ -1,0 +1,229 @@
+"use client";
+
+import { useCallback, useState, type FormEvent } from "react";
+import {
+  Loaded,
+  Nothing,
+  Pager,
+  Panel,
+  TableHead,
+  cellClass,
+  useLoad,
+} from "@/components/admin/parts";
+import { ErrorNote, Pill, useSaving } from "@/components/budgets/parts";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  announce,
+  getAnnouncements,
+  getRecord,
+  momentOf,
+  stopAnnouncement,
+} from "@/lib/admin";
+
+const DAYS = [
+  { value: 1, label: "1 day" },
+  { value: 3, label: "3 days" },
+  { value: 7, label: "7 days" },
+  { value: 30, label: "30 days" },
+];
+
+export function AnnouncementsPage() {
+  const from = useLoad(getAnnouncements);
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  const [days, setDays] = useState(3);
+  // Asked once more, because everyone will see it
+  const [checking, setChecking] = useState(false);
+  const { saving, error, setError, save } = useSaving();
+  const stopping = useSaving();
+
+  const changed = () => {
+    setChecking(false);
+    setError(null);
+  };
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!title.trim() || !body.trim()) {
+      setError("Please write a title and a message.");
+      return;
+    }
+    if (!checking) {
+      setChecking(true);
+      return;
+    }
+    if (await save(() => announce(title, body, days))) {
+      setTitle("");
+      setBody("");
+      from.reload();
+    }
+    setChecking(false);
+  }
+
+  return (
+    <div className="space-y-5">
+      <Panel
+        title="New message"
+        detail="Shown at the top of the app to everyone who is in a family. Each person can close it."
+      >
+        <form noValidate onSubmit={submit} className="max-w-2xl space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="news-title">Title</Label>
+            <Input
+              id="news-title"
+              maxLength={80}
+              autoComplete="off"
+              placeholder="Spendli will be closed tonight"
+              value={title}
+              onChange={(e) => {
+                setTitle(e.target.value);
+                changed();
+              }}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="news-body">Message</Label>
+            <textarea
+              id="news-body"
+              maxLength={400}
+              rows={3}
+              placeholder="We are making it better from 11 pm to 12 am."
+              value={body}
+              onChange={(e) => {
+                setBody(e.target.value);
+                changed();
+              }}
+              className="w-full rounded-xl border border-[#DFE3E8] bg-[#FFFFFF] px-3.5 py-2.5 text-sm text-[#000000] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#390099]"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label>Show it for</Label>
+            <div className="flex flex-wrap gap-2">
+              {DAYS.map((d) => (
+                <Pill
+                  key={d.value}
+                  active={days === d.value}
+                  onClick={() => setDays(d.value)}
+                >
+                  {d.label}
+                </Pill>
+              ))}
+            </div>
+          </div>
+          {checking && (
+            <p role="status" className="rounded-xl bg-[#F8F9FA] p-3 text-sm">
+              Every user will see this. Please read it once more, then click
+              &ldquo;Yes, show it&rdquo;.
+            </p>
+          )}
+          <ErrorNote text={error} />
+          <Button type="submit" disabled={saving}>
+            {saving
+              ? "Saving..."
+              : checking
+                ? "Yes, show it"
+                : "Show to everyone"}
+          </Button>
+        </form>
+      </Panel>
+
+      <ErrorNote text={stopping.error} />
+      <Loaded from={from}>
+        {(list) => (
+          <Panel title="Messages so far">
+            {list.length === 0 ? (
+              <Nothing text="No messages yet." />
+            ) : (
+              <ul className="divide-y divide-[#E6EAF0]">
+                {list.map((a) => (
+                  <li
+                    key={a.id}
+                    className="flex items-start gap-4 py-4 first:pt-0"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="break-words text-sm font-medium">
+                        {a.title}
+                      </p>
+                      <p className="mt-0.5 whitespace-pre-line break-words text-sm">
+                        {a.body}
+                      </p>
+                      <p className="mt-1 text-xs text-[#000000]/75">
+                        {momentOf(a.starts_at)} to {momentOf(a.ends_at)}
+                      </p>
+                    </div>
+                    {Date.parse(a.ends_at) > Date.now() ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={stopping.saving}
+                        onClick={async () => {
+                          if (await stopping.save(() => stopAnnouncement(a.id)))
+                            from.reload();
+                        }}
+                      >
+                        Stop showing
+                      </Button>
+                    ) : (
+                      <span className="text-xs text-[#000000]/75">Ended</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+        )}
+      </Loaded>
+    </div>
+  );
+}
+
+const ACTIONS: Record<string, string> = {
+  open: "Opened the admin area",
+  download: "Downloaded the user list",
+  block: "Blocked a login",
+  unblock: "Allowed a login again",
+  password_email: "Asked for a password email",
+  announce: "Showed a message to everyone",
+  announce_stop: "Stopped a message",
+};
+
+export function RecordPage() {
+  const [page, setPage] = useState(0);
+  const from = useLoad(useCallback(() => getRecord(page), [page]));
+  return (
+    <Loaded from={from}>
+      {(list) => (
+        <Panel
+          title="What admins did"
+          detail="Written down by itself. Nobody can change or delete it here."
+        >
+          {list.rows.length === 0 ? (
+            <Nothing text="Nothing yet." />
+          ) : (
+            <table className="w-full text-sm">
+              <TableHead names={["When", "Admin", "What", "Details"]} />
+              <tbody className="divide-y divide-[#E6EAF0]">
+                {list.rows.map((r) => (
+                  <tr key={r.id}>
+                    <td className={`${cellClass} whitespace-nowrap`}>
+                      {momentOf(r.at)}
+                    </td>
+                    <td className={cellClass}>{r.admin_email}</td>
+                    <td className={cellClass}>
+                      {ACTIONS[r.action] ?? r.action}
+                    </td>
+                    <td className={`${cellClass} break-words`}>{r.detail}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          <Pager page={page} total={list.total} onPage={setPage} />
+        </Panel>
+      )}
+    </Loaded>
+  );
+}

@@ -304,12 +304,14 @@ export const PRIVACY: TextPart[] = [
     text: [
       "Your name, email, WhatsApp number and photo.",
       "What you and your family add: spends, replies to spends, budgets, bills, helper records, lists, prices and bill photos.",
+      "How you use Spendli: which pages you open and for how long, your country, the kind of phone and browser, and errors that happen.",
     ],
   },
   {
     title: "Who can see it",
     text: [
       "Only the people in your family on Spendli. Private Pocket spends and their bill photos are shown only to you.",
+      "The Spendli team has an admin page to help people and make the app better. It shows your name, email, family name and how you use Spendli. It does not show your spends, budgets, bills, photos or WhatsApp number.",
       "Anyone who has the exact web link to your profile photo can open that photo.",
     ],
   },
@@ -342,6 +344,7 @@ export const PRIVACY: TextPart[] = [
     title: "How long we keep it",
     text: [
       "Until you delete it, or delete your account. Bill photos are kept until you delete your account. Safety copies may take a little longer to go.",
+      "How you use Spendli and errors are kept for about 13 months.",
     ],
   },
   {

@@ -2,6 +2,7 @@
 
 import { buttonVariants } from "@/components/ui/button";
 import { useEffect } from "react";
+import { reportError } from "@/lib/use-usage";
 
 export default function Error({
   error,
@@ -12,6 +13,7 @@ export default function Error({
 }) {
   useEffect(() => {
     console.error("Spendli page error:", error);
+    reportError(error.message);
   }, [error]);
 
   return (
