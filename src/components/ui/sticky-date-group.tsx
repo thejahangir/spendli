@@ -21,7 +21,7 @@ export function StickyDateGroup({
 }: StickyDateGroupProps) {
   return (
     <div className="space-y-1.5">
-      <div className={`sticky ${stickyTopClass} z-10 flex min-h-[36px] items-center justify-between rounded-xl border border-[#DFE3E8]/70 bg-[#F8F9FA]/95 px-3 py-1.5 text-xs font-medium text-[#000000] backdrop-blur-sm`}>
+      <div className={`under-top-bar sticky ${stickyTopClass} z-10 flex min-h-[36px] items-center justify-between rounded-xl border border-[#DFE3E8]/70 bg-[#F8F9FA]/95 px-3 py-1.5 text-xs font-medium text-[#000000] backdrop-blur-sm`}>
         <span>{label}</span>
         {typeof totalAmount === "number" ? (
           <span className="tabular-nums">

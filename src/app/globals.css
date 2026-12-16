@@ -295,6 +295,29 @@ html[data-page-move] .page-main-wrap {
   }
 }
 
+/* On phones the top bar makes room while scrolling down. See
+   src/lib/use-top-bar.ts. The extra 16px take the "Amounts hidden" pill along. */
+@media (max-width: 767px) {
+  .top-bar {
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  html[data-top-bar="away"] .top-bar {
+    transform: translateY(calc(-100% - 16px));
+  }
+  .under-top-bar {
+    transition: top 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  html[data-top-bar="away"] .under-top-bar {
+    top: 8px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .top-bar,
+    .under-top-bar {
+      transition: none;
+    }
+  }
+}
+
 /* The page that asks phone users to install Spendli */
 .spendli-install[data-state="open"] {
   animation: spendliInstallIn 320ms cubic-bezier(0.16, 1, 0.3, 1);

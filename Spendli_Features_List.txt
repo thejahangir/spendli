@@ -52,7 +52,7 @@ Simple Household Expense, Budget, Shopping & Saving Platform
   a tick when it is done. Close it any time. It goes away after 30 days.
 - Hide Amounts: Tap the eye beside the big amount on Home to hide the amounts on
   every page, for when others can see your phone. While they are hidden, every
-  page shows a small "Amounts hidden - Show" button at the top. One tap brings
+  page shows a small "Amounts hidden - Show" button in the top bar. One tap brings
   them back. Your phone remembers it. Amounts you are typing or saving, phone
   alerts and shared pictures still show the number.
 - Money Left Card: Shows how much money is left this month in big
@@ -455,6 +455,8 @@ Simple Household Expense, Budget, Shopping & Saving Platform
 - Smooth Page Changes: Pages slide in gently when you move around the app. The
   top bar and bottom bar stay still, and the coloured spot glides to the button
   you tapped. On older phones, pages simply change at once.
+- More Room on Phones: The top bar slides away while you scroll down, so you see
+  more. Scroll up a little and it comes back. On a computer it always stays.
 - The Back Button Works: The Back button of your phone closes what is open, then
   takes you to the page before. It leaves Spendli only from Home.
 - Smooth Opening and Closing: Lists, menus and hidden parts slide open and

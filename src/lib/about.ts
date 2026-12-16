@@ -234,6 +234,11 @@ export const QUESTIONS: Question[] = [
 export const WHATS_NEW: { date: string; title: string; text: string }[] = [
   {
     date: "17 December 2026",
+    title: "More room on your phone",
+    text: "The top bar slides away while you scroll down. Scroll up a little and it comes back.",
+  },
+  {
+    date: "17 December 2026",
     title: "Keep your amounts private",
     text: "The eye is now beside the big amount on Home. In My Profile, turn on Always start hidden to keep amounts hidden each time you open Spendli.",
   },

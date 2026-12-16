@@ -107,6 +107,7 @@ import {
 } from "@/lib/helper-pay";
 import { useBackButton, useBackLayer } from "@/lib/back-button";
 import { useHiddenAmountsStart } from "@/lib/hide-amounts";
+import { useTopBarHiding } from "@/lib/use-top-bar";
 import { useDelayedDelete } from "@/lib/use-delayed-delete";
 import { useMarketListDelete } from "@/lib/use-market-list-delete";
 import { DashboardSkeleton } from "@/components/ui/skeleton-card";
@@ -345,6 +346,7 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
   useBackLayer(mobileMenuOpen, () => setMobileMenuOpen(false));
   useBackLayer(askOpen, closeAsk);
   useHiddenAmountsStart();
+  useTopBarHiding();
   const [mounted, setMounted] = useState(false);
   const [liveSyncPulsing, setLiveSyncPulsing] = useState(false);
 
@@ -1301,7 +1303,7 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
       {/* Fluid Main Content Wrapper */}
       <div className="page-main-wrap flex min-w-0 flex-1 flex-col">
         {/* Fluid Sticky Header */}
-        <header className="sticky top-0 z-30 border-b border-dashed border-[#919EAB]/25 bg-[#F4F6F8]/90 px-4 py-2.5 backdrop-blur-md sm:px-6 lg:px-8 xl:px-10 md:py-4">
+        <header className="top-bar sticky top-0 z-30 border-b border-dashed border-[#919EAB]/25 bg-[#F4F6F8]/90 px-4 py-2.5 backdrop-blur-md sm:px-6 lg:px-8 xl:px-10 md:py-4">
           <div className="relative flex w-full items-center justify-between gap-2 sm:gap-3">
             <div className="flex items-center md:hidden">
               <button
