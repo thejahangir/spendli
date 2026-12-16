@@ -537,7 +537,8 @@ Simple Household Expense, Budget, Shopping & Saving Platform
   * Share Spendli: Tell a friend on WhatsApp. They do not see your family.
   * Install App: Put Spendli on your home screen. If your phone does not ask by
     itself, the steps are shown.
-  * Copyright and thanks to the people whose photos and software we use.
+  * "Designed & Developed by Jahangir A", the copyright, and thanks to the people
+    whose photos and software we use.
 - Messages From Spendli: News for everyone, such as "Spendli will be closed
   tonight", shows in a bright Spendli-coloured box at the top of the app.
   Close it and it stays closed. It also stays in the bell list until it

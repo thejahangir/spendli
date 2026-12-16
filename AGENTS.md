@@ -18,5 +18,5 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Project Documentation & Language Rules
 
-- Whenever any feature is added or significantly updated, update both `Spendli_Features_List.txt` (plain everyday layman language) and the shareholder Word Software Requirement Document (`Spendli_Software_Requirement_Document_Updated.docx` / `Spendli_Software_Requirement_Document.docx`, retaining "Concept, Design, Developed by Jahangir A") so both documents stay in sync with the platform.
+- Whenever any feature is added or significantly updated, update both `Spendli_Features_List.txt` (plain everyday layman language) and the shareholder Word Software Requirement Document (`Spendli_Software_Requirement_Document_Updated.docx` / `Spendli_Software_Requirement_Document.docx`, retaining "Designed & Developed by Jahangir A") so both documents stay in sync with the platform.
 - Write all entries in `Spendli_Features_List.txt` (and user-facing UI copy) in simple, everyday layman language without technical jargon.

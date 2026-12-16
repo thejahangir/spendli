@@ -3,7 +3,7 @@ import type { AppTabId } from "@/components/tabs/home-tab";
 /** Who is behind Spendli. Everything shown to people about this is kept here. */
 export const ABOUT = {
   company: "Spendli",
-  credit: "Concept, Design, Developed by Jahangir A",
+  credit: "Designed & Developed by Jahangir A",
   year: 2026,
   // The same as in package.json
   version: "0.1.0",
