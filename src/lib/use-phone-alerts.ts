@@ -11,12 +11,7 @@ const offKey = (userId: string) => `spendli_phone_alerts_off_${userId}`;
 
 /** "ask" = not allowed yet, "blocked" = only the phone settings can change it */
 export type PhoneAlerts =
-  | "unknown"
-  | "unsupported"
-  | "blocked"
-  | "ask"
-  | "off"
-  | "on";
+  "unknown" | "unsupported" | "blocked" | "ask" | "off" | "on";
 
 function read(userId: string): PhoneAlerts {
   const permission = notificationPermission();
@@ -44,8 +39,9 @@ export function usePhoneAlerts(userId: string, householdId: string) {
 
   const turnOn = useCallback(async () => {
     window.localStorage.removeItem(offKey(userId));
-    await enablePhoneNotifications(householdId);
+    const problem = await enablePhoneNotifications(householdId);
     window.dispatchEvent(new Event(CHANGED));
+    return problem;
   }, [householdId, userId]);
 
   const turnOff = useCallback(async () => {

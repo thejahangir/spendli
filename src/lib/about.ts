@@ -161,7 +161,7 @@ export const QUESTIONS: Question[] = [
     group: "Bills & Alerts",
     title: "Why am I not getting alerts?",
     text: [
-      "Open My Profile and check that alerts are on for this phone. Also check that your phone allows alerts from Spendli.",
+      "Open My Profile, check that alerts are on for this phone, and tap Send a test alert. It tells you what is wrong. Also check that your phone allows alerts from Spendli.",
       "On an iPhone, add Spendli to the Home Screen first.",
     ],
     words: "notification missing not working",

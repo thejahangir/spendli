@@ -177,19 +177,23 @@ export const getHealth = (days: number) =>
 export const getAnnouncements = () =>
   ask<Announcement[]>("admin_announcements");
 
-/** How many phones got the alert. Null when phone alerts are not set up. */
+export interface SentAlert {
+  /** Null when phone alerts are not set up */
+  sent: number | null;
+  phones?: number;
+}
+
 export async function announce(
   title: string,
   body: string,
   days: number
-): Promise<number | null> {
+): Promise<SentAlert> {
   const response = await fetch("/api/admin/announce", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ title, body, days }),
   });
-  if (response.ok)
-    return ((await response.json()) as { sent: number | null }).sent;
+  if (response.ok) return await response.json();
   throw new FriendlyError(
     response.status === 403
       ? "Your login has ended. Please log in again."

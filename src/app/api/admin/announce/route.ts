@@ -63,7 +63,9 @@ export async function POST(request: NextRequest) {
     if (readError) {
       console.error("announce:", readError.message);
       // It is in the app already. Trying again would show it there twice.
-      return NextResponse.json({ sent: sent || null });
+      return NextResponse.json(
+        sent ? { sent, phones: done.size } : { sent: null }
+      );
     }
     const rows = data as Array<StoredSubscription & { id: string }>;
     const phones = rows.filter((row) => !done.has(row.endpoint));
@@ -79,5 +81,5 @@ export async function POST(request: NextRequest) {
     if (rows.length < PAGE) break;
     last = rows[rows.length - 1].id;
   }
-  return NextResponse.json({ sent });
+  return NextResponse.json({ sent, phones: done.size });
 }

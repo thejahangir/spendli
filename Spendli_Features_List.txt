@@ -393,6 +393,8 @@ Simple Household Expense, Budget, Shopping & Saving Platform
     before saving it.
   * Name and WhatsApp Number: The number is checked, with +91 already in
     front. Spendli warns you if you leave without saving.
+  * Test Alert: Tap "Send a test alert" to check that your phone gets them.
+    If not, Spendli tells you why.
   * Alerts: Turn alerts on this phone on or off, and choose which ones you
     want: spends, bills and helpers, Shopping List, or Bring Home.
   * Sunday Summary: Choose the time you want to see it. Saved right away.

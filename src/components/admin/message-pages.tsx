@@ -20,6 +20,7 @@ import {
   getRecord,
   momentOf,
   stopAnnouncement,
+  type SentAlert,
 } from "@/lib/admin";
 
 const DAYS = [
@@ -29,10 +30,13 @@ const DAYS = [
   { value: 30, label: "30 days" },
 ];
 
-const doneText = (sent: number | null) =>
-  sent === null
-    ? "It is shown in the app. Phone alerts were not sent, because SUPABASE_SERVICE_ROLE_KEY or the alert keys are missing in the Vercel settings."
-    : `It is shown in the app and was sent to ${sent} ${sent === 1 ? "phone" : "phones"}.`;
+function doneText({ sent, phones = 0 }: SentAlert): string {
+  if (sent === null)
+    return "It is shown in the app. Phone alerts were not sent, because SUPABASE_SERVICE_ROLE_KEY or the alert keys are missing or wrong in the Vercel settings.";
+  if (!phones)
+    return "It is shown in the app. No phone has alerts on yet. People turn them on in My Profile.";
+  return `It is shown in the app and was sent to ${sent} of ${phones} ${phones === 1 ? "phone" : "phones"}.`;
+}
 
 export function AnnouncementsPage() {
   const from = useLoad(getAnnouncements);
@@ -61,12 +65,12 @@ export function AnnouncementsPage() {
       setChecking(true);
       return;
     }
-    let sent: number | null = null;
+    let result: SentAlert = { sent: null };
     const isShown = await save(async () => {
-      sent = await announce(title, body, days);
+      result = await announce(title, body, days);
     });
     if (isShown) {
-      setDone(doneText(sent));
+      setDone(doneText(result));
       setTitle("");
       setBody("");
       from.reload();

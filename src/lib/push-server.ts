@@ -23,49 +23,71 @@ export interface AlertMessage {
   about?: AlertAbout;
 }
 
-/** False when the keys for phone alerts are missing */
+/** False when the keys for phone alerts are missing or wrong */
 export function pushIsReady(): boolean {
-  const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-  const privateKey = process.env.VAPID_PRIVATE_KEY;
+  const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim();
+  const privateKey = process.env.VAPID_PRIVATE_KEY?.trim();
   if (!publicKey || !privateKey) return false;
-  setVapidDetails("mailto:hello@spendli.app", publicKey, privateKey);
-  return true;
+  try {
+    setVapidDetails("mailto:hello@spendli.app", publicKey, privateKey);
+    return true;
+  } catch (error) {
+    console.error("phone alert keys:", error);
+    return false;
+  }
 }
 
-export async function sendToPhones(
-  supabase: SupabaseClient,
-  phones: StoredSubscription[],
-  { title, body, tag, about }: AlertMessage,
-  options?: RequestOptions
-): Promise<number> {
+/** "gone" = alerts were switched off there, "refused" = the keys do not fit */
+export type PhoneResult = "sent" | "gone" | "refused" | "failed";
+
+function toPayload({ title, body, tag, about }: AlertMessage): string {
   const extras = alertExtras(about);
-  const payload = JSON.stringify({
+  return JSON.stringify({
     ...extras,
     title,
     body,
     tag: extras.tag ?? tag ?? `spendli-${title}-${body}`.slice(0, 140),
   });
-  const sent = await Promise.all(
-    phones.map(async (row) => {
-      try {
-        await sendNotification(row.subscription, payload, options);
-        return true;
-      } catch (err) {
-        const status = (err as { statusCode?: number }).statusCode;
-        // This phone does not take alerts any more
-        if (status === 404 || status === 410) {
-          await supabase
-            .from("push_subscriptions")
-            .delete()
-            .eq("endpoint", row.endpoint);
-        }
-        return false;
-      }
-    })
+}
+
+export async function sendToPhone(
+  supabase: SupabaseClient,
+  phone: StoredSubscription,
+  message: AlertMessage,
+  options?: RequestOptions
+): Promise<PhoneResult> {
+  try {
+    await sendNotification(phone.subscription, toPayload(message), options);
+    return "sent";
+  } catch (err) {
+    const { statusCode, body } = err as { statusCode?: number; body?: string };
+    // This phone does not take alerts any more
+    if (statusCode === 404 || statusCode === 410) {
+      await supabase
+        .from("push_subscriptions")
+        .delete()
+        .eq("endpoint", phone.endpoint);
+      return "gone";
+    }
+    console.error("phone alert:", statusCode ?? err, body ?? "");
+    return statusCode === 400 || statusCode === 401 || statusCode === 403
+      ? "refused"
+      : "failed";
+  }
+}
+
+export async function sendToPhones(
+  supabase: SupabaseClient,
+  phones: StoredSubscription[],
+  message: AlertMessage,
+  options?: RequestOptions
+): Promise<number> {
+  const results = await Promise.all(
+    phones.map((phone) => sendToPhone(supabase, phone, message, options))
   );
-  const good = sent.filter(Boolean).length;
+  const good = results.filter((r) => r === "sent").length;
   await countEvent(supabase, "alert", good);
-  await countEvent(supabase, "alert_failed", sent.length - good);
+  await countEvent(supabase, "alert_failed", results.length - good);
   return good;
 }
 

@@ -33,7 +33,8 @@ export function notificationsSupported() {
   );
 }
 
-export function notificationPermission(): NotificationPermission | "unsupported" {
+export function notificationPermission():
+  NotificationPermission | "unsupported" {
   if (!notificationsSupported()) return "unsupported";
   return Notification.permission;
 }
@@ -44,7 +45,8 @@ export async function showNativeNotification(input: {
   tag?: string;
   about?: AlertAbout;
 }) {
-  if (!notificationsSupported() || Notification.permission !== "granted") return;
+  if (!notificationsSupported() || Notification.permission !== "granted")
+    return;
 
   const title = input.title;
   const { url, tag, actions, about } = alertExtras(input.about);
@@ -72,42 +74,96 @@ export async function showNativeNotification(input: {
   }
 }
 
-export async function enablePhoneNotifications(householdId: string) {
-  if (!notificationsSupported()) return "unsupported" as const;
-  let permission = Notification.permission;
-  if (permission === "default") {
-    permission = await Notification.requestPermission();
+/** Why this phone gets no alerts. Null when all is well. */
+export type PhoneProblem =
+  "not-allowed" | "no-keys" | "no-service" | "not-saved" | null;
+
+export async function enablePhoneNotifications(
+  householdId: string
+): Promise<PhoneProblem> {
+  if (!notificationsSupported()) return "not-allowed";
+  if (Notification.permission === "default") {
+    await Notification.requestPermission();
   }
-  if (permission === "granted") {
-    await subscribeThisPhone(householdId);
-  }
-  return permission;
+  return subscribeThisPhone(householdId);
 }
 
-export async function subscribeThisPhone(householdId: string) {
-  if (!notificationsSupported() || Notification.permission !== "granted") return;
-  const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-  if (!publicKey || !householdId) return;
+/** "ready" waits forever when the app has no service worker */
+async function serviceWorker() {
+  return Promise.race([
+    navigator.serviceWorker.ready,
+    new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error("No service worker")), 10_000)
+    ),
+  ]);
+}
 
+/** True when the phone was registered with the key that is used today */
+function hasKey(subscription: PushSubscription, key: Uint8Array): boolean {
+  const used = subscription.options?.applicationServerKey;
+  // Some browsers do not tell
+  if (!used) return true;
+  const bytes = new Uint8Array(used);
+  return bytes.length === key.length && bytes.every((b, i) => b === key[i]);
+}
+
+export async function subscribeThisPhone(
+  householdId: string
+): Promise<PhoneProblem> {
+  if (!notificationsSupported() || Notification.permission !== "granted") {
+    return "not-allowed";
+  }
+  const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim();
+  if (!publicKey) return "no-keys";
+  if (!householdId) return "not-saved";
+
+  let subscription: PushSubscription | null;
   try {
-    const registration = await navigator.serviceWorker.ready;
-    let subscription = await registration.pushManager.getSubscription();
-    if (!subscription) {
-      subscription = await registration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(publicKey),
-      });
+    const key = urlBase64ToUint8Array(publicKey);
+    const { pushManager } = await serviceWorker();
+    subscription = await pushManager.getSubscription();
+    // Nothing would arrive with an old key, so the phone is registered again
+    if (subscription && !hasKey(subscription, key)) {
+      await subscription.unsubscribe();
+      subscription = null;
     }
-    await fetch("/api/push/subscribe", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        householdId,
-        subscription,
-      }),
+    subscription ??= await pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: key,
     });
   } catch {
-    // Push setup can fail before the phone is installed to the home screen.
+    // For example on an iPhone, before Spendli is on the Home Screen
+    return "no-service";
+  }
+  try {
+    const response = await fetch("/api/push/subscribe", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ householdId, subscription }),
+    });
+    return response.ok ? null : "not-saved";
+  } catch {
+    return "not-saved";
+  }
+}
+
+/** Registers this phone once more and sends an alert to it */
+export async function testThisPhone(
+  householdId: string
+): Promise<PhoneProblem | "gone" | "refused" | "failed"> {
+  const problem = await subscribeThisPhone(householdId);
+  if (problem) return problem;
+  try {
+    const subscription = await currentSubscription();
+    const response = await fetch("/api/push/test", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ endpoint: subscription?.endpoint }),
+    });
+    const { result } = await response.json();
+    return result === "sent" ? null : result;
+  } catch {
+    return "failed";
   }
 }
 
@@ -147,9 +203,7 @@ export async function forgetOtherPhones() {
     .delete()
     .eq("user_id", data.session.user.id);
   const subscription = await currentSubscription();
-  await (subscription
-    ? others.neq("endpoint", subscription.endpoint)
-    : others);
+  await (subscription ? others.neq("endpoint", subscription.endpoint) : others);
 }
 
 export function pushFamilyAlert(input: {
@@ -168,5 +222,5 @@ export function pushFamilyAlert(input: {
     body: JSON.stringify({ ...input, tag }),
     // Still sent when Spendli is closed right after
     keepalive: true,
-  }).catch(() => { });
+  }).catch(() => {});
 }
