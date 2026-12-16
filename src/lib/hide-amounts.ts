@@ -9,6 +9,9 @@ import { useEffect, useSyncExternalStore } from "react";
  * data-amounts="show" does the same where an amount is being entered, and data-amounts="hide" also hides numbers without a ₹.
  */
 const KEY = "spendli_hide_amounts";
+const START_KEY = "spendli_start_hidden";
+/** Away for longer than this counts as opening Spendli again */
+const AWAY_MS = 60_000;
 const DOTS = "••••";
 const NUMBER = "\\p{Nd}[\\p{Nd},.]*(?:\\s?(?:K|L|Cr)\\b)?";
 const WITH_SIGN = new RegExp(`₹\\s?${NUMBER}`, "gu");
@@ -80,6 +83,22 @@ function apply() {
   });
 }
 
+function read(key: string) {
+  try {
+    return Boolean(window.localStorage.getItem(key));
+  } catch {
+    return false; // Nothing was remembered
+  }
+}
+
+function save(key: string, on: boolean) {
+  try {
+    window.localStorage.setItem(key, on ? "1" : "");
+  } catch {
+    // Then it is only for now
+  }
+}
+
 function setHidden(next: boolean) {
   hidden = next;
   apply();
@@ -103,23 +122,39 @@ export function useHideAmounts() {
     isHidden,
     toggle: () => {
       setHidden(!hidden);
-      try {
-        window.localStorage.setItem(KEY, hidden ? "1" : "");
-      } catch {
-        // Then it is only for now
-      }
+      save(KEY, hidden);
     },
   };
 }
 
-/** Once for the whole app. This phone remembers the choice. */
+/** "Always start hidden" in My Profile. Kept on this phone only. */
+export const readStartHidden = () => read(START_KEY);
+export const saveStartHidden = (on: boolean) => save(START_KEY, on);
+
+/**
+ * Once for the whole app. This phone remembers the choice. Phones keep an app
+ * open in the background, so coming back after a while also counts as a start.
+ */
 export function useHiddenAmountsStart() {
   useEffect(() => {
-    try {
-      if (window.localStorage.getItem(KEY)) setHidden(true);
-    } catch {
-      // Nothing was remembered
-    }
-    return () => setHidden(false);
+    if (read(KEY) || readStartHidden()) setHidden(true);
+
+    let leftAt = 0;
+    const onSwitch = () => {
+      if (document.visibilityState === "hidden") {
+        leftAt = Date.now();
+      } else if (
+        leftAt &&
+        Date.now() - leftAt > AWAY_MS &&
+        readStartHidden()
+      ) {
+        setHidden(true);
+      }
+    };
+    document.addEventListener("visibilitychange", onSwitch);
+    return () => {
+      document.removeEventListener("visibilitychange", onSwitch);
+      setHidden(false);
+    };
   }, []);
 }

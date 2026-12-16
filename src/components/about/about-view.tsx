@@ -98,7 +98,7 @@ const PARTS: {
   },
   {
     tab: "reports",
-    title: "Past Months",
+    title: "Month Wise Summary",
     detail: "See where it went",
     color: GREEN,
     Icon: LineChart,

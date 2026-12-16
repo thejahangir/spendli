@@ -7,8 +7,8 @@ import { CategoryIcon } from "@/components/category-icon";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { StickyDateGroup } from "@/components/ui/sticky-date-group";
-import { getCategoryTheme } from "@/lib/category-theme";
 import { LEFT_FAMILY, sumOf } from "@/lib/past-months";
+import { spendLook } from "@/lib/spend-look";
 import { formatCurrency, formatShortDate } from "@/lib/utils";
 import type { BudgetJar, Expense, Profile } from "@/types/database";
 import { SmoothList } from "@/components/ui/collapse";
@@ -83,7 +83,7 @@ export function SpendList({
     const jar = jarMap.get(e.jar_id ?? "");
     const group = jar?.name || e.category;
     const what = e.note || e.category;
-    const theme = getCategoryTheme(group);
+    const { icon, theme } = spendLook(e);
     return (
       <li key={e.id}>
         <button
@@ -94,7 +94,7 @@ export function SpendList({
           <span
             className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${theme.bgClass} ${theme.textClass}`}
           >
-            <CategoryIcon name={jar?.icon} className="h-4 w-4" />
+            <CategoryIcon name={icon} className="h-4 w-4" />
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-medium text-[#000000]">

@@ -38,7 +38,7 @@ export function UndoToast({
     <div
       role="status"
       aria-live="polite"
-      className="page-toast fixed bottom-24 left-1/2 z-50 flex w-[92vw] max-w-md -translate-x-1/2 items-center justify-between gap-3 rounded-2xl border border-[#DFE3E8] bg-[#FFFFFF] px-4 py-3 text-[#000000] shadow-[0_14px_34px_-8px_rgba(15,23,42,0.28)] transition-all duration-200 md:bottom-6"
+      className="fixed bottom-24 left-1/2 z-50 flex w-[92vw] max-w-md -translate-x-1/2 items-center justify-between gap-3 rounded-2xl border border-[#DFE3E8] bg-[#FFFFFF] px-4 py-3 text-[#000000] shadow-[0_14px_34px_-8px_rgba(15,23,42,0.28)] transition-all duration-200 md:bottom-6"
     >
       <div className="flex min-w-0 items-center gap-2.5">
         {isError ? (

@@ -67,6 +67,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageTitle } from "@/components/ui/page-title";
 import { Input } from "@/components/ui/input";
+import { AmountWords, MoneyField } from "@/components/ui/money-field";
 import { Label } from "@/components/ui/label";
 import { SelectMenu } from "@/components/ui/select-menu";
 import { Switch } from "@/components/ui/switch";
@@ -775,22 +776,20 @@ export function AddTab({
                   <span className="text-3xl font-medium text-[#000000]">
                     ₹
                   </span>
-                  <input
+                  <MoneyField
                     ref={amountRef}
                     id="amount"
-                    type="number"
-                    inputMode="decimal"
-                    step="0.01"
-                    min="0"
+                    aria-describedby="amount-words"
                     placeholder="0"
                     value={amount}
-                    onChange={(e) => {
-                      setAmount(e.target.value);
+                    onChange={(next) => {
+                      setAmount(next);
                       setError(null);
                     }}
                     className="w-full min-w-0 bg-transparent py-2 text-3xl font-medium tabular-nums text-[#000000] placeholder:text-[#000000]/40 focus:outline-none"
                   />
                 </div>
+                <AmountWords id="amount-words" value={amount} />
                 {priceMatch && (
                   <p
                     className={`inline-flex rounded-full px-3 py-1 text-xs font-medium ${
@@ -1155,8 +1154,13 @@ export function AddTab({
           </CardContent>
         </Card>
 
-        {/* Always in reach on phones: floats just above the bottom menu */}
-        <div className="sticky bottom-[108px] z-30 space-y-2 md:static lg:col-span-5">
+        {/* On phones it floats just above the bottom menu, but only once there is
+            something to save, so it does not cover the choices before that */}
+        <div
+          className={`z-30 space-y-2 md:static lg:col-span-5 ${
+            hasAmount || error ? "sticky bottom-[96px]" : ""
+          }`}
+        >
           {error && (
             <p
               role="alert"
@@ -1168,9 +1172,8 @@ export function AddTab({
           )}
           <Button
             type="submit"
-            size="lg"
             disabled={saving || scanning}
-            className="w-full shadow-[0_10px_24px_-6px_rgba(57,0,153,0.55)] disabled:opacity-100 disabled:brightness-75"
+            className="w-full md:min-h-[44px] md:text-[15px] shadow-[0_10px_24px_-6px_rgba(57,0,153,0.55)] disabled:opacity-100 disabled:brightness-75"
           >
             <span className="truncate">{saveLabel}</span>
           </Button>

@@ -233,7 +233,7 @@ export async function POST(request: NextRequest) {
     // Spends older than this are not loaded, so say so instead of showing zero
     const oldest = `${Number(today.slice(0, 4)) - 1}-01-01`;
     if (query.period && query.period.from < oldest) {
-      answer.note = `${answer.note ? `${answer.note} ` : ""}I can look back to January ${oldest.slice(0, 4)}. Older months are in Past Months.`;
+      answer.note = `${answer.note ? `${answer.note} ` : ""}I can look back to January ${oldest.slice(0, 4)}. Older months are in Month Wise Summary.`;
     }
 
     const response: AskResponse = { ...answer, query, byAi: advice !== null };

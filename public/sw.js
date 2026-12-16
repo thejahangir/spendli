@@ -1,4 +1,4 @@
-const CACHE_NAME = "spendli-shell-v10";
+const CACHE_NAME = "spendli-shell-v11";
 // Holds a shared picture until the app has read it, see src/lib/opening.ts
 const SHARED_CACHE = "spendli-shared";
 const SHARED_PICTURE = "/shared-picture";
@@ -6,6 +6,7 @@ const SHELL_URLS = [
   "/manifest.json",
   "/icons/favicon-spendli.png",
   "/icons/logo-spendli.png",
+  "/icons/logo-spendli-dark.png",
   "/icons/pwa-192.png",
   "/icons/pwa-512.png",
   "/splash/name.webp",

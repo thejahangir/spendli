@@ -2,23 +2,16 @@
 
 import { useEffect, useState } from "react";
 import {
-  AlertTriangle,
   ArrowUpRight,
   Banknote,
-  CalendarClock,
   CheckCircle2,
   Landmark,
   Lock,
-  Package,
   Plus,
   Share2,
-  ShoppingBag,
-  ShoppingCart,
-  Sparkles,
   X,
 } from "lucide-react";
 import type {
-  AISuggestion,
   BudgetJar,
   Expense,
   GoalJar,
@@ -42,7 +35,12 @@ import { AskNote } from "@/components/big-spends/ask-note";
 import { useBigSpends } from "@/components/big-spends/big-spends-provider";
 import { FirstStepsCard } from "@/components/first-steps-card";
 import { MonthEndCelebrationCard } from "@/components/month-end-celebration-card";
-import { NeedsAttentionCard } from "@/components/needs-attention-card";
+import { HideAmountsButton } from "@/components/hide-amounts-button";
+import { HomeShortcuts } from "@/components/home-shortcuts";
+import {
+  NeedsAttentionCard,
+  WarningNote,
+} from "@/components/needs-attention-card";
 import { PantryRefillItem } from "@/components/pantry-refill-item";
 import { PurseBalanceCards } from "@/components/purse-balance-cards";
 import { RainyDayCard } from "@/components/rainy-day-card";
@@ -50,6 +48,7 @@ import { RecentActivityCard } from "@/components/recent-activity-card";
 import { SummaryShareModal } from "@/components/summary-share-modal";
 import { BillMatchNote, BillReminder } from "@/components/bills/bill-notes";
 import {
+  dueText,
   isReminded,
   matchId,
   type BillMatch,
@@ -64,7 +63,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { AmountInput } from "@/components/budgets/parts";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 
@@ -88,7 +87,6 @@ interface HomeTabProps {
   jars: BudgetJar[];
   monthExpenses: Expense[];
   recentExpenses: Expense[];
-  suggestions: AISuggestion[];
   vendors: Vendor[];
   shoppingList: ShoppingItem[];
   marketRequests: MarketRequest[];
@@ -114,7 +112,6 @@ export function HomeTab({
   jars,
   monthExpenses,
   recentExpenses,
-  suggestions,
   vendors,
   shoppingList,
   marketRequests,
@@ -201,7 +198,10 @@ export function HomeTab({
     e.preventDefault();
     if (!checkInOption) return;
     const amt = Number(checkInAmount);
-    if (!Number.isFinite(amt) || amt <= 0) return;
+    if (!Number.isFinite(amt) || amt <= 0) {
+      setCheckInError("Please enter how much it was.");
+      return;
+    }
 
     const { label, category, item, jarId } = checkInOption;
     const note = item || `Evening check-in (${label})`;
@@ -288,28 +288,8 @@ export function HomeTab({
       return { jar, spent, limit, pct: limit > 0 ? (spent / limit) * 100 : 0 };
     })
     .sort((a, b) => b.pct - a.pct || b.spent - a.spent);
-  const warningJarsCount = budgetsByFullness.filter((b) => b.pct > 85).length;
-
-  const pendingSuggestions = suggestions.filter((s) => s.status === "pending");
-  const overdueBillsCount = pendingSuggestions.filter(
-    (s) => s.expected_date <= todayIso
-  ).length;
-  const pendingBillsTotal = pendingSuggestions.reduce(
-    (sum, s) => sum + Number(s.predicted_amount || 0),
-    0
-  );
-
   const unpaidVendorsCount = vendors.filter((v) => v.status === "unpaid").length;
   const toBuyCount = shoppingList.filter((s) => !s.is_checked).length;
-  const openMarketRequests = marketRequests.filter(
-    (r) => r.status !== "completed"
-  );
-  const openMarketItemsCount = openMarketRequests.reduce(
-    (sum, r) =>
-      sum + (r.market_request_items || []).filter((i) => !i.is_bought).length,
-    0
-  );
-
   const firstName = (profile.full_name || "Friend").split(" ")[0];
   const hourNow = now.getHours();
   const greeting =
@@ -334,22 +314,84 @@ export function HomeTab({
       !ask.answers.some((a) => a.user_id === profile.id)
   );
 
-  const attentionItems = [
-    ...openAsks.map((ask) => ({
+  // Late bills have their own red note below
+  const lateBills = billViews.filter(
+    (v) => v.days < 0 && !matchedBills.has(v.bill.id)
+  );
+  const fullBudgets = budgetsByFullness.filter((b) => b.pct > 85);
+  const fullest = fullBudgets[0];
+
+  const askNotes = (asks: typeof openAsks) =>
+    asks.map((ask) => ({
       key: `ask-${ask.id}`,
       node: <AskNote ask={ask} />,
+    }));
+
+  // The first one is the one thing to do now
+  const attentionItems = [
+    ...(lateBills.length > (closedAlerts.forecast ?? 0)
+      ? [
+          {
+            key: "late-bills",
+            node: (
+              <WarningNote
+                text={
+                  lateBills.length === 1
+                    ? `${lateBills[0].bill.name} is ${dueText(lateBills[0].bill.due_date)}`
+                    : `${lateBills.length} bills are late`
+                }
+                onOpen={() =>
+                  lateBills.length === 1
+                    ? onOpenBill(lateBills[0].bill.id)
+                    : onNavigateTab("forecast")
+                }
+                onClose={() => closeAlert("forecast", lateBills.length)}
+              />
+            ),
+          },
+        ]
+      : []),
+    ...askNotes(openAsks.filter((ask) => ask.asked_by !== profile.id)),
+    ...remindedBills.map((view) => ({
+      key: `bill-${view.bill.id}`,
+      node: <BillReminder view={view} onOpen={() => onOpenBill(view.bill.id)} />,
     })),
-    ...(showCheckIn ? [{ key: "check-in", node: renderCheckIn() }] : []),
     ...billMatches.map((match) => ({
       key: `match-${matchId(match)}`,
       node: (
         <BillMatchNote match={match} onNo={onNotThisBill} onRefresh={onRefresh} />
       ),
     })),
-    ...remindedBills.map((view) => ({
-      key: `bill-${view.bill.id}`,
-      node: <BillReminder view={view} onOpen={() => onOpenBill(view.bill.id)} />,
-    })),
+    ...(showCheckIn ? [{ key: "check-in", node: renderCheckIn() }] : []),
+    ...askNotes(openAsks.filter((ask) => ask.asked_by === profile.id)),
+    ...(fullBudgets.length > (closedAlerts.jars ?? 0)
+      ? [
+          {
+            key: "full-budgets",
+            node: (
+              <WarningNote
+                text={
+                  fullBudgets.length === 1
+                    ? `Your ${fullest.jar.name} budget is ${
+                        fullest.spent > fullest.limit
+                          ? "over"
+                          : fullest.spent === fullest.limit
+                            ? "used up"
+                            : "almost used up"
+                      }`
+                    : `${fullBudgets.length} budgets are almost used up or over`
+                }
+                onOpen={() =>
+                  fullBudgets.length === 1
+                    ? onOpenBudget(fullest.jar.id)
+                    : onNavigateTab("jars")
+                }
+                onClose={() => closeAlert("jars", fullBudgets.length)}
+              />
+            ),
+          },
+        ]
+      : []),
     ...getUpcomingRefillItems(pantryCycles).map((cycle) => ({
       key: `refill-${cycle.id}`,
       node: (
@@ -404,26 +446,6 @@ export function HomeTab({
     );
   }
 
-  const alerts: Array<{ text: string; tab: AppTabId; count: number }> = [];
-  if (overdueBillsCount > (closedAlerts.forecast ?? 0)) {
-    alerts.push({
-      text: `${overdueBillsCount} ${
-        overdueBillsCount === 1 ? "bill" : "bills"
-      } due now`,
-      tab: "forecast",
-      count: overdueBillsCount,
-    });
-  }
-  if (warningJarsCount > (closedAlerts.jars ?? 0)) {
-    alerts.push({
-      text: `${warningJarsCount} ${
-        warningJarsCount === 1 ? "budget" : "budgets"
-      } almost full or over`,
-      tab: "jars",
-      count: warningJarsCount,
-    });
-  }
-
   return (
     <div className="flex flex-1 flex-col gap-4 sm:gap-5 md:gap-6">
       <div className="flex items-center justify-between gap-2">
@@ -436,40 +458,6 @@ export function HomeTab({
           </p>
         </div>
       </div>
-
-      {/* Important alerts come first so nobody misses them */}
-      {alerts.length > 0 && (
-        <div
-          role="region"
-          aria-label="Important alerts"
-          className="flex flex-col gap-2 sm:flex-row"
-        >
-          {alerts.map((alert) => (
-            <div
-              key={alert.tab}
-              className="flex flex-1 items-center rounded-xl border border-[#ff0054]/30 bg-[#ff0054]/10 text-[#ff0054]"
-            >
-              <button
-                type="button"
-                onClick={() => onNavigateTab(alert.tab)}
-                className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 rounded-l-xl py-2 pl-3.5 pr-2 text-left text-sm font-medium transition-colors hover:bg-[#ff0054]/10"
-              >
-                <AlertTriangle className="h-4 w-4 shrink-0" />
-                <span className="flex-1">{alert.text}</span>
-                <ArrowUpRight className="h-4 w-4 shrink-0" />
-              </button>
-              <button
-                type="button"
-                aria-label={`Close alert: ${alert.text}`}
-                onClick={() => closeAlert(alert.tab, alert.count)}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-r-xl transition-colors hover:bg-[#ff0054]/10"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
 
       <FirstStepsCard
         profileId={profile.id}
@@ -487,7 +475,7 @@ export function HomeTab({
       />
 
       {/* Hero Row: Signature Luminous Gradient Monthly Overview + Quick Actions */}
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-12 md:items-stretch md:gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-12 md:items-stretch md:gap-x-6">
         <div className="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#390099] via-[#9e0059] to-[#ff0054] p-5 text-[#FFFFFF] shadow-[0_14px_34px_-10px_rgba(57,0,153,0.45)] sm:p-6 md:col-span-8">
           <div className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-[#ff5400]/25 blur-xl" />
           <div className="pointer-events-none absolute -bottom-12 left-1/3 h-32 w-32 rounded-full bg-[#9e0059]/30 blur-xl" />
@@ -502,11 +490,14 @@ export function HomeTab({
                       ? "Money left this month"
                       : "Over your budget by"}
                 </p>
-                <p className="mt-1 text-3xl font-medium tracking-tight tabular-nums text-white sm:text-4xl">
-                  {formatCurrency(
-                    hasBudget ? Math.abs(remaining) : totalSharedSpent
-                  )}
-                </p>
+                <div className="mt-1 flex items-center gap-1">
+                  <p className="text-3xl font-medium tracking-tight tabular-nums text-white sm:text-4xl">
+                    {formatCurrency(
+                      hasBudget ? Math.abs(remaining) : totalSharedSpent
+                    )}
+                  </p>
+                  <HideAmountsButton />
+                </div>
               </div>
               <button
                 type="button"
@@ -555,7 +546,16 @@ export function HomeTab({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5 md:col-span-4 md:flex md:h-full md:flex-col md:justify-center md:gap-3 md:rounded-[22px] md:border md:border-[#E6EAF0] md:bg-[#FFFFFF] md:tint-purple md:p-5 md:shadow-[0_2px_12px_-2px_rgba(15,23,42,0.05)]">
+        {/* On phones this comes right below the overview, on wide screens below
+            both. It brings its own space above, so nothing jumps when it goes. */}
+        <div className="md:order-last md:col-span-12">
+          <NeedsAttentionCard
+            items={attentionItems}
+            showNothing={recentExpenses.length > 0}
+          />
+        </div>
+
+        <div className="mt-3 flex flex-col gap-2.5 md:col-span-4 md:mt-0 md:h-full md:justify-center md:gap-3 md:rounded-[22px] md:border md:border-[#E6EAF0] md:bg-[#FFFFFF] dark:md:!border-white/10 dark:md:!bg-[#1e293b] md:tint-purple md:p-4 xl:p-5 md:shadow-[0_2px_12px_-2px_rgba(15,23,42,0.05)]">
           <Button
             type="button"
             size="lg"
@@ -565,17 +565,12 @@ export function HomeTab({
             <Plus className="h-5 w-5 shrink-0" />
             <span>Add Spend</span>
           </Button>
-          <Button
-            type="button"
-            variant="green"
-            size="lg"
-            onClick={() => onNavigateTab("forecast")}
-            className="w-full px-3"
-          >
-            <Sparkles className="h-5 w-5 shrink-0" />
-            <span className="md:hidden">Bills</span>
-            <span className="hidden md:inline">Upcoming Bills</span>
-          </Button>
+          <HomeShortcuts
+            toBuy={toBuyCount}
+            bills={billViews}
+            unpaid={vendors.length > 0 ? unpaidVendorsCount : null}
+            onOpen={onNavigateTab}
+          />
         </div>
       </div>
 
@@ -588,9 +583,7 @@ export function HomeTab({
         onRefresh={onRefresh}
       />
 
-      <NeedsAttentionCard items={attentionItems} />
-
-      {/* Row 1: Cash, Bank & Emergency Savings */}
+      {/* Cash, bank and emergency money */}
       <PurseBalanceCards
         household={household}
         onRefresh={onRefresh}
@@ -602,106 +595,10 @@ export function HomeTab({
         }
       />
 
-      {/* Row 2: Budgets & Upcoming Bills */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:gap-6">
-        <button
-          type="button"
-          onClick={() => onNavigateTab("jars")}
-          className="text-left"
-        >
-          <Card
-            tint={warningJarsCount > 0 ? "red" : "green"}
-            className="h-full transition-shadow hover:shadow-md"
-          >
-            <CardContent className="flex h-full flex-col justify-between gap-3 px-4 pb-4 pt-4 sm:flex-row sm:items-center sm:gap-4 sm:px-6 sm:pb-6 sm:pt-6">
-              <div className="flex items-center justify-between sm:hidden">
-                <div
-                  className={`flex h-9 w-9 items-center justify-center rounded-xl ${warningJarsCount > 0
-                      ? "bg-[#ff0054]/10 text-[#ff0054]"
-                      : "bg-[#008000]/10 text-[#008000]"
-                    }`}
-                >
-                  <Package className="h-4 w-4" />
-                </div>
-                <ArrowUpRight className="h-4 w-4 text-[#919EAB]" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-medium text-[#000000]">
-                  Monthly Budgets
-                </p>
-                <p className="mt-1 text-xl font-medium tracking-tight text-[#000000] sm:mt-1.5 sm:text-2xl">
-                  {jars.length} {jars.length === 1 ? "Budget" : "Budgets"}
-                </p>
-                <p
-                  className={`mt-0.5 text-[11px] font-medium sm:mt-1 sm:text-xs ${warningJarsCount > 0 ? "text-[#ff0054]" : "text-[#008000]"
-                    }`}
-                >
-                  {warningJarsCount > 0
-                    ? `${warningJarsCount} almost full or over`
-                    : "All okay"}
-                </p>
-              </div>
-              <div
-                className={`hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl sm:flex ${warningJarsCount > 0
-                    ? "bg-[#ff0054]/10 text-[#ff0054]"
-                    : "bg-[#008000]/10 text-[#008000]"
-                  }`}
-              >
-                <Package className="h-6 w-6" />
-              </div>
-            </CardContent>
-          </Card>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onNavigateTab("forecast")}
-          className="text-left"
-        >
-          <Card
-            tint="orange"
-            className="h-full transition-shadow hover:shadow-md"
-          >
-            <CardContent className="flex h-full flex-col justify-between gap-3 px-4 pb-4 pt-4 sm:flex-row sm:items-center sm:gap-4 sm:px-6 sm:pb-6 sm:pt-6">
-              <div className="flex items-center justify-between sm:hidden">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#ff5400]/10 text-[#ff5400]">
-                  <Sparkles className="h-4 w-4" />
-                </div>
-                <ArrowUpRight className="h-4 w-4 text-[#919EAB]" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-medium text-[#000000]">
-                  Upcoming Bills
-                </p>
-                <p className="mt-1 text-xl font-medium tracking-tight text-[#000000] sm:mt-1.5 sm:text-2xl">
-                  {pendingSuggestions.length}{" "}
-                  {pendingSuggestions.length === 1 ? "Bill" : "Bills"}
-                </p>
-                <p
-                  className={`mt-0.5 text-[11px] font-medium sm:mt-1 sm:text-xs ${overdueBillsCount > 0
-                      ? "text-[#ff0054]"
-                      : "text-[#9e0059]"
-                    }`}
-                >
-                  {overdueBillsCount > 0
-                    ? `${overdueBillsCount} due now`
-                    : pendingSuggestions.length > 0
-                      ? `~${formatCurrency(pendingBillsTotal)}`
-                      : "Tap to see bills"}
-                </p>
-              </div>
-              <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#ff5400]/10 text-[#ff5400] sm:flex">
-                <Sparkles className="h-6 w-6" />
-              </div>
-            </CardContent>
-          </Card>
-        </button>
-      </div>
-
-      {/* Row 3: Recent Spends & Top Budgets */}
-      <div className="grid flex-1 grid-cols-1 gap-6 md:grid-cols-12 md:items-stretch">
+      {/* Recent Spends & Top Budgets */}
+      <div className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-12 lg:items-stretch lg:gap-6">
         {/* Left 8 Columns: Recent Family Activity */}
-        <div className="flex flex-col gap-6 md:col-span-8">
+        <div className="flex flex-col gap-6 lg:col-span-8">
           <RecentActivityCard
             profile={profile}
             members={members}
@@ -709,26 +606,26 @@ export function HomeTab({
             monthExpenses={monthExpenses}
             onDeleteExpense={onDeleteExpense}
             onAddClick={() => onNavigateTab("add")}
-            onViewReportsClick={() => onNavigateTab("reports")}
+            onSeeAll={() => onNavigateTab("reports")}
             className="flex-1"
           />
         </div>
 
         {/* Right 4 Columns: Fullest Budgets */}
-        <div className="flex flex-col gap-6 md:col-span-4">
+        <div className="flex flex-col gap-6 lg:col-span-4">
           <Card className="flex flex-1 flex-col">
             <CardHeader className="flex flex-row items-center justify-between pb-3">
-              <CardTitle>Top Monthly Budgets</CardTitle>
+              <CardTitle>Monthly Budgets</CardTitle>
               <button
                 type="button"
                 onClick={() => onNavigateTab("jars")}
-                className="text-xs font-medium text-[#390099] hover:underline"
+                className="-my-2 -mr-2 min-h-[44px] px-2 text-sm font-medium text-[#390099]"
               >
-                View all
+                {jars.length > 0 ? `See all ${jars.length}` : "Add a budget"}
               </button>
             </CardHeader>
             <CardContent className="flex-1 space-y-2">
-              {budgetsByFullness.slice(0, 4).map(({ jar, spent, limit, pct }) => {
+              {budgetsByFullness.slice(0, 3).map(({ jar, spent, limit, pct }) => {
                 const isHigh = pct > 85;
                 const theme = getCategoryTheme(jar.name);
 
@@ -781,117 +678,6 @@ export function HomeTab({
         </div>
       </div>
 
-      {/* Row 4: Shortcuts to Bring Home, Helpers & Shopping List */}
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-4 md:grid-cols-3">
-        <button
-          type="button"
-          onClick={() => onNavigateTab("market")}
-          className="text-left"
-        >
-          <Card
-            tint="orange"
-            className="h-full transition-shadow hover:shadow-md"
-          >
-            <CardContent className="flex h-full items-center justify-between gap-3 px-4 pb-3.5 pt-3.5 sm:px-6 sm:pb-5 sm:pt-5">
-              <div className="flex min-w-0 items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#ff5400]/10 text-[#ff5400] sm:h-11 sm:w-11">
-                  <ShoppingBag className="h-5 w-5" />
-                </div>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-[#000000] sm:text-base">
-                    Bring Home
-                  </p>
-                  <p className="truncate text-xs font-normal text-[#000000]">
-                    Ask family to bring things from outside
-                  </p>
-                </div>
-              </div>
-              <span
-                className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium ${openMarketRequests.length > 0
-                    ? "bg-[#390099] text-[#FFFFFF]"
-                    : "bg-[#390099]/10 text-[#390099]"
-                  }`}
-              >
-                {openMarketRequests.length > 0
-                  ? `${openMarketItemsCount || openMarketRequests.length} to buy`
-                  : "Send list"}
-              </span>
-            </CardContent>
-          </Card>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onNavigateTab("vendors")}
-          className="text-left"
-        >
-          <Card
-            tint="pink"
-            className="h-full transition-shadow hover:shadow-md"
-          >
-            <CardContent className="flex h-full items-center justify-between gap-3 px-4 pb-3.5 pt-3.5 sm:px-6 sm:pb-5 sm:pt-5">
-              <div className="flex min-w-0 items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#9e0059]/10 text-[#9e0059] sm:h-11 sm:w-11">
-                  <CalendarClock className="h-5 w-5" />
-                </div>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-[#000000] sm:text-base">
-                    Monthly Payments
-                  </p>
-                  <p className="truncate text-xs font-normal text-[#000000]">
-                    Maid, milkman, newspaper &amp; more
-                  </p>
-                </div>
-              </div>
-              <span
-                className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium ${unpaidVendorsCount > 0
-                    ? "bg-[#ff0054] text-[#FFFFFF]"
-                    : vendors.length > 0
-                      ? "bg-[#008000]/10 text-[#008000]"
-                      : "bg-[#390099]/10 text-[#390099]"
-                  }`}
-              >
-                {unpaidVendorsCount > 0
-                  ? `${unpaidVendorsCount} unpaid`
-                  : vendors.length > 0
-                    ? "All paid"
-                    : "Open"}
-              </span>
-            </CardContent>
-          </Card>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onNavigateTab("shopping")}
-          className="text-left"
-        >
-          <Card
-            tint="orange"
-            className="h-full transition-shadow hover:shadow-md"
-          >
-            <CardContent className="flex h-full items-center justify-between gap-3 px-4 pb-3.5 pt-3.5 sm:px-6 sm:pb-5 sm:pt-5">
-              <div className="flex min-w-0 items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#ff5400]/10 text-[#ff5400] sm:h-11 sm:w-11">
-                  <ShoppingCart className="h-5 w-5" />
-                </div>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-[#000000] sm:text-base">
-                    Shopping List
-                  </p>
-                  <p className="truncate text-xs font-normal text-[#000000]">
-                    Everything the home needs, in one list
-                  </p>
-                </div>
-              </div>
-              <span className="shrink-0 rounded-full bg-[#390099]/10 px-3 py-1 text-xs font-medium text-[#390099]">
-                {toBuyCount} to buy
-              </span>
-            </CardContent>
-          </Card>
-        </button>
-      </div>
-
       {/* Zero-Typing Daily Check-In Quick Amount Modal */}
       <Dialog
         open={Boolean(checkInOption)}
@@ -920,16 +706,14 @@ export function HomeTab({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="checkInAmt">Amount (₹)</Label>
-              <Input
+              <Label htmlFor="checkInAmt">Amount</Label>
+              <AmountInput
                 id="checkInAmt"
-                type="number"
-                inputMode="decimal"
-                min="1"
                 value={checkInAmount}
-                onChange={(e) => setCheckInAmount(e.target.value)}
-                className="text-2xl font-medium"
-                required
+                onChange={(next) => {
+                  setCheckInAmount(next);
+                  setCheckInError(null);
+                }}
               />
             </div>
 

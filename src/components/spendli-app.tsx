@@ -81,14 +81,13 @@ import {
   forAskSpendli,
   getBillViews,
   matchId,
-  toSuggestions,
 } from "@/lib/bills";
 import { useNotThisBill } from "@/lib/use-not-this-bill";
 import { forgetJoinCode, keepJoinCode, withFamilyName } from "@/lib/family";
 import { forgetThisPhone } from "@/lib/native-notify";
 import { BigSpendsProvider } from "@/components/big-spends/big-spends-provider";
 import type { Ask } from "@/lib/big-spends";
-import { HideAmountsButton } from "@/components/hide-amounts-button";
+import { AmountsHiddenPill } from "@/components/hide-amounts-button";
 import { AnnouncementBanner } from "@/components/announcement-banner";
 import { useAnnouncement } from "@/lib/use-announcement";
 import { useUsage } from "@/lib/use-usage";
@@ -163,7 +162,7 @@ const DESKTOP_NAV_ITEMS: Array<{
   },
   {
     id: "reports",
-    label: "Past Months",
+    label: "Month Wise Summary",
     icon: BarChart3,
     iconBg: "bg-[#9e0059]/10",
     iconColor: "text-[#9e0059]",
@@ -338,7 +337,6 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
     },
     [setActiveTab]
   );
-  const [reportsThisMonth, setReportsThisMonth] = useState(false);
   const clearFocusJar = useCallback(() => setFocusJarId(null), []);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [askOpen, setAskOpen] = useState(false);
@@ -436,7 +434,6 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
       setAddStart(null);
     }
     if (activeTab !== "forecast") setOpenBillId(null);
-    if (activeTab !== "reports") setReportsThisMonth(false);
   }, [activeTab]);
 
   const monthRange = getMonthRange();
@@ -1153,7 +1150,7 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
     ? createPortal(
         <>
           <div
-              className={`page-menu-shade fixed inset-0 z-[90] bg-black/40 backdrop-blur-[1px] md:hidden transition-opacity duration-300 ${
+              className={`fixed inset-0 z-[90] bg-black/40 backdrop-blur-[1px] md:hidden transition-opacity duration-300 ${
                 mobileMenuOpen ? "opacity-100" : "pointer-events-none opacity-0"
               }`}
               onClick={() => setMobileMenuOpen(false)}
@@ -1163,7 +1160,7 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
           <aside
             aria-label="Mobile Sidebar Menu"
             aria-hidden={!mobileMenuOpen}
-            className={`page-menu fixed inset-y-0 left-0 z-[100] flex w-[280px] max-w-[85vw] flex-col border-r border-[#DFE3E8] bg-[#FFFFFF] text-[#000000] shadow-2xl transition-all duration-300 ease-out md:hidden ${
+            className={`fixed inset-y-0 left-0 z-[100] flex w-[280px] max-w-[85vw] flex-col border-r border-[#DFE3E8] bg-[#FFFFFF] text-[#000000] shadow-2xl transition-all duration-300 ease-out md:hidden ${
               mobileMenuOpen
                 ? "visible translate-x-0 opacity-100"
                 : "invisible pointer-events-none -translate-x-full opacity-0"
@@ -1250,14 +1247,21 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
         />
       )}
       {/* Desktop/Tablet Sidebar Navigation */}
-      <aside className="page-side hidden md:block md:w-[260px] md:shrink-0 md:border-r md:border-dashed md:border-[#919EAB]/30 md:bg-[#FFFFFF] dark:md:!bg-[#1e293b]">
+      <aside className="hidden md:block md:w-[260px] md:shrink-0 md:border-r md:border-dashed md:border-[#919EAB]/30 md:bg-[#FFFFFF] dark:md:!bg-[#1e293b]">
         <div className="flex h-screen flex-col md:sticky md:top-0">
         <div className="flex flex-col gap-1 px-5 py-5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/icons/logo-spendli.png"
             alt="Spendli"
-            className="h-auto w-[150px] self-start object-contain dark:rounded-xl dark:bg-[#FFFFFF] dark:px-2 dark:py-0.5"
+            className="h-auto w-[150px] self-start object-contain dark:hidden"
+          />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/icons/logo-spendli-dark.png"
+            alt="Spendli"
+            loading="lazy"
+            className="hidden h-auto w-[150px] self-start object-contain dark:block"
           />
           <p className="truncate pl-1 text-xs font-normal text-[#000000]">
             {household.name}
@@ -1295,9 +1299,9 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
       </aside>
 
       {/* Fluid Main Content Wrapper */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="page-main-wrap flex min-w-0 flex-1 flex-col">
         {/* Fluid Sticky Header */}
-        <header className="page-header sticky top-0 z-30 border-b border-dashed border-[#919EAB]/25 bg-[#F4F6F8]/90 px-4 py-2.5 backdrop-blur-md sm:px-6 lg:px-8 xl:px-10 md:py-4">
+        <header className="sticky top-0 z-30 border-b border-dashed border-[#919EAB]/25 bg-[#F4F6F8]/90 px-4 py-2.5 backdrop-blur-md sm:px-6 lg:px-8 xl:px-10 md:py-4">
           <div className="relative flex w-full items-center justify-between gap-2 sm:gap-3">
             <div className="flex items-center md:hidden">
               <button
@@ -1318,7 +1322,14 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
             <img
               src="/icons/logo-spendli.png"
               alt="Spendli"
-              className="pointer-events-none absolute left-1/2 h-9 w-auto -translate-x-1/2 object-contain mix-blend-multiply dark:rounded-xl dark:bg-[#FFFFFF] dark:px-2 dark:py-0.5 dark:mix-blend-normal md:hidden"
+              className="pointer-events-none absolute left-1/2 h-9 w-auto max-[359px]:h-7 -translate-x-1/2 object-contain mix-blend-multiply dark:hidden md:hidden"
+            />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/icons/logo-spendli-dark.png"
+              alt="Spendli"
+              loading="lazy"
+              className="pointer-events-none absolute left-1/2 hidden h-9 w-auto max-[359px]:h-7 -translate-x-1/2 object-contain dark:max-md:block"
             />
 
             <div className="hidden items-center gap-3 md:flex">
@@ -1351,7 +1362,7 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
               <div className="hidden md:block">
                 <PWAInstallButton />
               </div>
-              <HideAmountsButton />
+              <AmountsHiddenPill className="relative hidden md:inline-flex" />
               <NotificationsDrawer
                 profile={profile}
                 household={household}
@@ -1383,6 +1394,8 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
               </div>
             </div>
           </div>
+          {/* On phones it sits on the line under the logo and moves nothing */}
+          <AmountsHiddenPill className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 md:hidden" />
         </header>
 
         {/* Live Realtime Market Errand Alert Banner */}
@@ -1440,7 +1453,7 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
         )}
 
         {/* Fluid Content Area */}
-        <main className="flex w-full flex-1 flex-col gap-4 px-4 pb-28 pt-4 sm:gap-6 sm:px-6 lg:px-8 xl:px-10 md:pb-6 md:pt-6">
+        <main className="page-main relative flex w-full flex-1 flex-col gap-4 px-4 pb-28 pt-4 sm:gap-6 sm:px-6 lg:px-8 xl:px-10 md:pb-6 md:pt-6">
           {activeTab === "home" && (
             <HomeTab
               profile={profile}
@@ -1449,7 +1462,6 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
               jars={jars}
               monthExpenses={monthExpenses}
               recentExpenses={visibleExpenses}
-              suggestions={toSuggestions(billViews)}
               billViews={billViews}
               billMatches={billMatches}
               onNotThisBill={sayNotThisBill}
@@ -1460,11 +1472,7 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
               pantryCycles={pantryCycles}
               goalJars={goalJars}
               monthLabel={monthRange.label}
-              onNavigateTab={(tab) => {
-                // "See Full Month" on Home is about this month
-                setReportsThisMonth(tab === "reports");
-                setActiveTab(tab);
-              }}
+              onNavigateTab={setActiveTab}
               onOpenBudget={(jarId) => {
                 setFocusJarId(jarId);
                 setActiveTab("jars");
@@ -1623,7 +1631,6 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
               household={household}
               members={members}
               jars={jars}
-              startThisMonth={reportsThisMonth}
               hiddenIds={hiddenIds}
               version={allExpenses}
               onDeleteExpense={deleteExpense}
@@ -1700,7 +1707,7 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
 
       <nav
         aria-label="Mobile Navigation"
-        className={`page-dock fixed bottom-3 left-3 right-3 z-40 rounded-[26px] border bg-[#FFFFFF]/95 px-1.5 py-1.5 shadow-[0_12px_32px_-8px_rgba(15,23,42,0.18)] backdrop-blur-xl transition-colors md:hidden ${
+        className={`fixed bottom-3 left-3 right-3 z-40 rounded-[26px] border bg-[#FFFFFF]/95 px-1.5 py-1.5 shadow-[0_12px_32px_-8px_rgba(15,23,42,0.18)] backdrop-blur-xl transition-colors md:hidden ${
           askOpen ? "border-[#390099]/40" : "border-[#E6EAF0]/90"
         }`}
       >
@@ -1724,7 +1731,7 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
                   setAskOpen(false);
                   setActiveTab(item.id);
                 }}
-                className={`relative isolate flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1.5 text-[11px] font-medium transition-all ${activeClass}`}
+                className={`relative isolate flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-2xl py-1.5 text-[11px] font-medium transition-all max-[359px]:text-[9px] ${activeClass}`}
               >
                 {active && (
                   <span
@@ -1759,7 +1766,9 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
                     )}
                   </div>
                 )}
-                <span className="truncate leading-none">{item.label}</span>
+                <span className="-my-0.5 max-w-full truncate leading-4">
+                  {item.label}
+                </span>
               </button>
             );
           })}
@@ -1812,7 +1821,7 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
                   setAskOpen(false);
                   setActiveTab(item.id);
                 }}
-                className={`relative isolate flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1.5 text-[11px] font-medium transition-all ${activeClass}`}
+                className={`relative isolate flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-2xl py-1.5 text-[11px] font-medium transition-all max-[359px]:text-[9px] ${activeClass}`}
               >
                 {active && (
                   <span
@@ -1847,7 +1856,9 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
                     )}
                   </div>
                 )}
-                <span className="truncate leading-none">{item.label}</span>
+                <span className="-my-0.5 max-w-full truncate leading-4">
+                  {item.label}
+                </span>
               </button>
             );
           })}

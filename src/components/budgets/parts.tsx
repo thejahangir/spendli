@@ -2,6 +2,7 @@
 
 import { useRef, useState, type ReactNode } from "react";
 import { Minus, Plus } from "lucide-react";
+import { AmountWords, MoneyField } from "@/components/ui/money-field";
 import { errorText } from "@/lib/budget-actions";
 
 /** Runs one save at a time and keeps the error text. */
@@ -68,10 +69,6 @@ export function Pill({
   );
 }
 
-/** Only digits and one dot reach the field, whatever is typed or pasted. */
-export const cleanAmount = (text: string) =>
-  text.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1");
-
 export function AmountInput({
   id,
   value,
@@ -88,7 +85,7 @@ export function AmountInput({
     onChange(String(Math.max(0, (Number(value) || 0) + by)));
   const buttonClass =
     "inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] text-[#390099] hover:bg-[#F8F9FA]";
-  return (
+  const field = (
     <div className="flex gap-2">
       {step && (
         <button
@@ -104,13 +101,12 @@ export function AmountInput({
         <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-base text-[#000000]/65">
           ₹
         </span>
-        <input
+        <MoneyField
           id={id}
-          inputMode="decimal"
-          autoComplete="off"
+          aria-describedby={`${id}-words`}
           placeholder="0"
           value={value}
-          onChange={(e) => onChange(cleanAmount(e.target.value))}
+          onChange={onChange}
           className="h-12 w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] pl-8 pr-3 text-base font-medium tabular-nums text-[#000000] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#390099]"
         />
       </div>
@@ -124,6 +120,12 @@ export function AmountInput({
           <Plus className="h-4 w-4" />
         </button>
       )}
+    </div>
+  );
+  return (
+    <div className="space-y-1">
+      {field}
+      <AmountWords id={`${id}-words`} value={value} />
     </div>
   );
 }

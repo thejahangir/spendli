@@ -37,7 +37,7 @@ export function RainyDayCard({ household, onRefresh }: RainyDayCardProps) {
         <MoneyTile
           look="orange"
           Icon={Umbrella}
-          title="Emergency Savings"
+          title="Money kept for emergencies"
           amount={saved}
           detail={describeSavings(
             saved,
@@ -48,7 +48,7 @@ export function RainyDayCard({ household, onRefresh }: RainyDayCardProps) {
               {saved > 0 && (
                 <button
                   type="button"
-                  aria-label="Use Emergency Savings"
+                  aria-label="Use emergency money"
                   onClick={() => setWay("use")}
                   className={buttonVariants({ variant: "outline", size: "sm" })}
                 >
@@ -57,7 +57,7 @@ export function RainyDayCard({ household, onRefresh }: RainyDayCardProps) {
               )}
               <button
                 type="button"
-                aria-label="Add to Emergency Savings"
+                aria-label="Add emergency money"
                 onClick={() => setWay("add")}
                 className={buttonVariants({ size: "sm" })}
               >

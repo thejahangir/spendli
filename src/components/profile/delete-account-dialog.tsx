@@ -86,7 +86,7 @@ export function DeleteAccountDialog({
               onClick={onOpenReports}
               className="min-h-[44px] font-medium text-[#390099] underline underline-offset-4"
             >
-              Download it in Past Months
+              Download it in Month Wise Summary
             </button>
           </p>
           <input

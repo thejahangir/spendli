@@ -74,7 +74,7 @@ const PAGE_NAMES: Record<AskPage, string> = {
   vendors: "Monthly Payments",
   shopping: "Shopping List",
   market: "Bring Home",
-  reports: "Past Months",
+  reports: "Month Wise Summary",
   family: "Family",
   profile: "My Profile",
 };
@@ -820,7 +820,7 @@ const savings: Answer = (q, data) => {
     {
       type: "facts",
       rows: [
-        { label: "Emergency savings", value: money(rainy) },
+        { label: "Emergency money", value: money(rainy) },
         ...goals.map((g) => ({
           label: g.title,
           value: `${money(Number(g.saved_amount || 0))} of ${money(Number(g.target_amount || 0))}`,
@@ -837,7 +837,7 @@ const savings: Answer = (q, data) => {
     link("jars"),
   ];
   return say(
-    `You have ${money(rainy + inGoals)} put aside: ${money(rainy)} in emergency savings and ${money(
+    `You have ${money(rainy + inGoals)} put aside: ${money(rainy)} in emergency money and ${money(
       inGoals
     )} in goals.${
       limit > 0 && months.length
@@ -870,7 +870,7 @@ const balance: Answer = (_, data) => {
           { label: "Cash in hand", value: money(cash) },
           { label: "Bank", value: money(bank) },
           {
-            label: "Emergency savings (kept apart)",
+            label: "Emergency money (kept apart)",
             value: money(Number(data.household.rainy_day_savings || 0)),
           },
         ],

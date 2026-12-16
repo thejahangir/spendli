@@ -24,11 +24,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { SelectMenu } from "@/components/ui/select-menu";
+import { Switch } from "@/components/ui/switch";
 import {
   saveAskLanguage,
   useAskLanguage,
 } from "@/lib/ask-spendli/language-choice";
 import { ASK_LANGUAGES } from "@/lib/ask-spendli/languages";
+import { readStartHidden, saveStartHidden } from "@/lib/hide-amounts";
 import { phoneForBox, readPhone } from "@/lib/phone-number";
 import { saveProfile } from "@/lib/profile-actions";
 import { createClient } from "@/lib/supabase/client";
@@ -310,6 +312,7 @@ function AboutYou({
 
 function LookCard() {
   const [look, setLook] = useState<Look>(readLook);
+  const [startHidden, setStartHidden] = useState(readStartHidden);
   const language = useAskLanguage();
 
   return (
@@ -356,6 +359,23 @@ function LookCard() {
               hint: l.name === "English" ? undefined : l.name,
             }))}
             onChange={saveAskLanguage}
+          />
+        </div>
+        <div className="flex items-center justify-between gap-3 border-t border-dashed border-[#919EAB]/25 pt-4">
+          <span className="min-w-0 text-sm text-[#000000]">
+            <span className="block font-medium">Always start hidden</span>
+            <span className="block text-xs text-[#000000]/75">
+              Each time you open Spendli on this phone, amounts stay hidden until
+              you tap Show
+            </span>
+          </span>
+          <Switch
+            aria-label="Always start hidden"
+            checked={startHidden}
+            onCheckedChange={(on) => {
+              setStartHidden(on);
+              saveStartHidden(on);
+            }}
           />
         </div>
       </CardContent>

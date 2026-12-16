@@ -36,7 +36,7 @@ const PAGES: Array<[RegExp, AskPage]> = [
   [/\b(helpers?|monthly pay(ments?)?|vendors?)\b/, "vendors"],
   [/\bbring home\b/, "market"],
   [/\bshopping list\b/, "shopping"],
-  [/\b(past months?|reports?|history)\b/, "reports"],
+  [/\b(past months?|month ?-?wise( summary)?|reports?|history)\b/, "reports"],
   [/\b(add spend|new spend|bill photo|scan)\b/, "add"],
   [/\b(family|members?|invite)\b/, "family"],
   [/\b(profile|settings?)\b/, "profile"],

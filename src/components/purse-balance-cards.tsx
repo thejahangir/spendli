@@ -8,15 +8,15 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
+import { AmountInput } from "@/components/budgets/parts";
 import { MoneyTile, tileClass } from "@/components/money-tile";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { adjustHouseholdBalances } from "@/lib/household-actions";
 import { createClient } from "@/lib/supabase/client";
@@ -70,20 +70,10 @@ export function PurseBalanceCards({
 
   return (
     <>
-      <section aria-label="Cash and bank money" className="space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-medium text-[#000000] sm:text-base">
-            Cash &amp; Bank Money
-          </h3>
-          <button
-            type="button"
-            onClick={() => setMoving(true)}
-            className={buttonVariants({ size: "sm" })}
-          >
-            <ArrowLeftRight />
-            Move Money
-          </button>
-        </div>
+      <section aria-label="Money you have now" className="space-y-3">
+        <h3 className="text-base font-medium text-[#000000]">
+          Money you have now
+        </h3>
 
         <div
           className={`grid gap-3 sm:gap-4 xl:gap-6 ${
@@ -229,18 +219,8 @@ function MoveDialog({
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="move-amount">How much? (₹)</Label>
-            <Input
-              id="move-amount"
-              type="number"
-              inputMode="decimal"
-              min="1"
-              step="any"
-              placeholder="Like 2000"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              required
-            />
+            <Label htmlFor="move-amount">How much?</Label>
+            <AmountInput id="move-amount" value={amount} onChange={setAmount} />
             {isValid && (
               <p className="text-xs text-[#000000]/75">
                 After this: cash {formatCurrency(balances.cash + cashDelta)},
@@ -318,20 +298,10 @@ function BalanceDialog({
           <div className="space-y-1.5">
             <Label htmlFor="balance-now">
               {place === "cash"
-                ? "How much cash do you have now? (₹)"
-                : "How much is in the bank now? (₹)"}
+                ? "How much cash do you have now?"
+                : "How much is in the bank now?"}
             </Label>
-            <Input
-              id="balance-now"
-              type="number"
-              inputMode="decimal"
-              min="0"
-              step="any"
-              placeholder="Like 5000"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              required
-            />
+            <AmountInput id="balance-now" value={amount} onChange={setAmount} />
             <p className="text-xs text-[#000000]/75">
               Your spends do not change. New spends are taken off this amount.
             </p>

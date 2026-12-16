@@ -47,24 +47,22 @@ Simple Household Expense, Budget, Shopping & Saving Platform
 
 2. HOME DASHBOARD (AT A GLANCE)
 ------------------------------------------------------------------------
-- Important Alerts First: If a bill is due or a budget is almost full or
-  over, a red strip shows right below the greeting. Tap it to open the
-  right page, or tap X to close it for the day. It comes back sooner if
-  more bills or budgets need attention.
 - First Steps: For a new family, a small card shows what to do first: add a
   spend, check the budgets, invite your family and turn on alerts. Each one gets
   a tick when it is done. Close it any time. It goes away after 30 days.
-- Hide Amounts: Tap the eye at the top to hide the amounts on every page, for
-  when others can see your phone. Tap it again to see them. Your phone remembers
-  it. Amounts you are typing or saving, phone alerts and shared pictures still
+- Hide Amounts: Tap the eye beside the big amount on Home to hide the amounts on
+  every page, for when others can see your phone. While they are hidden, every
+  page shows a small "Amounts hidden - Show" button at the top. One tap brings
+  them back. Your phone remembers it. Amounts you are typing or saving, phone alerts and shared pictures still
   show the number.
 - Money Left Card: Shows how much money is left this month in big
   numbers, plus a simple daily guide (e.g., "About ₹450 a day for the
   next 16 days") and a progress bar. If you go over, it shows by how
   much. If you have not set a budget, it helps you set one.
-- Quick Actions: One-tap buttons for "Add Spend" and "Upcoming Bills",
-  plus "Share Summary" to send this month as a picture or a message on
-  WhatsApp.
+- Share Summary: Send this month as a picture or a message on WhatsApp.
+- Add Spend and Big Picture Buttons: One big "Add Spend" button, and picture
+  buttons for Shopping List, Bills and Monthly Payments. Each one says what is
+  waiting, like "3 to buy", "1 due soon" or "2 to pay".
 - Sunday Brief (Weekly 60-Second Summary):
   * Appears as a closeable banner on Sundays at your chosen time
     (customizable in My Profile).
@@ -72,8 +70,14 @@ Simple Household Expense, Budget, Shopping & Saving Platform
     to last week, which category changed most, pending errands, and one
     practical money-saving tip for next week.
   * Includes "Refresh Brief" and "Past Briefs" history viewer.
-- Needs Your Attention: One card that keeps small to-dos together. It
-  shows the first 3, and "See all" opens the rest. It can include:
+- To Do Now: Shows the one most important thing to do, right below the money
+  card. Tap "more to do" for the rest. When there is nothing, it says
+  "Nothing to do today" for a few seconds and then slides away. It can include:
+  * Late Bills: In red, with the name of the bill. Tap it to open the bill, or
+    close it for today.
+  * Budgets Almost Used Up: In red, with the name of the budget. It can be
+    closed for today too.
+  * Big Spends: Someone asks the family before buying something big.
   * Evening Check-In: After 5 PM, asks "Did you spend anything today?"
     only if you have not added a spend that day. Shows the 3 things your
     family spends on most often, with the last amount already filled in,
@@ -88,29 +92,25 @@ Simple Household Expense, Budget, Shopping & Saving Platform
 - Month-End Celebration & Savings Split:
   * When the family finishes under the monthly budget (last 3 days of
     the month or anytime via the button), celebrates exact savings.
-  * Lets you split leftover money (default 70% to Emergency Savings and
+  * Lets you split leftover money (default 70% to emergency money and
     30% to a "Family Treat / Dinner Out" savings goal) with a slider.
-- Cash & Bank Balance Cards + Emergency Savings:
+- Money You Have Now:
   * Track Cash in Hand and Bank / UPI balances separately.
-  * Each has its own colour. Tap a card to enter how much you have now.
+  * Each has its own colour. Tap the pencil to enter how much you have now.
   * If a balance is below zero, Spendli explains why and helps you correct it.
-  * Move Money between Bank and Cash, like after using an ATM. You see both new
-    amounts before you save.
-  * Emergency Savings shows how many days at home your money would last. Tap
+  * Tap the two arrows between the cards to move money between bank and cash,
+    like after using an ATM. You see both new amounts before you save.
+  * Money kept for emergencies shows how many days at home it would last. Tap
     Add or Use to change it.
-- Top Monthly Budgets: Shows the 4 fullest budgets first. Tap one to go
-  straight to it.
-- Quick Cards: Shortcuts for Monthly Budgets, Upcoming Bills, Bring Home,
-  Monthly Payments, and Shopping List.
+- Monthly Budgets: Shows the 3 fullest budgets first. Tap one to go straight to
+  it, or "See all" for the rest.
 - Easy Colours: Red is for warnings and green means all is okay.
 - Recent Family Spends:
-  * Shows the latest 5 spends. Tap "See all" for the rest.
-  * Tap a spend to see its date and note, or to delete your own spend.
-  * Instant search by item, category, or family member.
-  * Quick filter pills (All, This Week, Today, My Spends, Shared, plus
-    per-member pills via "+N more").
-  * Grouped neatly under sticky date headers (Today, Yesterday, Earlier
-    This Week).
+  * Shows the latest 3 spends. Each has a picture for what it was, like a
+    basket for groceries or a car for travel.
+  * Tap a spend to see its date, budget and how it was paid, or to delete your
+    own spend.
+  * Tap "See all spends" to open this month in Month Wise Summary.
   * Color-coded family member initial badge on each entry, private/shared
     lock badge, and delete with a 5-second "Undo" bar that stays even if
     you move to another page.
@@ -119,6 +119,9 @@ Simple Household Expense, Budget, Shopping & Saving Platform
 3. ADD SPEND (FAST EXPENSE LOGGING & BILL READER)
 ------------------------------------------------------------------------
 - Amount First: The first thing you see is "How much did you pay?".
+- Easy to Read Amounts: Commas come by themselves while you type, like 18,000.
+  From 1,000 on you also see it in words, like "Eighteen thousand", so an extra
+  zero is easy to spot. This works wherever you enter an amount.
 - Add Again: Buttons for the things your family adds most often, with the
   last amount. One tap fills in everything, then you just save.
 - What Was It For?: Pick the category, then the item, then the quantity:
@@ -148,8 +151,9 @@ Simple Household Expense, Budget, Shopping & Saving Platform
 - Share a Payment to Spendli (Android): After you pay in Google Pay, PhonePe
   or another app, tap Share and choose Spendli. The picture opens in Add
   Spend with the details filled in. Nothing is saved until you tap Save.
-- Save Button Always in Reach: Stays on screen on phones and shows what
-  will be saved (e.g., "Save ₹250 · Groceries · Cash").
+- Save Button Always in Reach: Once you enter an amount, it stays on screen on
+  phones and shows what will be saved (e.g., "Save ₹250 · Groceries · Cash").
+  Before that it waits at the end of the page, so it does not cover anything.
 - Clear Message After Saving: Shows what was saved, with "Undo" and "Add
   another". Undo also puts the money back in your cash or bank balance.
 - No Double Entries: If the internet drops while saving, you can safely
@@ -273,7 +277,7 @@ Simple Household Expense, Budget, Shopping & Saving Platform
   * Save for school fees, festivals, a trip or anything else. Spendli tells
     you how much to save each month to reach the goal in time.
   * Add money from cash or bank, and use it when you need it. You can do
-    the same with Emergency Savings.
+    the same with emergency money.
   * Change the name, amount or date of a goal anytime.
   * Deleting a goal asks you first and puts the saved money back in your
     cash or bank. You get 5 seconds to undo.
@@ -342,10 +346,10 @@ Simple Household Expense, Budget, Shopping & Saving Platform
 - Private Stays Private: Your private spends are never used for this list.
 
 
-10. PAST MONTHS SUMMARY
+10. MONTH WISE SUMMARY
 ------------------------------------------------------------------------
-- Opens on Last Month: This month is one tap away and is marked "so far".
-  You can go back to the first month you used Spendli.
+- Opens on This Month: It is marked "so far". Last month is one tap away, and
+  you can go back to the first month you used Spendli.
 - One Plain Line: "Your family spent 42,300 in November. That is 3,100 less
   than in October."
 - See Six Months Together: A small picture shows which months were high or
@@ -400,7 +404,8 @@ Simple Household Expense, Budget, Shopping & Saving Platform
     Everyone sees that name all over the app.
   * Remind on WhatsApp: Shows only for people who have not added a spend
     for 3 days or more. You can change the message before sending it.
-  * Family Name and Monthly Budget: Saved separately. Spendli shows what
+  * Family Name and Monthly Budget: Saved by themselves when you finish typing,
+    and you see a small "Saved" tick. Spendli shows what
     your family spent lately, and tells you if your separate budgets add
     up to more than the family budget.
   * Ask Before a Big Spend: Turn it on and choose an amount, like 5,000. Before
@@ -422,14 +427,20 @@ Simple Household Expense, Budget, Shopping & Saving Platform
   * Alerts: Turn alerts on this phone on or off, and choose which ones you
     want: spends, bills and helpers, Shopping List, or Bring Home.
   * Sunday Summary: Choose the time you want to see it. Saved right away.
-  * How the App Looks: Light, Dark, or Same as Phone.
+  * How the App Looks: Light, Dark, or Same as Phone. The logo changes too, so
+    it is easy to see on dark.
   * Ask Spendli Language: Choose the language for answers here too.
+  * Always Start Hidden: Turn it on to keep amounts hidden each time you open
+    Spendli on this phone, or come back to it after a minute. Tap Show to see
+    them.
   * Password: Shows the email you log in with. Changing the password asks for
     your current one first, and logs out your other phones.
   * Log Out: Asks you first. Family alerts stop on that phone too.
   * Delete My Account: Deletes your details and everything you added. It tells
     you what will go, offers a copy first, and asks for your password. If you
     are the last one in the family, the family's records go too.
+  * Safe from Copycat Pages: No other website can show Spendli inside its own
+    page to trick you into tapping something.
   * Private Bill Photos: The photo of a Private Pocket spend can be opened only
     by you.
 - Forgot Password: On the login page, ask for an email with a link to choose
@@ -474,7 +485,7 @@ Simple Household Expense, Budget, Shopping & Saving Platform
     and when the bill is one day late.
 - Family Replies: Send a heart or a thank you for a spend someone added, or ask
   "What was this for?". They get an alert and can answer in a few words. The
-  replies show under the spend on Home and in Past Months. Private spends never
+  replies show under the spend on Home and in Month Wise Summary. Private spends never
   have replies.
 - Ask Spendli, Your Family Money Helper:
   * Open it from any page. Type, speak, or tap a question. Follow up with

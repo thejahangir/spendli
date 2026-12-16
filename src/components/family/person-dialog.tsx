@@ -183,7 +183,7 @@ export function PersonDialog({
             )}
             {spends.length > 5 && (
               <p className="text-xs text-[#000000]/75">
-                And {spends.length - 5} more. See them all in Past Months.
+                And {spends.length - 5} more. See them all in Month Wise Summary.
               </p>
             )}
           </section>

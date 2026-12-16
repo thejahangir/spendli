@@ -27,7 +27,7 @@ export type MoneyWay = "add" | "use";
 
 interface SavingsMoneyDialogProps {
   household: Household;
-  /** Leave out for Emergency Savings */
+  /** Leave out for emergency money */
   goal?: GoalJar | null;
   startWith: MoneyWay;
   /** Filled in when adding money */
@@ -47,7 +47,7 @@ export function SavingsMoneyDialog({
   onClose,
   onRefresh,
 }: SavingsMoneyDialogProps) {
-  const name = goal ? goal.title : "Emergency Savings";
+  const name = goal ? goal.title : "Emergency Money";
   const saved = Number((goal ? goal.saved_amount : household.rainy_day_savings) || 0);
   const [way, setWay] = useState<MoneyWay>(startWith);
   const [amount, setAmount] = useState(

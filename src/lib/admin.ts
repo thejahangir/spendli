@@ -264,7 +264,7 @@ export const PAGE_NAMES: Record<string, string> = {
   vendors: "Monthly Payments",
   shopping: "Shopping List",
   market: "Bring Home",
-  reports: "Past Months",
+  reports: "Month Wise Summary",
   family: "Family",
   forecast: "Upcoming Bills",
   about: "About Spendli",

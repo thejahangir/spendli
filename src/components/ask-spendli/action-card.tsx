@@ -4,6 +4,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, RotateCcw, X } from "lucide-react";
 import type { ActionState } from "@/components/ask-spendli/chat-types";
+import { MoneyField } from "@/components/ui/money-field";
 import { SelectMenu } from "@/components/ui/select-menu";
 import {
   changeBudget,
@@ -213,19 +214,17 @@ export function ActionCard({
             </div>
             <label className="flex items-center gap-1 rounded-xl border border-[#D1D5DB] bg-[#F8F9FA] px-2.5 text-sm font-medium text-[#000000]">
               ₹
-              <input
+              <MoneyField
                 aria-label="Amount"
-                inputMode="decimal"
                 value={amountText}
-                onChange={(e) => {
-                  const text = e.target.value.replace(/[^\d.]/g, "");
+                onChange={(text) => {
                   setAmountText(text);
                   setAction({
                     ...action,
                     amount: Math.round((Number(text) || 0) * 100) / 100,
                   });
                 }}
-                className="h-11 w-20 bg-transparent text-right text-base tabular-nums outline-none"
+                className="h-11 w-24 bg-transparent text-right text-base tabular-nums outline-none"
               />
             </label>
           </div>

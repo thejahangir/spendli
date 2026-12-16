@@ -283,137 +283,15 @@ html.dark input::placeholder {
   }
 }
 
-/* Moving between pages. Started from src/lib/page-move.ts.
-   The page slides. The header, menus and bottom bar stay where they are.
-   With "fade" they get no name, so everything fades as one picture. */
-html:is([data-page-move="forward"], [data-page-move="back"]) .page-header {
-  view-transition-name: page-header;
+/* Moving between pages. The slide itself is in src/lib/page-move.ts. */
+html[data-page-move] .page-main-wrap {
+  overflow-x: clip;
 }
-html:is([data-page-move="forward"], [data-page-move="back"]) .page-pill {
-  view-transition-name: page-pill;
-}
-html:is([data-page-move="forward"], [data-page-move="back"]) .page-toast {
-  view-transition-name: page-toast;
-}
-html:is([data-page-move="forward"], [data-page-move="back"]) .page-side {
-  view-transition-name: page-side;
-}
-html:is([data-page-move="forward"], [data-page-move="back"]) .page-dock {
-  view-transition-name: page-dock;
-}
-html:is([data-page-move="forward"], [data-page-move="back"]) .page-ask {
-  view-transition-name: page-ask;
-}
-html:is([data-page-move="forward"], [data-page-move="back"]) .page-ask-shade {
-  view-transition-name: page-ask-shade;
-}
-html:is([data-page-move="forward"], [data-page-move="back"]) .page-ask-panel {
-  view-transition-name: page-ask-panel;
-}
-html:is([data-page-move="forward"], [data-page-move="back"]) .page-alerts-shade {
-  view-transition-name: page-alerts-shade;
-}
-html:is([data-page-move="forward"], [data-page-move="back"]) .page-alerts {
-  view-transition-name: page-alerts;
-}
-html:is([data-page-move="forward"], [data-page-move="back"]) .page-menu-shade {
-  view-transition-name: page-menu-shade;
-}
-html:is([data-page-move="forward"], [data-page-move="back"]) .page-menu {
-  view-transition-name: page-menu;
-}
-
-html[data-page-move]::view-transition {
-  background-color: #f4f6f8;
-  /* The next tap works before the slide has ended */
-  pointer-events: none;
-}
-html.dark[data-page-move]::view-transition {
-  background-color: #0f172a;
-}
-html[data-page-move]::view-transition-old(root) {
-  animation: pageOut 90ms ease-in both;
-}
-html[data-page-move]::view-transition-new(root) {
-  animation: pageIn 340ms cubic-bezier(0.2, 0, 0, 1) both;
-}
-
-/* Only the live one is shown, so an open menu can close at its own pace */
-html[data-page-move]::view-transition-old(page-side),
-html[data-page-move]::view-transition-old(page-dock),
-html[data-page-move]::view-transition-old(page-ask),
-html[data-page-move]::view-transition-old(page-ask-shade),
-html[data-page-move]::view-transition-old(page-ask-panel),
-html[data-page-move]::view-transition-old(page-alerts-shade),
-html[data-page-move]::view-transition-old(page-alerts),
-html[data-page-move]::view-transition-old(page-menu-shade),
-html[data-page-move]::view-transition-old(page-menu) {
-  display: none;
-}
-html[data-page-move]::view-transition-new(page-side),
-html[data-page-move]::view-transition-new(page-dock),
-html[data-page-move]::view-transition-new(page-ask),
-html[data-page-move]::view-transition-new(page-ask-shade),
-html[data-page-move]::view-transition-new(page-ask-panel),
-html[data-page-move]::view-transition-new(page-alerts-shade),
-html[data-page-move]::view-transition-new(page-alerts),
-html[data-page-move]::view-transition-new(page-menu-shade),
-html[data-page-move]::view-transition-new(page-menu),
-html[data-page-move]::view-transition-group(page-side),
-html[data-page-move]::view-transition-group(page-dock),
-html[data-page-move]::view-transition-group(page-ask),
-html[data-page-move]::view-transition-group(page-ask-shade),
-html[data-page-move]::view-transition-group(page-ask-panel),
-html[data-page-move]::view-transition-group(page-alerts-shade),
-html[data-page-move]::view-transition-group(page-alerts),
-html[data-page-move]::view-transition-group(page-menu-shade),
-html[data-page-move]::view-transition-group(page-menu) {
-  animation: none;
-}
-
-/* The coloured spot glides to the button that was tapped */
-html[data-page-move]::view-transition-group(page-pill) {
-  animation-duration: 340ms;
-  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
-}
-
-html[data-page-move="forward"] {
-  --page-from: 22vw;
-  --page-to: -8vw;
-}
-html[data-page-move="back"] {
-  --page-from: -22vw;
-  --page-to: 8vw;
-}
-/* A wide screen gets a much smaller move */
-@media (min-width: 768px) {
-  html[data-page-move="forward"] {
-    --page-from: 24px;
-    --page-to: 0px;
-  }
-  html[data-page-move="back"] {
-    --page-from: -24px;
-    --page-to: 0px;
-  }
-}
-
-@keyframes pageOut {
-  to {
-    opacity: 0;
-    transform: translateX(var(--page-to, 0));
-  }
-}
-@keyframes pageIn {
-  from {
-    opacity: 0;
-    transform: translateX(var(--page-from, 0));
-  }
-  /* The old page is nearly gone before the new one shows */
-  15% {
-    opacity: 0;
-  }
-  60% {
-    opacity: 1;
+/* Bars fixed above the bottom menu would slide to a wrong place with the page,
+   so they show once it has stopped */
+@media (max-width: 767px) {
+  html[data-page-move] .page-main .fixed {
+    visibility: hidden;
   }
 }
 

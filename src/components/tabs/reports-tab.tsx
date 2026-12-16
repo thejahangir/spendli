@@ -58,8 +58,6 @@ interface ReportsTabProps {
   household: Household;
   members: Profile[];
   jars: BudgetJar[];
-  /** Opened from this month's spends on Home */
-  startThisMonth: boolean;
   /** Spends that are being deleted */
   hiddenIds: Record<string, boolean>;
   /** Changes whenever something was saved */
@@ -87,7 +85,6 @@ export function ReportsTab({
   household,
   members,
   jars,
-  startThisMonth,
   hiddenIds,
   version,
   onDeleteExpense,
@@ -104,10 +101,8 @@ export function ReportsTab({
   const [shareOpen, setShareOpen] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
 
-  // A new family has no past month yet
-  const month =
-    chosen ??
-    (startThisMonth || first === current ? current : addMonths(current, -1));
+  // Always opens on this month
+  const month = chosen ?? current;
   const isCurrent = month === current;
   const before = addMonths(month, -1);
   const bars = barMonths(month, first, current);
@@ -186,7 +181,7 @@ export function ReportsTab({
   return (
     <div className="space-y-4 sm:space-y-6">
       <PageTitle
-        title="Past Months Summary"
+        title="Month Wise Summary"
         detail="See where your money went"
       >
         {!year && ready && spends.length > 0 && (

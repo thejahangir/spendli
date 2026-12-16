@@ -730,7 +730,7 @@ export function NotificationsDrawer({
     ? createPortal(
       <>
         <div
-            className={`page-alerts-shade fixed inset-0 z-[90] bg-black/40 backdrop-blur-[1px] transition-opacity duration-300 ${
+            className={`fixed inset-0 z-[90] bg-black/40 backdrop-blur-[1px] transition-opacity duration-300 ${
                 open ? "opacity-100" : "pointer-events-none opacity-0"
               }`}
             onClick={() => setOpen(false)}
@@ -740,7 +740,7 @@ export function NotificationsDrawer({
         <aside
           aria-label="Notifications Panel"
           aria-hidden={!open}
-          className={`page-alerts fixed inset-y-0 right-0 z-[100] flex w-full max-w-sm flex-col border-l border-[#DFE3E8] bg-[#FFFFFF] text-[#000000] shadow-2xl transition-all duration-300 ease-out ${open
+          className={`fixed inset-y-0 right-0 z-[100] flex w-full max-w-sm flex-col border-l border-[#DFE3E8] bg-[#FFFFFF] text-[#000000] shadow-2xl transition-all duration-300 ease-out ${open
               ? "visible translate-x-0 opacity-100"
               : "invisible pointer-events-none translate-x-full opacity-0"
             }`}

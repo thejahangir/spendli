@@ -43,10 +43,10 @@ export const QUESTIONS: Question[] = [
     group: "Money",
     title: "I added a wrong spend. How do I fix it?",
     text: [
-      "Open Past Months, choose the month, and tap the spend. You can change or delete the ones you added. Your cash or bank balance is corrected too.",
+      "Open Month Wise Summary, choose the month, and tap the spend. You can change or delete the ones you added. Your cash or bank balance is corrected too.",
     ],
     words: "mistake edit change delete remove correct",
-    open: { tab: "reports", label: "Open Past Months" },
+    open: { tab: "reports", label: "Open Month Wise Summary" },
   },
   {
     group: "Money",
@@ -88,16 +88,16 @@ export const QUESTIONS: Question[] = [
     group: "Money",
     title: "Can I get a copy of our spends?",
     text: [
-      "Yes. Open Past Months, choose a month, and download the file. It opens in Excel.",
+      "Yes. Open Month Wise Summary, choose a month, and download the file. It opens in Excel.",
     ],
     words: "download export excel backup save",
-    open: { tab: "reports", label: "Open Past Months" },
+    open: { tab: "reports", label: "Open Month Wise Summary" },
   },
   {
     group: "Family",
     title: "How do I reply to a spend?",
     text: [
-      "Tap a spend that someone else added on Home or in Past Months. You can send a heart, say thank you, or ask what it was for. They get an alert and can answer. Tap a button again to take it back.",
+      "Tap a spend that someone else added on Home or in Month Wise Summary. You can send a heart, say thank you, or ask what it was for. They get an alert and can answer. Tap a button again to take it back.",
     ],
     words: "heart like thanks comment ask question",
     open: { tab: "home", label: "Open Home" },
@@ -233,6 +233,21 @@ export const QUESTIONS: Question[] = [
 /** The newest first. Add to the top when something changes. */
 export const WHATS_NEW: { date: string; title: string; text: string }[] = [
   {
+    date: "17 December 2026",
+    title: "Keep your amounts private",
+    text: "The eye is now beside the big amount on Home. In My Profile, turn on Always start hidden to keep amounts hidden each time you open Spendli.",
+  },
+  {
+    date: "17 December 2026",
+    title: "A simpler Home page",
+    text: "Home is shorter now. It shows the one thing to do next, big picture buttons, and only the latest spends. Tap See all to open the whole month in Month Wise Summary.",
+  },
+  {
+    date: "16 December 2026",
+    title: "Amounts that are easy to read",
+    text: "Commas come by themselves while you type, and bigger amounts are also shown in words. So an extra zero is easy to spot.",
+  },
+  {
     date: "16 December 2026",
     title: "Ask before a big spend",
     text: "Ask your family before you buy something big. They answer Yes or Let's talk. Turn it on in the Family page.",
@@ -240,12 +255,12 @@ export const WHATS_NEW: { date: string; title: string; text: string }[] = [
   {
     date: "16 December 2026",
     title: "Hide your amounts",
-    text: "Tap the eye at the top when others can see your phone. Tap it again to see the amounts.",
+    text: "Tap the eye beside the big amount on Home when others can see your phone. Tap Show on any page to see the amounts again.",
   },
   {
     date: "16 December 2026",
     title: "Your month as a calendar",
-    text: "In Past Months, see which days cost the most. Tap a day to see its spends.",
+    text: "In Month Wise Summary, see which days cost the most. Tap a day to see its spends.",
   },
   {
     date: "16 December 2026",
@@ -310,7 +325,7 @@ export const WHATS_NEW: { date: string; title: string; text: string }[] = [
   {
     date: "16 December 2026",
     title: "See a whole year together",
-    text: "Past Months shows the year's total and your highest month.",
+    text: "Month Wise Summary shows the year's total and your highest month.",
   },
   {
     date: "13 December 2026",
@@ -385,7 +400,7 @@ export const PRIVACY: TextPart[] = [
   {
     title: "Your choices",
     text: [
-      "Correct your details in My Profile. Download your family's spends in Past Months. Delete your account and what you added in My Profile.",
+      "Correct your details in My Profile. Download your family's spends in Month Wise Summary. Delete your account and what you added in My Profile.",
       "For anything else about your data, write to us.",
     ],
   },

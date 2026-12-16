@@ -9,7 +9,7 @@ import { toSpendCategory } from "@/lib/spend-categories";
 import { formatCurrency, getMonthRange } from "@/lib/utils";
 
 /**
- * Sums and wording for Past Months. A month is written like "2026-11".
+ * Sums and wording for Month Wise Summary. A month is written like "2026-11".
  * "Spends" here are the shared ones, unless it says private.
  */
 

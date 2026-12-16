@@ -115,7 +115,7 @@ export function UserAvatarMenu({
               className="flex min-h-[48px] w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium text-[#000000] transition-colors hover:bg-[#F8F9FA]"
             >
               <BarChart3 className="h-4 w-4 text-[#9e0059]" />
-              Past Months & Reports
+              Month Wise Summary
             </button>
 
             <button

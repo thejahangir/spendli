@@ -120,7 +120,7 @@ export function MonthEndCelebrationCard({
 
   const splitBody = completedThisMonth ? (
     <div className="rounded-xl border border-[#9e0059]/30 bg-[#9e0059]/10 p-3.5 text-sm font-medium text-[#9e0059]">
-      Savings moved to Emergency Savings and Family Treat / Dinner Out!
+      Moved to emergency money and Family Treat / Dinner Out!
     </div>
   ) : (
     <div className="space-y-3 rounded-2xl border border-[#DFE3E8] bg-[#F8F9FA] p-3.5 sm:p-4">
@@ -148,7 +148,7 @@ export function MonthEndCelebrationCard({
             <Umbrella className="h-4 w-4" />
           </div>
           <p className="mt-2 text-[11px] font-medium leading-tight text-[#9e0059]">
-            Emergency savings
+            Emergency money
           </p>
           <p className="mt-1 text-base font-medium tabular-nums text-[#000000]">
             {formatCurrency(rainyShare)}
@@ -232,7 +232,7 @@ export function MonthEndCelebrationCard({
           >
             <div className="space-y-3 px-3.5 pb-3.5">
               <p className="text-sm font-normal leading-snug text-[#000000]/70">
-                Still unspent this month. Move it into emergency savings and a family treat.
+                Still unspent this month. Move it into emergency money and a family treat.
               </p>
               {splitBody}
             </div>

@@ -16,82 +16,83 @@ const ORDER: AppTabId[] = [
   "profile",
 ];
 
-let latest = 0;
+const DISTANCE = 24;
+const DURATION = 220;
+const FRAMES = 40;
 
-const CONTROLS = "button, a, input, textarea, select, label, [role='button']";
-
-/** Presses what is at this place, once the slide is out of the way */
-function pressAt(x: number, y: number, tries = 5) {
-  const under = document.elementFromPoint(x, y);
-  if ((!under || under === document.documentElement) && tries > 0) {
-    requestAnimationFrame(() => pressAt(x, y, tries - 1));
-    return;
-  }
-  const control = under?.closest<HTMLElement>(CONTROLS);
-  control?.focus();
-  control?.click();
-}
+let running: Animation[] = [];
 
 /**
- * While the page slides, the browser gives every tap to the page as a whole.
- * So a tap ends the slide, and is then passed on to the button under it.
+ * A slide that only stops on whole screen dots, as anything in between makes
+ * words look blurred.
  */
-function keepTaps(move: ViewTransition) {
-  const onClick = (event: MouseEvent) => {
-    // The browser already found the right one
-    if (event.target instanceof Element && event.target.closest(CONTROLS)) {
-      return;
-    }
-    event.stopPropagation();
-    pressAt(event.clientX, event.clientY);
-  };
-  const onDown = () => {
-    move.skipTransition();
-    const stop = () => {
-      window.removeEventListener("click", onClick, true);
-      window.removeEventListener("pointercancel", stop);
+function slideFrom(distance: number): Keyframe[] {
+  // Computers draw letters a little softer on anything moved with transform.
+  // Phones do not, and transform is the smoothest there.
+  const isWide = window.matchMedia("(min-width: 768px)").matches;
+  const dots = window.devicePixelRatio || 1;
+  return Array.from({ length: FRAMES + 1 }, (_, i) => {
+    const at = Math.round(distance * (1 - i / FRAMES) ** 3 * dots) / dots;
+    return {
+      ...(isWide ? { left: `${at}px` } : { transform: `translateX(${at}px)` }),
+      easing: "steps(1, end)",
     };
-    window.addEventListener("click", onClick, { capture: true, once: true });
-    window.addEventListener("pointercancel", stop);
-  };
-  window.addEventListener("pointerdown", onDown, { once: true });
-  return () => window.removeEventListener("pointerdown", onDown);
+  });
 }
 
+/** The coloured spot in the bottom bar */
+const findPill = () => document.querySelector<HTMLElement>(".page-pill");
+
 /**
- * Changes the page with a short slide. The look of it is in globals.css, under
- * "Moving between pages". Older browsers change the page at once, as before.
+ * Changes the page with a short slide. The real page moves and is never
+ * see-through. The browser's own page change (startViewTransition) moves a
+ * picture of the page instead, which looks blurred at first.
  */
 export function movePage(from: AppTabId, to: AppTabId, change: () => void) {
+  running.forEach((motion) => motion.cancel());
+  running = [];
   if (
     from === to ||
-    !document.startViewTransition ||
     window.matchMedia("(prefers-reduced-motion: reduce)").matches
   ) {
     change();
     return;
   }
 
-  const root = document.documentElement;
-  // Something open on top should not slide along with the page
-  const covered = document.querySelector('[role="dialog"]');
-  root.dataset.pageMove = covered
-    ? "fade"
-    : ORDER.indexOf(to) > ORDER.indexOf(from)
-      ? "forward"
-      : "back";
+  const pillBefore = findPill()?.getBoundingClientRect();
+  flushSync(change);
+  window.scrollTo({ top: 0, left: 0, behavior: "instant" });
 
-  const turn = ++latest;
-  const move = document.startViewTransition(() => {
-    flushSync(change);
-    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  // Something open on top should not see the page move behind it
+  if (document.querySelector('[role="dialog"]')) return;
+
+  const page = document.querySelector<HTMLElement>("main.page-main");
+  if (!page?.animate) return;
+  const root = document.documentElement;
+  const isForward = ORDER.indexOf(to) > ORDER.indexOf(from);
+  root.dataset.pageMove = "";
+  const slide = page.animate(slideFrom(isForward ? DISTANCE : -DISTANCE), {
+    duration: DURATION,
   });
-  // A second tap ends the first slide early. That is fine.
-  move.ready.catch(() => {});
-  const stopKeeping = keepTaps(move);
+  running.push(slide);
   const done = () => {
-    stopKeeping();
-    if (turn === latest) delete root.dataset.pageMove;
+    if (running.includes(slide) || !running.length)
+      delete root.dataset.pageMove;
   };
-  move.finished.then(done, done);
+  slide.finished.then(done, done);
+
+  // The coloured spot glides to the button that was tapped
+  const pill = findPill();
+  const pillNow = pill?.getBoundingClientRect();
+  if (pill && pillBefore?.width && pillNow?.width) {
+    running.push(
+      pill.animate(
+        [
+          { transform: `translateX(${pillBefore.left - pillNow.left}px)` },
+          { transform: "none" },
+        ],
+        { duration: DURATION, easing: "cubic-bezier(0.2, 0, 0, 1)" }
+      )
+    );
+  }
 }
