@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { expensePhoneAlert, replyAlert, type ReplyKind } from "@/lib/alerts";
+import {
+  askAnswerAlert,
+  expensePhoneAlert,
+  replyAlert,
+  type ReplyKind,
+} from "@/lib/alerts";
 import { billBudget, daysTo, findMatches, getBillViews } from "@/lib/bills";
 import { withFamilyName } from "@/lib/family";
 import { sendToFamily } from "@/lib/push-server";
@@ -12,6 +17,7 @@ import type {
   BudgetJar,
   Expense,
   Profile,
+  SpendAsk,
 } from "@/types/database";
 
 export const runtime = "nodejs";
@@ -99,9 +105,56 @@ export async function POST(request: NextRequest) {
     case "ask":
     case "answer":
       return reply(supabase, me, asked.id, asked.action, asked.text);
+    case "ask-yes":
+      return answerAsk(supabase, me, asked.id, "yes");
+    case "ask-talk":
+      return answerAsk(supabase, me, asked.id, "talk");
     default:
       return failed(400);
   }
+}
+
+/** Answers somebody who asks about a big spend */
+async function answerAsk(
+  supabase: SupabaseClient,
+  me: Profile,
+  askId: string,
+  answer: "yes" | "talk"
+) {
+  const { data } = await supabase
+    .from("spend_asks")
+    .select("*")
+    .eq("id", askId)
+    .maybeSingle();
+  const ask = data as SpendAsk | null;
+  if (!ask) return failed(404);
+  if (ask.status !== "open") {
+    return done({
+      title: "Already settled",
+      body: `There is nothing left to answer about ${ask.what}.`,
+    });
+  }
+  const { error } = await supabase.from("spend_ask_answers").upsert(
+    {
+      ask_id: ask.id,
+      user_id: me.id,
+      household_id: ask.household_id,
+      answer,
+    },
+    { onConflict: "ask_id,user_id" }
+  );
+  if (error) return failed();
+  await sendToFamily(
+    supabase,
+    {
+      householdId: ask.household_id,
+      senderId: me.id,
+      kind: "spends",
+      onlyUserId: ask.asked_by,
+    },
+    askAnswerAlert(me.full_name, answer, ask)
+  ).catch(() => 0);
+  return done();
 }
 
 async function billPaid(

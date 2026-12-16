@@ -94,6 +94,8 @@ export interface Household {
   cash_in_hand_balance: number;
   bank_balance: number;
   rainy_day_savings: number;
+  /** Spends of this much are asked first. Missing until migration 022. */
+  ask_above?: number | null;
   created_by: string | null;
   created_at: string;
 }
@@ -310,6 +312,26 @@ export interface BudgetHistoryRow {
   /** First day of the month */
   month: string;
   amount: number;
+}
+
+/** Something big that somebody would like to buy */
+export interface SpendAsk {
+  id: string;
+  household_id: string;
+  asked_by: string;
+  what: string;
+  amount: number;
+  note: string | null;
+  status: "open" | "bought" | "dropped";
+  created_at: string;
+}
+
+export interface SpendAskAnswer {
+  ask_id: string;
+  user_id: string;
+  household_id: string;
+  answer: "yes" | "talk";
+  created_at: string;
 }
 
 export interface SpendReply {

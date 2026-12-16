@@ -58,6 +58,8 @@ import {
 } from "@/lib/utils";
 import { expensePhoneAlert, pushFamilyAlert } from "@/lib/native-notify";
 import { createClient } from "@/lib/supabase/client";
+import { AskHint } from "@/components/big-spends/ask-hint";
+import { useBigSpends } from "@/components/big-spends/big-spends-provider";
 import { BillPhotoCard } from "@/components/bill-photo-card";
 import { CategoryIcon } from "@/components/category-icon";
 import { PriceMemoryCard } from "@/components/price-memory-card";
@@ -76,6 +78,8 @@ export interface AddStart {
   photo?: File;
   /** A picture was shared, but it did not arrive */
   photoMissing?: boolean;
+  /** A big spend the family was asked about, and that is bought now */
+  ask?: { id: string; what: string; amount: number };
 }
 
 interface AddTabProps {
@@ -122,24 +126,33 @@ export function AddTab({
   onExpenseAdded,
 }: AddTabProps) {
   const [entryMode, setEntryMode] = useState<"quick" | "scan">(
-    startScan ? "scan" : "quick"
+    startScan && !startScan.ask ? "scan" : "quick"
   );
-  const [amount, setAmount] = useState("");
+  const ask = startScan?.ask;
+  const bigSpends = useBigSpends();
+  // The question is closed when this is saved, and only once
+  const askIdRef = useRef(ask?.id);
+  const [amount, setAmount] = useState(ask ? String(ask.amount) : "");
   const startJar = jars.find((j) => j.id === startJarId);
   const [category, setCategory] = useState(() =>
-    startJar ? toSpendCategory(startJar.name) : DEFAULT_CATEGORY
+    startJar
+      ? toSpendCategory(startJar.name)
+      : ask
+        ? toSpendCategory("", ask.what)
+        : DEFAULT_CATEGORY
   );
   const [jarId, setJarId] = useState(
-    () => startJar?.id ?? findBudgetForSpend(DEFAULT_CATEGORY, "", jars)
+    () =>
+      startJar?.id ?? findBudgetForSpend(category, ask?.what ?? "", jars)
   );
   // Once the person picks a budget, tapping an item does not change it
   const [jarIsPicked, setJarIsPicked] = useState(Boolean(startJar));
   const [subCategory, setSubCategory] = useState(
     () => getSpendCategory(category).subCategories[0].name
   );
-  const [item, setItem] = useState("");
+  const [item, setItem] = useState(ask?.what ?? "");
   // A name the person typed (or read from their bill) is never replaced by a tap
-  const [itemIsTyped, setItemIsTyped] = useState(false);
+  const [itemIsTyped, setItemIsTyped] = useState(Boolean(ask));
   const [quantity, setQuantity] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("bank");
   // null means "today", so a page left open overnight never saves yesterday's date
@@ -492,6 +505,11 @@ export function AddTab({
       `spendli_last_payment_method_${profile.id}`,
       paymentMethod
     );
+    if (askIdRef.current) {
+      // When this fails, the question stays on Home and can be closed there
+      void bigSpends?.close(askIdRef.current, "bought").catch(() => {});
+      askIdRef.current = undefined;
+    }
 
     let balanceUpdated = false;
     try {
@@ -787,6 +805,12 @@ export function AddTab({
                   </p>
                 )}
               </div>
+              {!isPrivate && !ask && (
+                <AskHint
+                  what={item.trim()}
+                  amount={hasAmount ? numericAmount : 0}
+                />
+              )}
 
               <div className="space-y-2">
                 <p className="text-xs font-medium text-[#000000]">

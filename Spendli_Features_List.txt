@@ -403,6 +403,12 @@ Simple Household Expense, Budget, Shopping & Saving Platform
   * Family Name and Monthly Budget: Saved separately. Spendli shows what
     your family spent lately, and tells you if your separate budgets add
     up to more than the family budget.
+  * Ask Before a Big Spend: Turn it on and choose an amount, like 5,000. Before
+    buying something that big, tap "Ask family" in Add Spend and write what it
+    is, the price and why. Everyone gets an alert and answers Yes or Let's talk,
+    right from the alert, from Home or from the bell. After buying it, tap "I
+    bought it" and the spend is filled in for you. It never stops anyone from
+    adding a spend, and private spends are never mentioned.
   * Leave This Family: Spendli first explains what stays and how to come
     back. If the last family head leaves, someone else becomes head.
 - My Profile Page:
@@ -509,7 +515,7 @@ Simple Household Expense, Budget, Shopping & Saving Platform
     the top.
   * Our Promise: No ads, we never sell your data, and Private Pocket is only
     for you.
-  * Common Questions: 20 answers under Money, Family, Bills & Alerts and My
+  * Common Questions: 21 answers under Money, Family, Bills & Alerts and My
     Account. Search with a word like "password". Many answers have a button
     that opens the right page. No answer? Ask us on WhatsApp.
   * What You Can Do: A small picture button for each part of the app.

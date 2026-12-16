@@ -40,15 +40,17 @@ async function run<T = void>(name: string, args?: object): Promise<T> {
 /** Changes one thing only, so nobody else's change is undone. */
 export async function saveHome(
   household: Household,
-  key: "name" | "monthly_budget_limit",
-  value: string | number
+  key: "name" | "monthly_budget_limit" | "ask_above",
+  value: string | number | null
 ) {
-  const { data, error } = await createClient()
+  const before = household[key] ?? null;
+  const change = createClient()
     .from("households")
     .update({ [key]: value })
-    .eq("id", household.id)
-    .eq(key, household[key])
-    .select("id");
+    .eq("id", household.id);
+  const { data, error } = await (
+    before === null ? change.is(key, null) : change.eq(key, before)
+  ).select("id");
   if (error) throw new Error(error.message);
   if (!data?.length) {
     throw new FriendlyError(

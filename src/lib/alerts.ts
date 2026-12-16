@@ -18,6 +18,8 @@ export type AlertKind = (typeof ALERT_KINDS)[number]["kind"];
 export type AlertAbout =
   | { type: "bill"; id: string; dueDate: string; amount: number }
   | { type: "spend" | "question" | "reply"; id: string }
+  // A big spend somebody asks about first, and an answer to it
+  | { type: "ask" | "ask-answer"; id: string }
   // A message from Spendli to everyone
   | { type: "news" };
 
@@ -52,6 +54,19 @@ export function alertExtras(about?: AlertAbout): AlertExtras {
           : // Nobody knows the amount yet, so it has to be typed in the app
             { action: "open", title: "Mark as paid" },
         { action: "bill-later", title: "Remind me tomorrow" },
+      ],
+    };
+  }
+  if (about.type === "ask" || about.type === "ask-answer") {
+    const url = `/?open=ask&id=${about.id}`;
+    if (about.type === "ask-answer") return { about, url, actions: [] };
+    return {
+      about,
+      url,
+      tag: `spendli-ask-${about.id}`,
+      actions: [
+        { action: "ask-yes", title: "Yes" },
+        { action: "ask-talk", title: "Let's talk" },
       ],
     };
   }
@@ -98,6 +113,38 @@ export function expensePhoneAlert(
     title: `${actorName} logged ${formatCurrency(amount)}`,
     body: `${category}${note ? ` - ${note}` : ""}`,
     ...(spendId && { about: { type: "spend" as const, id: spendId } }),
+  };
+}
+
+interface AskWords {
+  id: string;
+  what: string;
+  amount: number;
+  note: string | null;
+}
+
+export function askAlert(name: string, ask: AskWords) {
+  return {
+    kind: "spends" as const,
+    title: `${name} asks: Can we buy this?`,
+    body: `${ask.what}, ${formatCurrency(Number(ask.amount))}${
+      ask.note ? ` - ${ask.note}` : ""
+    }`,
+    about: { type: "ask" as const, id: ask.id },
+  };
+}
+
+export function askAnswerAlert(
+  name: string,
+  answer: "yes" | "talk",
+  ask: AskWords
+) {
+  return {
+    kind: "spends" as const,
+    title:
+      answer === "yes" ? `${name} says yes` : `${name} wants to talk first`,
+    body: `${ask.what}, ${formatCurrency(Number(ask.amount))}`,
+    about: { type: "ask-answer" as const, id: ask.id },
   };
 }
 

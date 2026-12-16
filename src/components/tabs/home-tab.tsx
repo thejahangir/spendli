@@ -38,6 +38,8 @@ import { formatCurrency, getTodayIso } from "@/lib/utils";
 import { createRecordId } from "@/lib/add-spend-helpers";
 import { expensePhoneAlert, pushFamilyAlert } from "@/lib/native-notify";
 import { createClient } from "@/lib/supabase/client";
+import { AskNote } from "@/components/big-spends/ask-note";
+import { useBigSpends } from "@/components/big-spends/big-spends-provider";
 import { FirstStepsCard } from "@/components/first-steps-card";
 import { MonthEndCelebrationCard } from "@/components/month-end-celebration-card";
 import { NeedsAttentionCard } from "@/components/needs-attention-card";
@@ -129,6 +131,7 @@ export function HomeTab({
   onRefresh,
 }: HomeTabProps) {
   const [summaryOpen, setSummaryOpen] = useState(false);
+  const bigSpends = useBigSpends();
 
   // Keep the clock fresh so the evening check-in appears even if the app stays open
   const [now, setNow] = useState(() => new Date());
@@ -324,7 +327,18 @@ export function HomeTab({
     (v) => isReminded(v) && !matchedBills.has(v.bill.id)
   );
 
+  // Gone once I have answered. My own stay until I bought it, or not.
+  const openAsks = (bigSpends?.asks ?? []).filter(
+    (ask) =>
+      ask.asked_by === profile.id ||
+      !ask.answers.some((a) => a.user_id === profile.id)
+  );
+
   const attentionItems = [
+    ...openAsks.map((ask) => ({
+      key: `ask-${ask.id}`,
+      node: <AskNote ask={ask} />,
+    })),
     ...(showCheckIn ? [{ key: "check-in", node: renderCheckIn() }] : []),
     ...billMatches.map((match) => ({
       key: `match-${matchId(match)}`,

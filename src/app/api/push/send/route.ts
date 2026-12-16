@@ -6,11 +6,13 @@ import { isRecordId } from "@/lib/utils";
 
 export const runtime = "nodejs";
 
+const ABOUT = ["spend", "question", "reply", "ask", "ask-answer"] as const;
+
 /** Other phones only get buttons about a spend that can be real */
 function checkAbout(about: unknown): AlertAbout | undefined {
   const { type, id } = (about ?? {}) as { type?: unknown; id?: unknown };
-  if (type !== "spend" && type !== "question" && type !== "reply") return;
-  return isRecordId(id) ? { type, id } : undefined;
+  const known = ABOUT.find((a) => a === type);
+  return known && isRecordId(id) ? { type: known, id } : undefined;
 }
 
 export async function POST(request: NextRequest) {

@@ -86,6 +86,8 @@ import {
 import { useNotThisBill } from "@/lib/use-not-this-bill";
 import { forgetJoinCode, keepJoinCode, withFamilyName } from "@/lib/family";
 import { forgetThisPhone } from "@/lib/native-notify";
+import { BigSpendsProvider } from "@/components/big-spends/big-spends-provider";
+import type { Ask } from "@/lib/big-spends";
 import { HideAmountsButton } from "@/components/hide-amounts-button";
 import { AnnouncementBanner } from "@/components/announcement-banner";
 import { useAnnouncement } from "@/lib/use-announcement";
@@ -324,6 +326,18 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
   const [opening, setOpening] = useState<Opening | null>(null);
   // Opened from an alert
   const [openSpendId, setOpenSpendId] = useState<string | null>(null);
+  const [openAskId, setOpenAskId] = useState<string | null>(null);
+  const closeOpenAsk = useCallback(() => setOpenAskId(null), []);
+  const buyAsked = useCallback(
+    ({ id, what, amount }: Ask) => {
+      setAddStart({
+        id: Date.now(),
+        ask: { id, what, amount: Number(amount) },
+      });
+      setActiveTab("add");
+    },
+    [setActiveTab]
+  );
   const [reportsThisMonth, setReportsThisMonth] = useState(false);
   const clearFocusJar = useCallback(() => setFocusJarId(null), []);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -878,6 +892,9 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
         setOpenBillId(opening.id);
         setActiveTab("forecast");
         break;
+      case "ask":
+        setOpenAskId(opening.id);
+        break;
       case "spend":
         setOpenSpendId(opening.id);
         // It can be newer than what is on screen
@@ -1350,6 +1367,7 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
                 onNavigateTab={setActiveTab}
                 onOpenBill={openBill}
                 onOpenSpend={setOpenSpendId}
+                onOpenAsk={setOpenAskId}
                 onRealtimeRefresh={() => {
                   triggerSyncPulse();
                   return loadWorkspace();
@@ -1874,7 +1892,16 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
       householdId={household.id}
       members={members}
     >
-      {screen}
+      <BigSpendsProvider
+        profile={profile}
+        household={household}
+        members={members}
+        openId={openAskId}
+        onCloseOpen={closeOpenAsk}
+        onBuy={buyAsked}
+      >
+        {screen}
+      </BigSpendsProvider>
     </RepliesProvider>
   );
 }

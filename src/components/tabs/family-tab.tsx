@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ChevronRight, Lock, LogOut, Phone, UserPlus } from "lucide-react";
+import { AskSettings } from "@/components/big-spends/ask-settings";
 import {
   LeaveDialog,
   RemindDialog,
@@ -217,6 +218,9 @@ export function FamilyTab({
             version={version}
             onRefresh={onRefresh}
           />
+          {members.length > 1 && (
+            <AskSettings household={household} onRefresh={onRefresh} />
+          )}
           {isSetUp && (
             <button
               type="button"

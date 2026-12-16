@@ -4,7 +4,7 @@ import { isRecordId } from "@/lib/utils";
 /** Where an app icon shortcut, a phone alert or a shared picture wants to go */
 export type Opening =
   | { to: "add" | "scan" | "shopping" | "shared" }
-  | { to: "bill" | "spend"; id: string };
+  | { to: "bill" | "spend" | "ask"; id: string };
 
 const PAGES = ["add", "scan", "shopping", "shared"] as const;
 const SHARED_CACHE = "spendli-shared";
@@ -16,7 +16,7 @@ export function readOpening(address: string): Opening | null {
   const page = PAGES.find((p) => p === to);
   if (page) return { to: page };
   const id = params.get("id");
-  return (to === "bill" || to === "spend") && isRecordId(id)
+  return (to === "bill" || to === "spend" || to === "ask") && isRecordId(id)
     ? { to, id }
     : null;
 }

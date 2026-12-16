@@ -27,7 +27,10 @@ import type {
   ShoppingItem,
   Vendor,
 } from "@/types/database";
+import { useBigSpends } from "@/components/big-spends/big-spends-provider";
 import {
+  askAlert,
+  askAnswerAlert,
   replyAlert,
   showNativeNotification,
   type AlertKind,
@@ -90,6 +93,7 @@ interface NotificationsDrawerProps {
   onNavigateTab: (tab: AppTabId) => void;
   onOpenBill: (id: string) => void;
   onOpenSpend: (id: string) => void;
+  onOpenAsk: (id: string) => void;
   onRealtimeRefresh: () => Promise<void>;
 }
 
@@ -108,6 +112,7 @@ export function NotificationsDrawer({
   onNavigateTab,
   onOpenBill,
   onOpenSpend,
+  onOpenAsk,
   onRealtimeRefresh,
 }: NotificationsDrawerProps) {
   const [open, setOpen] = useState(false);
@@ -121,6 +126,7 @@ export function NotificationsDrawer({
   const [readIds, setReadIds] = useState<Record<string, boolean>>({});
   const [dismissedIds, setDismissedIds] = useState<Record<string, boolean>>({});
   const replies = useReplies();
+  const bigSpends = useBigSpends();
   const snoozed = useSnoozedBills(
     bills.map((b) => `${b.bill.id} ${b.bill.due_date}`).join()
   );
@@ -386,6 +392,34 @@ export function NotificationsDrawer({
       }
     }
 
+    // Big spends the family asks about, and the answers to mine
+    for (const ask of bigSpends?.asks ?? []) {
+      const add = (
+        id: string,
+        alert: { title: string; body: string; about: AlertAbout }
+      ) =>
+        items.push({
+          id,
+          kind: "reply",
+          title: alert.title,
+          subtitle: alert.body,
+          targetTab: "home",
+          timeLabel: "Before a big spend",
+          about: alert.about,
+        });
+      const nameOf = (id: string) => memberMap.get(id)?.full_name || "Family";
+      if (ask.asked_by === profile.id) {
+        for (const a of ask.answers) {
+          add(
+            `ask-${ask.id}-${a.user_id}-${a.answer}`,
+            askAnswerAlert(nameOf(a.user_id), a.answer, ask)
+          );
+        }
+      } else if (!ask.answers.some((a) => a.user_id === profile.id)) {
+        add(`ask-${ask.id}`, askAlert(nameOf(ask.asked_by), ask));
+      }
+    }
+
     // What the family says about a spend of mine, and answers to my questions
     const since = Date.now() - 3 * 24 * 60 * 60 * 1000;
     for (const r of replies?.all ?? []) {
@@ -560,6 +594,7 @@ export function NotificationsDrawer({
     bills,
     vendors,
     recentExpenses,
+    bigSpends,
     replies,
     snoozed,
   ]);
@@ -685,7 +720,9 @@ export function NotificationsDrawer({
     if (item.about?.type === "bill") onOpenBill(item.about.id);
     // All of it can be read right here
     else if (item.about?.type === "news") return;
-    else if (item.about) onOpenSpend(item.about.id);
+    else if (item.about?.type === "ask" || item.about?.type === "ask-answer") {
+      onOpenAsk(item.about.id);
+    } else if (item.about) onOpenSpend(item.about.id);
     else onNavigateTab(item.targetTab);
   }
 

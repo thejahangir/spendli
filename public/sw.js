@@ -117,7 +117,7 @@ function toRequest(action, { about, undoId }, reply) {
     const text = (reply || "").trim();
     return text ? { action, id: about.id, text } : null;
   }
-  return ["bill-later", "heart", "ask"].includes(action)
+  return ["bill-later", "heart", "ask", "ask-yes", "ask-talk"].includes(action)
     ? { action, id: about.id }
     : null;
 }

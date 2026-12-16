@@ -1,6 +1,8 @@
 import { createClient } from "@/lib/supabase/client";
 import {
   alertExtras,
+  askAlert,
+  askAnswerAlert,
   expensePhoneAlert,
   replyAlert,
   ALERT_KINDS,
@@ -8,7 +10,14 @@ import {
   type AlertKind,
 } from "@/lib/alerts";
 
-export { ALERT_KINDS, expensePhoneAlert, replyAlert, type AlertKind };
+export {
+  ALERT_KINDS,
+  askAlert,
+  askAnswerAlert,
+  expensePhoneAlert,
+  replyAlert,
+  type AlertKind,
+};
 
 export function nativeNotificationTag(title: string, body: string) {
   return `spendli-${title}-${body}`.slice(0, 140);

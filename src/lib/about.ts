@@ -149,6 +149,16 @@ export const QUESTIONS: Question[] = [
     open: { tab: "forecast", label: "Open Upcoming Bills" },
   },
   {
+    group: "Family",
+    title: "How do we talk about big spends first?",
+    text: [
+      "Open Family and turn on Ask before a big spend. Choose the amount, like 5,000. In Add Spend, tap Ask family and write what you want to buy.",
+      "The others answer Yes or Let's talk. It only helps you talk. Anyone can still add any spend.",
+    ],
+    words: "permission approve limit allow expensive",
+    open: { tab: "family", label: "Open Family" },
+  },
+  {
     group: "Bills & Alerts",
     title: "How do I stop alerts?",
     text: [
@@ -222,6 +232,11 @@ export const QUESTIONS: Question[] = [
 
 /** The newest first. Add to the top when something changes. */
 export const WHATS_NEW: { date: string; title: string; text: string }[] = [
+  {
+    date: "16 December 2026",
+    title: "Ask before a big spend",
+    text: "Ask your family before you buy something big. They answer Yes or Let's talk. Turn it on in the Family page.",
+  },
   {
     date: "16 December 2026",
     title: "Hide your amounts",
