@@ -141,7 +141,7 @@ function Row({
   const boxClass =
     "flex min-h-[64px] min-w-0 flex-1 items-center gap-3 rounded-2xl py-2.5 pl-3.5 pr-2 text-left";
   return (
-    <li className="flex items-center rounded-2xl border border-[#DFE3E8] bg-[#FFFFFF] pr-3">
+    <li className="flex items-center rounded-2xl border border-[#DFE3E8] bg-[#FFFFFF] tint-purple pr-3">
       {onOpen ? (
         <button type="button" onClick={onOpen} className={boxClass}>
           {content}
@@ -609,7 +609,7 @@ export function ForecastTab({
           {stopped.map((bill) => (
             <li
               key={bill.id}
-              className="flex min-h-[56px] items-center justify-between gap-3 rounded-2xl border border-[#DFE3E8] bg-[#FFFFFF] pl-4 pr-2 text-sm text-[#000000]"
+              className="flex min-h-[56px] items-center justify-between gap-3 rounded-2xl border border-[#DFE3E8] bg-[#FFFFFF] tint-purple pl-4 pr-2 text-sm text-[#000000]"
             >
               <span className="min-w-0 truncate">{bill.name}</span>
               <button

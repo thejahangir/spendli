@@ -24,6 +24,75 @@
   }
 }
 
+/* The very light colour behind every card. It starts at the top left and fades
+   after a fixed distance, so big and small cards look alike. */
+:root {
+  --card-purple: 57 0 153;
+  --card-pink: 158 0 89;
+  --card-blue: 30 150 252;
+  --card-orange: 255 84 0;
+  --card-green: 0 128 0;
+  --card-red: 255 0 84;
+}
+html.dark {
+  --card-purple: 183 156 255;
+  --card-pink: 249 168 212;
+  --card-blue: 125 195 255;
+  --card-orange: 255 160 110;
+  --card-green: 110 231 140;
+  --card-red: 255 130 165;
+}
+@layer utilities {
+  .tint-purple {
+    background-image: linear-gradient(
+      135deg,
+      rgb(var(--card-purple) / 0.075),
+      rgb(var(--card-purple) / 0.025) 130px,
+      transparent 320px
+    );
+  }
+  .tint-pink {
+    background-image: linear-gradient(
+      135deg,
+      rgb(var(--card-pink) / 0.075),
+      rgb(var(--card-pink) / 0.025) 130px,
+      transparent 320px
+    );
+  }
+  .tint-blue {
+    background-image: linear-gradient(
+      135deg,
+      rgb(var(--card-blue) / 0.075),
+      rgb(var(--card-blue) / 0.025) 130px,
+      transparent 320px
+    );
+  }
+  .tint-orange {
+    background-image: linear-gradient(
+      135deg,
+      rgb(var(--card-orange) / 0.075),
+      rgb(var(--card-orange) / 0.025) 130px,
+      transparent 320px
+    );
+  }
+  .tint-green {
+    background-image: linear-gradient(
+      135deg,
+      rgb(var(--card-green) / 0.075),
+      rgb(var(--card-green) / 0.025) 130px,
+      transparent 320px
+    );
+  }
+  .tint-red {
+    background-image: linear-gradient(
+      135deg,
+      rgb(var(--card-red) / 0.075),
+      rgb(var(--card-red) / 0.025) 130px,
+      transparent 320px
+    );
+  }
+}
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }

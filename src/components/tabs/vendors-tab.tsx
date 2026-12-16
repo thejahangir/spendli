@@ -81,7 +81,7 @@ function HelperRow({
       ].filter(Boolean);
 
   return (
-    <li className="flex items-center rounded-2xl border border-[#DFE3E8] bg-[#FFFFFF] pr-3">
+    <li className="flex items-center rounded-2xl border border-[#DFE3E8] bg-[#FFFFFF] tint-purple pr-3">
       <button
         type="button"
         onClick={onOpen}

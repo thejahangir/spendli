@@ -14,7 +14,7 @@ import { Collapse, SmoothList } from "@/components/ui/collapse";
 
 const FIRST_ROWS = 4;
 
-const boxClass = "rounded-xl border border-[#E6EAF0] bg-[#FFFFFF]";
+const boxClass = "rounded-xl border border-[#E6EAF0] bg-[#FFFFFF] tint-purple";
 
 function FactList({ rows }: { rows: AskFact[] }) {
   return (

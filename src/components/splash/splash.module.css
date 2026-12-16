@@ -1,0 +1,318 @@
+/* The hole that opens at the end and shows the app */
+@property --splash-hole {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
+.splash {
+  /* The same purple as the phone's own opening screen */
+  background: #390099;
+  color: #ffffff;
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.glow {
+  position: absolute;
+  inset: -20%;
+  background:
+    radial-gradient(circle at 78% 82%, rgba(255, 84, 0, 0.95), transparent 42%),
+    radial-gradient(circle at 60% 62%, rgba(255, 0, 84, 0.6), transparent 45%),
+    radial-gradient(circle at 22% 30%, rgba(158, 0, 89, 0.85), transparent 50%);
+  animation:
+    bloom 1100ms ease-out both,
+    drift 7s ease-in-out 1100ms infinite alternate;
+}
+
+.stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 24px;
+  margin-bottom: 6vh;
+}
+
+.mark {
+  position: relative;
+  width: 132px;
+  height: 130px;
+}
+
+.house {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  animation: bump 420ms cubic-bezier(0.34, 1.56, 0.64, 1) 1080ms both;
+}
+
+.roof,
+.body,
+.wall {
+  stroke-dasharray: 1 2;
+  animation: draw 520ms cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+.body {
+  animation-duration: 800ms;
+  animation-delay: 260ms;
+}
+.wall {
+  animation-duration: 260ms;
+  animation-delay: 420ms;
+}
+
+.leaf {
+  transform-box: fill-box;
+  transform-origin: 0% 100%;
+  animation: grow 520ms cubic-bezier(0.34, 1.56, 0.64, 1) 1100ms both;
+}
+
+.ring {
+  position: absolute;
+  inset: 0;
+  border: 2px solid rgba(255, 255, 255, 0.7);
+  border-radius: 50%;
+  opacity: 0;
+  animation: ring 800ms ease-out 1100ms;
+}
+
+.thing {
+  position: absolute;
+  left: calc(50% - 22px);
+  top: calc(50% - 22px);
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.18);
+  animation: comeHome 1000ms cubic-bezier(0.5, 0, 0.3, 1) both;
+}
+.thing svg {
+  width: 20px;
+  height: 20px;
+}
+.thing1 {
+  --x: -118px;
+  --y: -88px;
+  --turn: -16deg;
+  animation-delay: 120ms;
+}
+.thing2 {
+  --x: 122px;
+  --y: -64px;
+  --turn: 14deg;
+  animation-delay: 200ms;
+}
+.thing3 {
+  --x: -112px;
+  --y: 82px;
+  --turn: 12deg;
+  animation-delay: 280ms;
+}
+.thing4 {
+  --x: 116px;
+  --y: 96px;
+  --turn: -12deg;
+  animation-delay: 360ms;
+}
+
+.name {
+  width: 176px;
+  height: auto;
+  margin-top: 26px;
+  animation: rise 480ms cubic-bezier(0.2, 0, 0, 1) 1180ms both;
+}
+
+.line {
+  margin-top: 12px;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.92);
+  animation: rise 480ms cubic-bezier(0.2, 0, 0, 1) 1300ms both;
+}
+
+.foot {
+  position: absolute;
+  inset-inline: 24px;
+  bottom: calc(36px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.bar {
+  position: relative;
+  width: 72px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.25);
+}
+.bar::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  width: 40%;
+  border-radius: 4px;
+  background: #ffffff;
+  animation: run 1200ms ease-in-out infinite;
+}
+
+.slow {
+  min-height: 20px;
+  font-size: 13px;
+  line-height: 20px;
+  text-align: center;
+}
+
+/* The app shows through the house, which comes towards you */
+.leaving {
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(
+    circle at 50% 40%,
+    transparent var(--splash-hole),
+    #000 calc(var(--splash-hole) + 1%)
+  );
+  mask-image: radial-gradient(
+    circle at 50% 40%,
+    transparent var(--splash-hole),
+    #000 calc(var(--splash-hole) + 1%)
+  );
+  animation: open 540ms cubic-bezier(0.6, 0, 0.3, 1) both;
+}
+.leaving .stage {
+  animation: towards 300ms ease-in both;
+}
+.leaving .foot {
+  opacity: 0;
+  transition: opacity 150ms;
+}
+
+@keyframes bloom {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+@keyframes drift {
+  to {
+    transform: translate(-5%, -4%) scale(1.08);
+  }
+}
+@keyframes draw {
+  /* A dot of the round line end would show at exactly 1 */
+  0% {
+    stroke-dashoffset: 1.1;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes grow {
+  from {
+    opacity: 0;
+    transform: scale(0) rotate(-50deg);
+  }
+}
+@keyframes bump {
+  from {
+    transform: scale(0.94);
+  }
+}
+@keyframes ring {
+  from {
+    opacity: 0.8;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.1);
+  }
+}
+@keyframes comeHome {
+  0% {
+    opacity: 0;
+    transform: translate(var(--x), var(--y)) scale(0.3) rotate(0deg);
+  }
+  30%,
+  50% {
+    opacity: 1;
+    transform: translate(var(--x), var(--y)) scale(1) rotate(var(--turn));
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0, 10px) scale(0.25) rotate(0deg);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+@keyframes run {
+  from {
+    left: -40%;
+  }
+  to {
+    left: 100%;
+  }
+}
+@keyframes open {
+  from {
+    --splash-hole: 0%;
+  }
+  to {
+    --splash-hole: 110%;
+  }
+}
+@keyframes towards {
+  to {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash *,
+  .splash *::after {
+    animation: none !important;
+  }
+  .thing,
+  .ring {
+    display: none;
+  }
+  .leaving {
+    -webkit-mask-image: none;
+    mask-image: none;
+    animation: none;
+    opacity: 0;
+    transition: opacity 300ms;
+  }
+}
+
+/* Computers and tablets open straight into the page */
+@media (min-width: 768px) {
+  .splash {
+    display: none;
+  }
+}

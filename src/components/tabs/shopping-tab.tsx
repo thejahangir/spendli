@@ -262,7 +262,7 @@ export function ShoppingTab({
               <section
                 key={group.name}
                 aria-label={group.name}
-                className="mb-3 break-inside-avoid overflow-hidden rounded-2xl border border-[#DFE3E8] bg-[#FFFFFF]"
+                className="mb-3 break-inside-avoid overflow-hidden rounded-2xl border border-[#DFE3E8] bg-[#FFFFFF] tint-purple"
               >
                 <h3
                   className={`px-3.5 pb-1 pt-2.5 text-xs font-medium ${
@@ -306,7 +306,7 @@ export function ShoppingTab({
               </Button>
             </div>
           </div>
-          <ul className="divide-y divide-[#E6EAF0] overflow-hidden rounded-2xl border border-[#DFE3E8] bg-[#FFFFFF] dark:divide-white/10">
+          <ul className="divide-y divide-[#E6EAF0] overflow-hidden rounded-2xl border border-[#DFE3E8] bg-[#FFFFFF] tint-purple dark:divide-white/10">
             {basket.map((item) => (
               <ItemRow
                 key={item.id}

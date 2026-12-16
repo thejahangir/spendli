@@ -228,8 +228,11 @@ function NoticeStrip({
 
 const RESET_KEY = "spendli_new_password";
 
-export function SpendliApp() {
+export function SpendliApp({ onReady }: { onReady?: () => void }) {
   const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    if (!loading) onReady?.();
+  }, [loading, onReady]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [myProfile, setProfile] = useState<Profile | null>(null);
@@ -849,7 +852,7 @@ export function SpendliApp() {
   if (loadError) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-[#F4F6F8] px-6 text-center text-[#000000]">
-        <div className="w-full max-w-md rounded-2xl border border-[#DFE3E8] bg-[#FFFFFF] p-6 shadow-sm">
+        <div className="w-full max-w-md rounded-2xl border border-[#DFE3E8] bg-[#FFFFFF] tint-purple p-6 shadow-sm">
           <p className="text-lg font-medium text-[#000000]">
             Could not open your family home
           </p>

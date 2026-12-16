@@ -123,7 +123,7 @@ export function AuthLayout({ title, showPoints, children }: AuthLayoutProps) {
         </div>
 
         <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pb-4 md:block md:max-w-none md:p-0">
-          <div className="-mt-10 rounded-[22px] border border-[#E6EAF0] bg-[#FFFFFF] p-5 shadow-[0_8px_24px_-8px_rgba(15,23,42,0.15)] md:mt-0 md:flex md:h-full md:flex-col md:justify-center md:rounded-none md:border-0 md:p-10 md:shadow-none">
+          <div className="-mt-10 rounded-[22px] border border-[#E6EAF0] bg-[#FFFFFF] tint-purple p-5 shadow-[0_8px_24px_-8px_rgba(15,23,42,0.15)] md:mt-0 md:flex md:h-full md:flex-col md:justify-center md:rounded-none md:border-0 md:p-10 md:shadow-none">
             {children}
           </div>
           {showPoints && (
@@ -136,7 +136,7 @@ export function AuthLayout({ title, showPoints, children }: AuthLayoutProps) {
                     Your home&apos;s money,{" "}
                     <span className="text-[#9e0059]">made simple</span>
                   </h2>
-                  <ul className="welcome-rows mt-3 divide-y divide-[#E6EAF0] rounded-[22px] border border-[#E6EAF0] bg-[#FFFFFF] px-4 dark:!divide-white/10">
+                  <ul className="welcome-rows mt-3 divide-y divide-[#E6EAF0] rounded-[22px] border border-[#E6EAF0] bg-[#FFFFFF] tint-purple px-4 dark:!divide-white/10">
                     {POINTS.map(({ text, detail, Icon, color, picture }) => (
                       <li
                         key={text}

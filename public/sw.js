@@ -1,10 +1,11 @@
-const CACHE_NAME = "spendli-shell-v6";
+const CACHE_NAME = "spendli-shell-v7";
 const SHELL_URLS = [
   "/manifest.json",
   "/icons/favicon-spendli.png",
   "/icons/logo-spendli.png",
   "/icons/pwa-192.png",
   "/icons/pwa-512.png",
+  "/splash/name.webp",
 ];
 
 self.addEventListener("install", (event) => {

@@ -94,7 +94,7 @@ export function PastBriefsModal({
 
                   {/* Metrics Row */}
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    <div className="rounded-xl border border-[#DFE3E8] bg-[#FFFFFF] p-3">
+                    <div className="rounded-xl border border-[#DFE3E8] bg-[#FFFFFF] tint-purple p-3">
                       <p className="text-[11px] font-medium uppercase tracking-wider text-[#000000]/65">
                         Weekly Spend &amp; Drift
                       </p>
@@ -112,7 +112,7 @@ export function PastBriefsModal({
                       </p>
                     </div>
 
-                    <div className="rounded-xl border border-[#DFE3E8] bg-[#FFFFFF] p-3">
+                    <div className="rounded-xl border border-[#DFE3E8] bg-[#FFFFFF] tint-purple p-3">
                       <p className="flex items-center gap-1 text-[11px] font-medium uppercase tracking-wider text-[#000000]/65">
                         <ShoppingBag className="h-3 w-3 text-[#1e96fc]" />
                         Errands Snapshot

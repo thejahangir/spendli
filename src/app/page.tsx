@@ -1,5 +1,5 @@
-import { SpendliApp } from "@/components/spendli-app";
+import { AppWithSplash } from "@/components/splash/app-with-splash";
 
 export default function HomePage() {
-  return <SpendliApp />;
+  return <AppWithSplash />;
 }

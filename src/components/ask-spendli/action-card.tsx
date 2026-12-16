@@ -144,7 +144,7 @@ export function ActionCard({
 
   if (state.status !== "waiting") {
     return (
-      <div className="rounded-xl border border-[#E6EAF0] bg-[#FFFFFF] px-3 py-2">
+      <div className="rounded-xl border border-[#E6EAF0] bg-[#FFFFFF] tint-purple px-3 py-2">
         <div className="flex min-h-[40px] items-center gap-2">
           {state.status === "done" && (
             <CheckCircle2 className="h-4 w-4 shrink-0 text-[#008000]" />
@@ -193,7 +193,7 @@ export function ActionCard({
   return (
     <fieldset
       disabled={busy}
-      className="space-y-3 rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] p-3"
+      className="space-y-3 rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] tint-purple p-3"
     >
       {action.kind === "add_spend" && (
         <>

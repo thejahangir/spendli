@@ -250,7 +250,7 @@ export function ReportsTab({
       </Card>
 
       {!ready && failed ? (
-        <Card role="alert">
+        <Card tint="red" role="alert">
           <CardContent className="flex flex-col items-center gap-3 py-10 pt-10 text-center sm:pt-10">
             <WifiOff className="h-7 w-7 text-[#390099]" />
             <div>

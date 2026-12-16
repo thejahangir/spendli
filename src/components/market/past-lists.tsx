@@ -147,7 +147,7 @@ export function PastLists({
               return (
                 <li
                   key={r.id}
-                  className="rounded-2xl border border-[#DFE3E8] bg-[#FFFFFF]"
+                  className="rounded-2xl border border-[#DFE3E8] bg-[#FFFFFF] tint-purple"
                 >
                   <button
                     type="button"

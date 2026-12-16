@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import { PWARegister } from "@/components/pwa-register";
+import { STARTUP_IMAGES } from "@/lib/splash";
 
 export const metadata: Metadata = {
   title: "Spendli - Simple Family Expense Tracker",
@@ -23,7 +24,10 @@ export const metadata: Metadata = {
     capable: true,
     statusBarStyle: "default",
     title: "Spendli",
+    startupImage: STARTUP_IMAGES,
   },
+  // Older iPhones need this name to show the opening picture
+  other: { "apple-mobile-web-app-capable": "yes" },
 };
 
 export const viewport: Viewport = {

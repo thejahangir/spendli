@@ -115,7 +115,7 @@ export function OpenListCard({
   }
 
   return (
-    <Card className={urgent ? "border-[#ff0054]/50" : undefined}>
+    <Card tint={urgent ? "red" : "purple"} className={urgent ? "border-[#ff0054]/50" : undefined}>
       <CardHeader className="px-4 pb-3 pt-4 sm:px-6 sm:pt-6">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1 space-y-1">

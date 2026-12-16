@@ -195,6 +195,11 @@ export const QUESTIONS: Question[] = [
 export const WHATS_NEW: { date: string; title: string; text: string }[] = [
   {
     date: "16 December 2026",
+    title: "A new opening screen",
+    text: "On phones, the Spendli house draws itself while the app opens.",
+  },
+  {
+    date: "16 December 2026",
     title: "Pages slide in smoothly",
     text: "Moving around the app now feels softer and quicker to follow.",
   },

@@ -59,7 +59,7 @@ export function BoughtSection({
             return (
               <li
                 key={trip.key}
-                className="space-y-2 rounded-2xl border border-[#DFE3E8] bg-[#FFFFFF] p-3.5"
+                className="space-y-2 rounded-2xl border border-[#DFE3E8] bg-[#FFFFFF] tint-purple p-3.5"
               >
                 <div className="flex items-center justify-between gap-2">
                   <p className="min-w-0 text-sm text-[#000000]">

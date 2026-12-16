@@ -223,7 +223,7 @@ export function WeeklyBriefCard({
             setDetailsOpen(true);
           }
         }}
-        className={`group flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border border-[#1e96fc]/30 bg-[#FFFFFF] px-4 py-3 text-left shadow-[0_2px_10px_-2px_rgba(30,150,252,0.12)] transition-all duration-200 hover:border-[#1e96fc]/60 hover:shadow-md ${
+        className={`group flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border border-[#1e96fc]/30 bg-[#FFFFFF] tint-blue px-4 py-3 text-left shadow-[0_2px_10px_-2px_rgba(30,150,252,0.12)] transition-all duration-200 hover:border-[#1e96fc]/60 hover:shadow-md ${
           closing
             ? "pointer-events-none -translate-y-1 scale-[0.98] opacity-0"
             : "translate-y-0 scale-100 opacity-100"

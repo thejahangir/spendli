@@ -67,7 +67,7 @@ export function ItemPicker({
       : undefined;
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-[#DFE3E8] bg-[#FFFFFF]">
+    <div className="overflow-hidden rounded-2xl border border-[#DFE3E8] bg-[#FFFFFF] tint-purple">
       <div className="grid grid-cols-5 border-b border-[#DFE3E8] bg-[#F8F9FA]">
         {MARKET_CATEGORIES.map((c) => {
           const active = c.name === category.name;

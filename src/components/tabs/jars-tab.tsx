@@ -147,7 +147,7 @@ function BudgetListRow({
       type="button"
       id={`budget-${row.jar.id}`}
       onClick={onOpen}
-      className={`flex w-full items-center gap-3 rounded-2xl border border-[#DFE3E8] bg-[#FFFFFF] px-3.5 py-3 text-left transition-colors hover:border-[#390099] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#390099] ${
+      className={`flex w-full items-center gap-3 rounded-2xl border border-[#DFE3E8] bg-[#FFFFFF] tint-purple px-3.5 py-3 text-left transition-colors hover:border-[#390099] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#390099] ${
         isFocused ? "ring-2 ring-[#390099]" : ""
       }`}
     >

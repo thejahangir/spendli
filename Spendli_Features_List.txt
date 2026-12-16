@@ -26,6 +26,10 @@ Simple Household Expense, Budget, Shopping & Saving Platform
 - Join My Family: Open the invite link or type the family code (6 letters
   and numbers), then tap Ask to Join. A family head says yes, and your
   family opens by itself. While you wait, you can tell them on WhatsApp.
+- A Lively Opening Screen on Phones: When you open Spendli, the house logo draws
+  itself, small pictures of home life (money, shopping, a bill and a heart) fly
+  into it, and the app opens up from the middle. If the internet is slow, it
+  tells you.
 - Install on Phone & Desktop: Can be added directly to your phone's
   home screen like a regular mobile app, with offline banner support.
 
@@ -70,10 +74,12 @@ Simple Household Expense, Budget, Shopping & Saving Platform
     30% to a "Family Treat / Dinner Out" savings goal) with a slider.
 - Cash & Bank Balance Cards + Emergency Savings:
   * Track Cash in Hand and Bank / UPI balances separately.
-  * Move Money between Bank and Cash (e.g., ATM withdrawal) or edit
-    starting balances anytime.
-  * One-tap "+ Add Change" to transfer ₹50/₹100/₹200/₹500 into your
-    Emergency Savings ("Rainy Day") fund.
+  * Each has its own colour. Tap a card to enter how much you have now.
+  * If a balance is below zero, Spendli explains why and helps you correct it.
+  * Move Money between Bank and Cash, like after using an ATM. You see both new
+    amounts before you save.
+  * Emergency Savings shows how many days at home your money would last. Tap
+    Add or Use to change it.
 - Top Monthly Budgets: Shows the 4 fullest budgets first. Tap one to go
   straight to it.
 - Quick Cards: Shortcuts for Monthly Budgets, Upcoming Bills, Bring Home,
@@ -398,6 +404,8 @@ Simple Household Expense, Budget, Shopping & Saving Platform
   it again after one minute.
 - Neat Buttons: The main buttons look the same on every page. They are small
   and slim, with a soft shine, and still easy to tap.
+- Soft Card Colours: Every card has a very light touch of colour in its corner.
+  On Home it matches the small picture on the card, so each one is easy to spot.
 - Clear Page Titles: Every page starts with its name and one short line that says
   what it is for.
 - Smooth Page Changes: Pages slide in gently when you move around the app. The

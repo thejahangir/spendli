@@ -2,7 +2,7 @@
 
 import { buttonVariants } from "@/components/ui/button";
 import { useEffect, useState } from "react";
-import { ChevronRight, PartyPopper, PiggyBank, Utensils, X } from "lucide-react";
+import { ChevronRight, PartyPopper, Umbrella, Utensils, X } from "lucide-react";
 import type { GoalJar, Household } from "@/types/database";
 import { adjustHouseholdBalances } from "@/lib/household-actions";
 import { createClient } from "@/lib/supabase/client";
@@ -143,9 +143,9 @@ export function MonthEndCelebrationCard({
       />
 
       <div className="grid grid-cols-2 gap-2.5">
-        <div className="rounded-xl border border-[#DFE3E8] bg-[#FFFFFF] p-3">
+        <div className="rounded-xl border border-[#DFE3E8] bg-[#FFFFFF] tint-orange p-3">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#9e0059]/10 text-[#9e0059]">
-            <PiggyBank className="h-4 w-4" />
+            <Umbrella className="h-4 w-4" />
           </div>
           <p className="mt-2 text-[11px] font-medium leading-tight text-[#9e0059]">
             Emergency savings
@@ -154,7 +154,7 @@ export function MonthEndCelebrationCard({
             {formatCurrency(rainyShare)}
           </p>
         </div>
-        <div className="rounded-xl border border-[#DFE3E8] bg-[#FFFFFF] p-3">
+        <div className="rounded-xl border border-[#DFE3E8] bg-[#FFFFFF] tint-purple p-3">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#390099]/10 text-[#390099]">
             <Utensils className="h-4 w-4" />
           </div>
@@ -186,7 +186,7 @@ export function MonthEndCelebrationCard({
 
   return (
     <>
-      <div className="overflow-hidden rounded-[22px] border border-[#E6EAF0] bg-[#FFFFFF] shadow-[0_8px_24px_-12px_rgba(158,0,89,0.45)] md:hidden">
+      <div className="overflow-hidden rounded-[22px] border border-[#E6EAF0] bg-[#FFFFFF] tint-pink shadow-[0_8px_24px_-12px_rgba(158,0,89,0.45)] md:hidden">
         <button
           type="button"
           onClick={toggleExpanded}
@@ -269,7 +269,7 @@ export function MonthEndCelebrationCard({
             )}
             inert={!expanded}
           >
-            <Card className="border-[#9e0059]/30 bg-[#FFFFFF]">
+            <Card tint="pink" className="border-[#9e0059]/30 bg-[#FFFFFF]">
               <CardContent className="space-y-4 px-4 pb-4 pt-4 sm:px-6 sm:pb-6 sm:pt-6">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex items-center gap-3">

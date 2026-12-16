@@ -1,49 +1,51 @@
 "use client";
 
-import { buttonVariants } from "@/components/ui/button";
 import { useState } from "react";
-import { PiggyBank, Plus } from "lucide-react";
+import { Plus, Umbrella } from "lucide-react";
 import type { Household } from "@/types/database";
 import {
   SavingsMoneyDialog,
   type MoneyWay,
 } from "@/components/budgets/savings-money-dialog";
-import { Card, CardContent } from "@/components/ui/card";
-import { formatCurrency } from "@/lib/utils";
+import { MoneyTile, tileClass } from "@/components/money-tile";
+import { buttonVariants } from "@/components/ui/button";
 
 interface RainyDayCardProps {
   household: Household;
   onRefresh: () => Promise<void>;
 }
 
+/** How long the savings would last, going by the family's monthly budget */
+function describeSavings(saved: number, monthlyBudget: number): string {
+  if (saved <= 0) return "For sudden needs, like a doctor or a repair";
+  if (monthlyBudget <= 0) return "Kept safe for sudden needs";
+  const days = Math.floor(saved / (monthlyBudget / 30));
+  if (days < 1) return "Less than a day of home spends";
+  if (days < 60) {
+    return `Enough for about ${days} ${days === 1 ? "day" : "days"} at home`;
+  }
+  return `Enough for about ${Math.floor(days / 30)} months at home`;
+}
+
 export function RainyDayCard({ household, onRefresh }: RainyDayCardProps) {
   const [way, setWay] = useState<MoneyWay | null>(null);
-  const savedAmount = Number(household.rainy_day_savings || 0);
+  const saved = Number(household.rainy_day_savings || 0);
 
   return (
     <>
-      <Card className="h-full bg-[#FFFFFF]">
-        <CardContent className="flex h-full flex-col justify-between gap-3.5 px-4 pb-4 pt-4 sm:px-6 sm:pb-6 sm:pt-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#9e0059]/10 text-[#9e0059]">
-              <PiggyBank className="h-5 w-5" />
-            </div>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-medium text-[#000000]">
-                Emergency Savings
-              </p>
-              <p className="truncate text-xs font-normal text-[#000000]/75">
-                Extra money saved for later
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-dashed border-[#DFE3E8] pt-3">
-            <p className="text-2xl font-medium tracking-tight tabular-nums text-[#9e0059]">
-              {formatCurrency(savedAmount)}
-            </p>
-            <div className="flex gap-2">
-              {savedAmount > 0 && (
+      <div className={tileClass}>
+        <MoneyTile
+          look="orange"
+          Icon={Umbrella}
+          title="Emergency Savings"
+          amount={saved}
+          detail={describeSavings(
+            saved,
+            Number(household.monthly_budget_limit || 0)
+          )}
+          corner={
+            <span className="flex gap-2">
+              {saved > 0 && (
                 <button
                   type="button"
                   aria-label="Use Emergency Savings"
@@ -59,13 +61,13 @@ export function RainyDayCard({ household, onRefresh }: RainyDayCardProps) {
                 onClick={() => setWay("add")}
                 className={buttonVariants({ size: "sm" })}
               >
-                <Plus className="h-4 w-4" />
+                <Plus />
                 Add
               </button>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+            </span>
+          }
+        />
+      </div>
 
       {way && (
         <SavingsMoneyDialog

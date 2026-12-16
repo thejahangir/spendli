@@ -13,7 +13,9 @@ export function formatAmount(value: number): string {
 }
 
 export function formatCurrency(value: number): string {
-  return `₹${formatAmount(value)}`;
+  // The minus goes first: -₹500, not ₹-500
+  const sign = Math.round(value) < 0 ? "-" : "";
+  return `${sign}₹${formatAmount(Math.abs(value))}`;
 }
 
 export function formatShortDate(dateStr: string): string {

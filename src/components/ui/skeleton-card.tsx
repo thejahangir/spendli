@@ -12,7 +12,7 @@ export function SkeletonCard({
   return (
     <div
       className={cn(
-        "animate-pulse rounded-[22px] border border-[#E6EAF0] bg-[#FFFFFF] p-5 shadow-sm",
+        "animate-pulse rounded-[22px] border border-[#E6EAF0] bg-[#FFFFFF] tint-purple p-5 shadow-sm",
         className
       )}
     >
@@ -69,12 +69,12 @@ export function DashboardSkeleton() {
 
         <main className="flex w-full flex-1 flex-col gap-5 px-4 pb-24 pt-4 sm:px-6 lg:px-8 xl:px-10">
           {/* Brief Strip Skeleton */}
-          <div className="h-14 animate-pulse rounded-2xl border border-[#DFE3E8] bg-[#FFFFFF]" />
+          <div className="h-14 animate-pulse rounded-2xl border border-[#DFE3E8] bg-[#FFFFFF] tint-purple" />
 
           {/* Hero Row Skeleton */}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
             <div className="h-44 animate-pulse rounded-[24px] bg-[#1e96fc]/20 md:col-span-8" />
-            <div className="grid grid-cols-2 gap-3 md:col-span-4 md:flex md:flex-col md:justify-center md:rounded-[22px] md:border md:border-[#E6EAF0] md:bg-[#FFFFFF] md:p-5">
+            <div className="grid grid-cols-2 gap-3 md:col-span-4 md:flex md:flex-col md:justify-center md:rounded-[22px] md:border md:border-[#E6EAF0] md:bg-[#FFFFFF] md:tint-purple md:p-5">
               <div className="h-12 animate-pulse rounded-xl bg-[#E5E7EB]/80" />
               <div className="h-12 animate-pulse rounded-xl bg-[#E5E7EB]/80" />
             </div>

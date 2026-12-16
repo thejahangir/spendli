@@ -529,7 +529,7 @@ export function HomeTab({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5 md:col-span-4 md:flex md:h-full md:flex-col md:justify-center md:gap-3 md:rounded-[22px] md:border md:border-[#E6EAF0] md:bg-[#FFFFFF] md:p-5 md:shadow-[0_2px_12px_-2px_rgba(15,23,42,0.05)]">
+        <div className="grid grid-cols-2 gap-2.5 md:col-span-4 md:flex md:h-full md:flex-col md:justify-center md:gap-3 md:rounded-[22px] md:border md:border-[#E6EAF0] md:bg-[#FFFFFF] md:tint-purple md:p-5 md:shadow-[0_2px_12px_-2px_rgba(15,23,42,0.05)]">
           <Button
             type="button"
             size="lg"
@@ -583,7 +583,10 @@ export function HomeTab({
           onClick={() => onNavigateTab("jars")}
           className="text-left"
         >
-          <Card className="h-full transition-shadow hover:shadow-md">
+          <Card
+            tint={warningJarsCount > 0 ? "red" : "green"}
+            className="h-full transition-shadow hover:shadow-md"
+          >
             <CardContent className="flex h-full flex-col justify-between gap-3 px-4 pb-4 pt-4 sm:flex-row sm:items-center sm:gap-4 sm:px-6 sm:pb-6 sm:pt-6">
               <div className="flex items-center justify-between sm:hidden">
                 <div
@@ -629,7 +632,10 @@ export function HomeTab({
           onClick={() => onNavigateTab("forecast")}
           className="text-left"
         >
-          <Card className="h-full transition-shadow hover:shadow-md">
+          <Card
+            tint="orange"
+            className="h-full transition-shadow hover:shadow-md"
+          >
             <CardContent className="flex h-full flex-col justify-between gap-3 px-4 pb-4 pt-4 sm:flex-row sm:items-center sm:gap-4 sm:px-6 sm:pb-6 sm:pt-6">
               <div className="flex items-center justify-between sm:hidden">
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#ff5400]/10 text-[#ff5400]">
@@ -756,7 +762,10 @@ export function HomeTab({
           onClick={() => onNavigateTab("market")}
           className="text-left"
         >
-          <Card className="h-full transition-shadow hover:shadow-md">
+          <Card
+            tint="orange"
+            className="h-full transition-shadow hover:shadow-md"
+          >
             <CardContent className="flex h-full items-center justify-between gap-3 px-4 pb-3.5 pt-3.5 sm:px-6 sm:pb-5 sm:pt-5">
               <div className="flex min-w-0 items-center gap-3">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#ff5400]/10 text-[#ff5400] sm:h-11 sm:w-11">
@@ -790,7 +799,10 @@ export function HomeTab({
           onClick={() => onNavigateTab("vendors")}
           className="text-left"
         >
-          <Card className="h-full transition-shadow hover:shadow-md">
+          <Card
+            tint="pink"
+            className="h-full transition-shadow hover:shadow-md"
+          >
             <CardContent className="flex h-full items-center justify-between gap-3 px-4 pb-3.5 pt-3.5 sm:px-6 sm:pb-5 sm:pt-5">
               <div className="flex min-w-0 items-center gap-3">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#9e0059]/10 text-[#9e0059] sm:h-11 sm:w-11">
@@ -828,7 +840,10 @@ export function HomeTab({
           onClick={() => onNavigateTab("shopping")}
           className="text-left"
         >
-          <Card className="h-full transition-shadow hover:shadow-md">
+          <Card
+            tint="orange"
+            className="h-full transition-shadow hover:shadow-md"
+          >
             <CardContent className="flex h-full items-center justify-between gap-3 px-4 pb-3.5 pt-3.5 sm:px-6 sm:pb-5 sm:pt-5">
               <div className="flex min-w-0 items-center gap-3">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#ff5400]/10 text-[#ff5400] sm:h-11 sm:w-11">
