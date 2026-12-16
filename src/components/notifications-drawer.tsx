@@ -648,7 +648,8 @@ export function NotificationsDrawer({
     persistRead({ ...readIds, [item.id]: true });
     setOpen(false);
     if (item.about?.type === "bill") onOpenBill(item.about.id);
-    else if (item.about) onOpenSpend(item.about.id);
+    else if (item.about && item.about.type !== "news")
+      onOpenSpend(item.about.id);
     else onNavigateTab(item.targetTab);
   }
 

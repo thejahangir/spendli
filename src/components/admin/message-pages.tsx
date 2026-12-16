@@ -29,6 +29,11 @@ const DAYS = [
   { value: 30, label: "30 days" },
 ];
 
+const doneText = (sent: number | null) =>
+  sent === null
+    ? "It is shown in the app. Phone alerts were not sent, because SUPABASE_SERVICE_ROLE_KEY or the alert keys are missing in the Vercel settings."
+    : `It is shown in the app and was sent to ${sent} ${sent === 1 ? "phone" : "phones"}.`;
+
 export function AnnouncementsPage() {
   const from = useLoad(getAnnouncements);
   const [title, setTitle] = useState("");
@@ -38,10 +43,12 @@ export function AnnouncementsPage() {
   const [checking, setChecking] = useState(false);
   const { saving, error, setError, save } = useSaving();
   const stopping = useSaving();
+  const [done, setDone] = useState<string | null>(null);
 
   const changed = () => {
     setChecking(false);
     setError(null);
+    setDone(null);
   };
 
   async function submit(e: FormEvent) {
@@ -54,7 +61,12 @@ export function AnnouncementsPage() {
       setChecking(true);
       return;
     }
-    if (await save(() => announce(title, body, days))) {
+    let sent: number | null = null;
+    const isShown = await save(async () => {
+      sent = await announce(title, body, days);
+    });
+    if (isShown) {
+      setDone(doneText(sent));
       setTitle("");
       setBody("");
       from.reload();
@@ -66,7 +78,7 @@ export function AnnouncementsPage() {
     <div className="space-y-5">
       <Panel
         title="New message"
-        detail="Shown at the top of the app to everyone who is in a family. Each person can close it."
+        detail="Shown at the top of the app to everyone who is in a family. It also goes to every phone that has alerts on, even when Spendli is closed."
       >
         <form noValidate onSubmit={submit} className="max-w-2xl space-y-4">
           <div className="space-y-1.5">
@@ -114,14 +126,19 @@ export function AnnouncementsPage() {
           </div>
           {checking && (
             <p role="status" className="rounded-xl bg-[#F8F9FA] p-3 text-sm">
-              Every user will see this. Please read it once more, then click
-              &ldquo;Yes, show it&rdquo;.
+              Every user will see this, and phones with alerts on will ring.
+              Please read it once more, then click &ldquo;Yes, show it&rdquo;.
+            </p>
+          )}
+          {done && (
+            <p role="status" className="text-sm font-medium text-[#008000]">
+              {done}
             </p>
           )}
           <ErrorNote text={error} />
           <Button type="submit" disabled={saving}>
             {saving
-              ? "Saving..."
+              ? "Sending..."
               : checking
                 ? "Yes, show it"
                 : "Show to everyone"}

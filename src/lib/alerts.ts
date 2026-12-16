@@ -17,7 +17,9 @@ export type AlertKind = (typeof ALERT_KINDS)[number]["kind"];
 /** What an alert is about. It decides the buttons and the page a tap opens. */
 export type AlertAbout =
   | { type: "bill"; id: string; dueDate: string; amount: number }
-  | { type: "spend" | "question" | "reply"; id: string };
+  | { type: "spend" | "question" | "reply"; id: string }
+  // A message from Spendli to everyone
+  | { type: "news" };
 
 export interface AlertButton {
   action: string;
@@ -35,6 +37,7 @@ export interface AlertExtras {
 
 export function alertExtras(about?: AlertAbout): AlertExtras {
   if (!about) return { url: "/", actions: [] };
+  if (about.type === "news") return { about, url: "/", actions: [] };
   if (about.type === "bill") {
     return {
       about,

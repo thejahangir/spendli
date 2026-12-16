@@ -56,8 +56,16 @@ self.addEventListener("push", (event) => {
   } catch {
     // Keep the fallback copy.
   }
-  event.waitUntil(showAlert(payload));
+  event.waitUntil(
+    Promise.all([showAlert(payload), payload.about?.type === "news" && tellApp()])
+  );
 });
+
+/** An open app shows the new message at the top right away */
+async function tellApp() {
+  const windows = await self.clients.matchAll({ type: "window" });
+  for (const client of windows) client.postMessage({ type: "spendli-news" });
+}
 
 async function openApp(url) {
   const windows = await self.clients.matchAll({

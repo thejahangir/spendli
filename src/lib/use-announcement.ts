@@ -39,9 +39,15 @@ export function useAnnouncement(isOn: boolean) {
     void load();
     const onShow = () => document.visibilityState === "visible" && void load();
     document.addEventListener("visibilitychange", onShow);
+    // From public/sw.js, when the message arrives while Spendli is open
+    const worker = navigator.serviceWorker;
+    const onNews = (e: MessageEvent) =>
+      e.data?.type === "spendli-news" && void load();
+    worker?.addEventListener("message", onNews);
     return () => {
       gone = true;
       document.removeEventListener("visibilitychange", onShow);
+      worker?.removeEventListener("message", onNews);
     };
   }, [isOn]);
 

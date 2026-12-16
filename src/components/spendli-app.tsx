@@ -86,6 +86,7 @@ import {
 import { useNotThisBill } from "@/lib/use-not-this-bill";
 import { forgetJoinCode, keepJoinCode, withFamilyName } from "@/lib/family";
 import { forgetThisPhone } from "@/lib/native-notify";
+import { AnnouncementBanner } from "@/components/announcement-banner";
 import { useAnnouncement } from "@/lib/use-announcement";
 import { useUsage } from "@/lib/use-usage";
 import { applyLook, followPhoneLook } from "@/lib/theme";
@@ -1386,12 +1387,7 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
           </div>
         )}
 
-        {news && (
-          <NoticeStrip onClose={closeNews}>
-            <span className="block font-medium">{news.title}</span>
-            <span className="block whitespace-pre-line">{news.body}</span>
-          </NoticeStrip>
-        )}
+        <AnnouncementBanner message={news} onClose={closeNews} />
         {inviteNotice && (
           <NoticeStrip onClose={() => setInviteNotice(false)}>
             You opened an invite, but you are already in {household.name}. To

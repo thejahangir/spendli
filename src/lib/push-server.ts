@@ -3,6 +3,7 @@ import {
   sendNotification,
   setVapidDetails,
   type PushSubscription,
+  type RequestOptions,
 } from "web-push";
 import { alertExtras, type AlertAbout, type AlertKind } from "@/lib/alerts";
 import { countEvent } from "@/lib/count-event";
@@ -34,7 +35,8 @@ export function pushIsReady(): boolean {
 export async function sendToPhones(
   supabase: SupabaseClient,
   phones: StoredSubscription[],
-  { title, body, tag, about }: AlertMessage
+  { title, body, tag, about }: AlertMessage,
+  options?: RequestOptions
 ): Promise<number> {
   const extras = alertExtras(about);
   const payload = JSON.stringify({
@@ -46,7 +48,7 @@ export async function sendToPhones(
   const sent = await Promise.all(
     phones.map(async (row) => {
       try {
-        await sendNotification(row.subscription, payload);
+        await sendNotification(row.subscription, payload, options);
         return true;
       } catch (err) {
         const status = (err as { statusCode?: number }).statusCode;

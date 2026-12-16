@@ -176,8 +176,27 @@ export const getHealth = (days: number) =>
   ask<Health>("admin_health", { p_days: days });
 export const getAnnouncements = () =>
   ask<Announcement[]>("admin_announcements");
-export const announce = (title: string, body: string, days: number) =>
-  ask<void>("admin_announce", { p_title: title, p_body: body, p_days: days });
+
+/** How many phones got the alert. Null when phone alerts are not set up. */
+export async function announce(
+  title: string,
+  body: string,
+  days: number
+): Promise<number | null> {
+  const response = await fetch("/api/admin/announce", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title, body, days }),
+  });
+  if (response.ok)
+    return ((await response.json()) as { sent: number | null }).sent;
+  throw new FriendlyError(
+    response.status === 403
+      ? "Your login has ended. Please log in again."
+      : "Could not do this. Check your internet and try again."
+  );
+}
+
 export const stopAnnouncement = (id: string) =>
   ask<void>("admin_stop_announcement", { p_id: id });
 export const blockUser = (id: string, block: boolean) =>
