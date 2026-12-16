@@ -292,6 +292,35 @@
   }
 }
 
+@keyframes settle {
+  /* From the middle of the screen, where Android showed the same house */
+  from {
+    transform: translateY(calc(55px + 3vh));
+  }
+}
+@keyframes pop {
+  40% {
+    transform: scale(1.07);
+  }
+}
+
+/* An installed app on Android first shows the house by itself, from
+   icons/opening-1024.png. So here it is already drawn, and only moves up. */
+@media (display-mode: standalone) {
+  @supports not (-webkit-touch-callout: none) {
+    .roof,
+    .body,
+    .wall {
+      animation: none;
+    }
+    .house {
+      animation:
+        settle 560ms cubic-bezier(0.2, 0, 0, 1) 80ms backwards,
+        pop 420ms ease-out 1080ms;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .splash *,
   .splash *::after {

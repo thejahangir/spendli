@@ -1,4 +1,4 @@
-const CACHE_NAME = "spendli-shell-v7";
+const CACHE_NAME = "spendli-shell-v8";
 const SHELL_URLS = [
   "/manifest.json",
   "/icons/favicon-spendli.png",
