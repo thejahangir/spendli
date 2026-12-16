@@ -144,7 +144,11 @@ export function AlertsCard({ profile, household, onRefresh }: AlertsCardProps) {
               {tested.text}
             </p>
           )}
-          <ErrorNote text={tested && !tested.ok ? tested.text : null} />
+          {tested && !tested.ok && (
+            <div className="mt-3">
+              <ErrorNote text={tested.text} />
+            </div>
+          )}
           {profile.alerts_off && (
             <Collapse open={state === "on"}>
               <div className="mt-2 border-t border-dashed border-[#DFE3E8] pt-3">
