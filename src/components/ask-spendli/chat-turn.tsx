@@ -140,7 +140,7 @@ export function ChatTurn({
           )}
 
           {isLast && answer.followUps.length > 0 && (
-            <div className="!mt-1 flex flex-wrap gap-2">
+            <div data-amounts="show" className="!mt-1 flex flex-wrap gap-2">
               {answer.followUps.map((followUp, i) => (
                 <button
                   key={followUp}

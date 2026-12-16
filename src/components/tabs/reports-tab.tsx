@@ -18,6 +18,7 @@ import {
   GlanceCard,
   PeopleCard,
 } from "@/components/reports/breakdown";
+import { DayCalendar } from "@/components/reports/day-calendar";
 import { MonthBars } from "@/components/reports/month-bars";
 import { SpendDialog } from "@/components/reports/spend-dialog";
 import { SpendList } from "@/components/reports/spend-list";
@@ -71,6 +72,8 @@ interface Filter {
   label: string;
   /** Private spends are only shown on their own, so the sums always match */
   isPrivate?: boolean;
+  /** When it is one day, like "2026-11-03" */
+  day?: string;
   test: (e: Expense) => boolean;
 }
 
@@ -169,6 +172,13 @@ export function ReportsTab({
   };
   const canGoBack = year ? yearIndex < years.length - 1 : month > first;
   const canGoOn = year ? yearIndex > 0 : month < current;
+
+  const showDay = (day: string) =>
+    showOnly({
+      label: formatShortDate(day),
+      day,
+      test: (e) => e.expense_date === day,
+    });
 
   const label = rangeOf(month).label;
   const spends = sharedOf(month);
@@ -462,6 +472,12 @@ export function ReportsTab({
           <div className="grid grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-12">
             {spends.length > 0 && (
               <div className="space-y-4 sm:space-y-6 lg:col-span-5">
+                <DayCalendar
+                  month={month}
+                  spends={spends}
+                  selected={filter?.day ?? null}
+                  onSelect={(day) => (day ? showDay(day) : setFilter(null))}
+                />
                 <BudgetCard
                   title="Where it went"
                   note={
@@ -504,12 +520,7 @@ export function ReportsTab({
                   <GlanceCard
                     glance={glance}
                     onOpenSpend={setOpenSpend}
-                    onOpenDay={(day) =>
-                      showOnly({
-                        label: formatShortDate(day),
-                        test: (e) => e.expense_date === day,
-                      })
-                    }
+                    onOpenDay={showDay}
                   />
                 )}
                 <PeopleCard

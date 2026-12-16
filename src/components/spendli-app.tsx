@@ -86,6 +86,7 @@ import {
 import { useNotThisBill } from "@/lib/use-not-this-bill";
 import { forgetJoinCode, keepJoinCode, withFamilyName } from "@/lib/family";
 import { forgetThisPhone } from "@/lib/native-notify";
+import { HideAmountsButton } from "@/components/hide-amounts-button";
 import { AnnouncementBanner } from "@/components/announcement-banner";
 import { useAnnouncement } from "@/lib/use-announcement";
 import { useUsage } from "@/lib/use-usage";
@@ -103,6 +104,8 @@ import {
   isMissingTable,
   toDueVendors,
 } from "@/lib/helper-pay";
+import { useBackButton, useBackLayer } from "@/lib/back-button";
+import { useHiddenAmountsStart } from "@/lib/hide-amounts";
 import { useDelayedDelete } from "@/lib/use-delayed-delete";
 import { useMarketListDelete } from "@/lib/use-market-list-delete";
 import { DashboardSkeleton } from "@/components/ui/skeleton-card";
@@ -137,7 +140,7 @@ const DESKTOP_NAV_ITEMS: Array<{
   },
   {
     id: "vendors",
-    label: "Helpers & Monthly Pay",
+    label: "Monthly Payments",
     icon: CalendarClock,
     iconBg: "bg-[#9e0059]/10",
     iconColor: "text-[#9e0059]",
@@ -326,6 +329,10 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [askOpen, setAskOpen] = useState(false);
   const closeAsk = useCallback(() => setAskOpen(false), []);
+  useBackButton(activeTab, setActiveTab);
+  useBackLayer(mobileMenuOpen, () => setMobileMenuOpen(false));
+  useBackLayer(askOpen, closeAsk);
+  useHiddenAmountsStart();
   const [mounted, setMounted] = useState(false);
   const [liveSyncPulsing, setLiveSyncPulsing] = useState(false);
 
@@ -1327,6 +1334,7 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
               <div className="hidden md:block">
                 <PWAInstallButton />
               </div>
+              <HideAmountsButton />
               <NotificationsDrawer
                 profile={profile}
                 household={household}

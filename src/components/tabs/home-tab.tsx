@@ -38,6 +38,7 @@ import { formatCurrency, getTodayIso } from "@/lib/utils";
 import { createRecordId } from "@/lib/add-spend-helpers";
 import { expensePhoneAlert, pushFamilyAlert } from "@/lib/native-notify";
 import { createClient } from "@/lib/supabase/client";
+import { FirstStepsCard } from "@/components/first-steps-card";
 import { MonthEndCelebrationCard } from "@/components/month-end-celebration-card";
 import { NeedsAttentionCard } from "@/components/needs-attention-card";
 import { PantryRefillItem } from "@/components/pantry-refill-item";
@@ -456,6 +457,14 @@ export function HomeTab({
         </div>
       )}
 
+      <FirstStepsCard
+        profileId={profile.id}
+        household={household}
+        hasSpend={recentExpenses.length > 0}
+        hasFamily={members.length > 1}
+        onNavigateTab={onNavigateTab}
+      />
+
       {/* Sunday Evening 60-Second Household Brief */}
       <WeeklyBriefCard
         householdId={household.id}
@@ -813,10 +822,10 @@ export function HomeTab({
                 </div>
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-[#000000] sm:text-base">
-                    Helpers &amp; Monthly Pay
+                    Monthly Payments
                   </p>
                   <p className="truncate text-xs font-normal text-[#000000]">
-                    Maid, milkman, newspaper &amp; monthly pay
+                    Maid, milkman, newspaper &amp; more
                   </p>
                 </div>
               </div>
@@ -880,7 +889,7 @@ export function HomeTab({
           </DialogHeader>
 
           <form onSubmit={handleSaveQuickCheckIn} className="mt-3 space-y-4">
-            <div className="grid grid-cols-4 gap-2">
+            <div data-amounts="show" className="grid grid-cols-4 gap-2">
               {[50, 100, 200, 500].map((preset) => (
                 <button
                   key={preset}

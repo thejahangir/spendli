@@ -33,7 +33,7 @@ export interface ParseResult {
 const PAGES: Array<[RegExp, AskPage]> = [
   [/\b(upcoming bills?|forecast)\b/, "forecast"],
   [/\b(budgets?|jars?|goals?)\b/, "jars"],
-  [/\b(helpers?|monthly pay|vendors?)\b/, "vendors"],
+  [/\b(helpers?|monthly pay(ments?)?|vendors?)\b/, "vendors"],
   [/\bbring home\b/, "market"],
   [/\bshopping list\b/, "shopping"],
   [/\b(past months?|reports?|history)\b/, "reports"],

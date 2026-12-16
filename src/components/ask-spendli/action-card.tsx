@@ -192,6 +192,7 @@ export function ActionCard({
 
   return (
     <fieldset
+      data-amounts="show"
       disabled={busy}
       className="space-y-3 rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] tint-purple p-3"
     >

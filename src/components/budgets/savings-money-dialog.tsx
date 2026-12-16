@@ -112,7 +112,7 @@ export function SavingsMoneyDialog({
           <div className="space-y-2">
             <Label htmlFor="savingsAmount">How much?</Label>
             <AmountInput id="savingsAmount" value={amount} onChange={setAmount} />
-            <div className="flex flex-wrap gap-2">
+            <div data-amounts="show" className="flex flex-wrap gap-2">
               {way === "add" ? (
                 ADD_AMOUNTS.map((preset) => (
                   <Pill

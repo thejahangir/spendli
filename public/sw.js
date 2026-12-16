@@ -57,7 +57,11 @@ self.addEventListener("push", (event) => {
     // Keep the fallback copy.
   }
   event.waitUntil(
-    Promise.all([showAlert(payload), payload.about?.type === "news" && tellApp()])
+    Promise.all([
+      showAlert(payload),
+      countOnIcon(),
+      payload.about?.type === "news" && tellApp(),
+    ])
   );
 });
 
@@ -65,6 +69,22 @@ self.addEventListener("push", (event) => {
 async function tellApp() {
   const windows = await self.clients.matchAll({ type: "window" });
   for (const client of windows) client.postMessage({ type: "spendli-news" });
+}
+
+/** The number on the app icon goes up while nobody is looking at Spendli */
+async function countOnIcon() {
+  if (!self.navigator.setAppBadge) return;
+  const windows = await self.clients.matchAll({ type: "window" });
+  if (windows.some((client) => client.visibilityState === "visible")) return;
+  try {
+    const cache = await caches.open(SHARED_CACHE);
+    const kept = await cache.match("/badge-count");
+    const count = (kept ? Number(await kept.text()) || 0 : 0) + 1;
+    await cache.put("/badge-count", new Response(String(count)));
+    await self.navigator.setAppBadge(count);
+  } catch {
+    // The alert itself is what matters
+  }
 }
 
 async function openApp(url) {

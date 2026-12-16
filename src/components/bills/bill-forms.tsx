@@ -282,8 +282,8 @@ export function AddBillsDialog({
                 )}
                 {helper && (
                   <p className="text-sm text-[#000000]">
-                    {helper.vendor.name} is already in Helpers &amp; Monthly
-                    Pay, so you may not need this.
+                    {helper.vendor.name} is already in Monthly Payments,
+                    so you may not need this.
                   </p>
                 )}
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

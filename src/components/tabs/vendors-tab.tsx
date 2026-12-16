@@ -181,8 +181,8 @@ export function VendorsTab({
   return (
     <div className="space-y-5">
       <PageTitle
-        title="Helpers & Monthly Pay"
-        detail="Pay and days off for people who help at home"
+        title="Monthly Payments"
+        detail="Maid, milk, newspaper and all you pay every month"
       />
 
       {!isReady && (

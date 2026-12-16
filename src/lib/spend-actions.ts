@@ -6,7 +6,7 @@ const FRIENDLY: Record<string, string> = {
   NOT_YOURS:
     "This spend cannot be changed. It may be deleted, or someone else added it.",
   HELPER_PAY:
-    "This is a helper's pay. Change the amount on the Helpers & Monthly Pay page.",
+    "This is a helper's pay. Change the amount on the Monthly Payments page.",
 };
 
 export interface SpendChange {

@@ -11,6 +11,7 @@ import {
 import { BudgetFormDialog } from "@/components/budgets/budget-form-dialog";
 import { Pill } from "@/components/budgets/parts";
 import { SavingsSection } from "@/components/budgets/savings-section";
+import { budgetsSeenKey } from "@/components/first-steps-card";
 import { CategoryIcon } from "@/components/category-icon";
 import type { AppTabId } from "@/components/tabs/home-tab";
 import { Button } from "@/components/ui/button";
@@ -217,6 +218,11 @@ export function JarsTab({
 }: JarsTabProps) {
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
   const close = () => setDialog(null);
+
+  // Ticks "Check your budgets" in the first steps on Home
+  useEffect(() => {
+    window.localStorage.setItem(budgetsSeenKey(household.id), "1");
+  }, [household.id]);
 
   useEffect(() => {
     if (!focusJarId) return;

@@ -522,7 +522,7 @@ export function ForecastTab({
                   key={h.vendor.id}
                   icon={UserRound}
                   name={h.vendor.name}
-                  line={`${dueText(h.dueDate)} • Pay in Helpers`}
+                  line={`${dueText(h.dueDate)} • Pay in Monthly Payments`}
                   amount={h.rate > 0 ? h.toPay : 0}
                   isLate={group === "late"}
                   onOpen={onOpenHelpers}
@@ -564,7 +564,7 @@ export function ForecastTab({
               key={payment.id}
               icon={Check}
               name={view.vendor.name}
-              line={`Paid on ${dateText(payment.paid_on)} • Helpers`}
+              line={`Paid on ${dateText(payment.paid_on)} • Monthly Payments`}
               amount={Number(payment.amount)}
               isDone
               onOpen={onOpenHelpers}

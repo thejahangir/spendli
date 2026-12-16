@@ -42,6 +42,7 @@ export function MonthBars({
             >
               <span className="flex h-28 w-full flex-col items-center justify-end border-b border-[#D1D5DB]">
                 <span
+                  data-amounts="hide"
                   className={`mb-1 whitespace-nowrap tabular-nums ${
                     many
                       ? "text-[9px] tracking-tighter sm:text-[11px] sm:tracking-normal"

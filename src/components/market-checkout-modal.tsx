@@ -461,7 +461,7 @@ function CheckoutForm({
       )}
 
       {split ? (
-        <div className="space-y-2">
+        <div data-amounts="show" className="space-y-2">
           <div className="grid grid-cols-2 gap-2">
             {categories.map((category) => (
               <button
@@ -487,7 +487,7 @@ function CheckoutForm({
           </p>
         </div>
       ) : (
-        <p className="rounded-2xl border border-[#DFE3E8] bg-[#F8F9FA] px-4 py-3 text-center text-4xl font-medium tracking-tight text-[#000000]">
+        <p data-amounts="show" className="rounded-2xl border border-[#DFE3E8] bg-[#F8F9FA] px-4 py-3 text-center text-4xl font-medium tracking-tight text-[#000000]">
           ₹{total || "0"}
         </p>
       )}
@@ -571,6 +571,7 @@ function CheckoutForm({
 
         <Button
           type="button"
+          data-amounts="show"
           size="lg"
           className="w-full"
           disabled={saving}

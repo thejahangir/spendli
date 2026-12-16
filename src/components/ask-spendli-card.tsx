@@ -330,7 +330,7 @@ export function AskSpendliPanel({
               )}
               <div className="space-y-2">
                 <p className="text-xs font-medium text-[#000000]">Try asking</p>
-                <div className="flex flex-wrap gap-2">
+                <div data-amounts="show" className="flex flex-wrap gap-2">
                   {PAGE_QUESTIONS[tab].map((question) => (
                     <button
                       key={question}

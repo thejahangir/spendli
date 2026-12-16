@@ -263,7 +263,7 @@ function EditForm({
       {isHelperPay ? (
         <p className="rounded-xl border border-[#DFE3E8] bg-[#F8F9FA] p-3 text-sm text-[#000000]">
           This is a helper&apos;s pay. To change the amount or the day, undo the
-          payment on the Helpers &amp; Monthly Pay page and pay again.
+          payment on the Monthly Payments page and pay again.
         </p>
       ) : (
         <>

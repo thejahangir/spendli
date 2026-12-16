@@ -51,6 +51,13 @@ Simple Household Expense, Budget, Shopping & Saving Platform
   over, a red strip shows right below the greeting. Tap it to open the
   right page, or tap X to close it for the day. It comes back sooner if
   more bills or budgets need attention.
+- First Steps: For a new family, a small card shows what to do first: add a
+  spend, check the budgets, invite your family and turn on alerts. Each one gets
+  a tick when it is done. Close it any time. It goes away after 30 days.
+- Hide Amounts: Tap the eye at the top to hide the amounts on every page, for
+  when others can see your phone. Tap it again to see them. Your phone remembers
+  it. Amounts you are typing or saving, phone alerts and shared pictures still
+  show the number.
 - Money Left Card: Shows how much money is left this month in big
   numbers, plus a simple daily guide (e.g., "About ₹450 a day for the
   next 16 days") and a progress bar. If you go over, it shows by how
@@ -94,7 +101,7 @@ Simple Household Expense, Budget, Shopping & Saving Platform
 - Top Monthly Budgets: Shows the 4 fullest budgets first. Tap one to go
   straight to it.
 - Quick Cards: Shortcuts for Monthly Budgets, Upcoming Bills, Bring Home,
-  Helpers & Monthly Pay, and Shopping List.
+  Monthly Payments, and Shopping List.
 - Easy Colours: Red is for warnings and green means all is okay.
 - Recent Family Spends:
   * Shows the latest 5 spends. Tap "See all" for the rest.
@@ -274,7 +281,7 @@ Simple Household Expense, Budget, Shopping & Saving Platform
   try again.
 
 
-8. HELPERS & MONTHLY PAY
+8. MONTHLY PAYMENTS
 ------------------------------------------------------------------------
 - Everyone You Pay in One Place: Maid, cook, driver, milkman, newspaper,
   Wi-Fi, society maintenance, tuition, or anyone else.
@@ -321,7 +328,7 @@ Simple Household Expense, Budget, Shopping & Saving Platform
 - In Order of Date: Late, In the Next 7 Days, Later This Month and After This
   Month, with easy words like "2 days late" or "Due in 3 days".
 - Helpers in the Same List: Maid, milkman and others you pay every month show
-  here too, counted once. Tap them to pay in Helpers & Monthly Pay.
+  here too, counted once. Tap them to pay in Monthly Payments.
 - Pay: Enter what you paid, from cash or bank, on which day and into which
   budget. Or pick "Already added this spend" so it is not counted twice.
 - Undo and Skip: Undo a payment right away, or later from the bill. Skip a
@@ -350,6 +357,8 @@ Simple Household Expense, Budget, Shopping & Saving Platform
 - What Changed: See what cost more and what cost less than the month before.
 - At a Glance: The biggest spend, the costliest day, and the average for each
   day.
+- Day by Day: The month as a calendar. The more you spent on a day, the darker
+  it is. Tap a day to see its spends, and tap it again to see them all.
 - Who Spent: See how much each person spent. People who left the family are
   shown together.
 - Tap Any Number: Tap a budget, a person, a day, cash or bank to see only
@@ -429,6 +438,8 @@ Simple Household Expense, Budget, Shopping & Saving Platform
 - Smooth Page Changes: Pages slide in gently when you move around the app. The
   top bar and bottom bar stay still, and the coloured spot glides to the button
   you tapped. On older phones, pages simply change at once.
+- The Back Button Works: The Back button of your phone closes what is open, then
+  takes you to the page before. It leaves Spendli only from Home.
 - Smooth Opening and Closing: Lists, menus and hidden parts slide open and
   slide shut gently everywhere in the app, instead of jumping. If your phone is
   set to show less movement, they open at once.
@@ -450,6 +461,8 @@ Simple Household Expense, Budget, Shopping & Saving Platform
     "What was this for?". You can type your answer to a question right in the
     alert. "Paid" has an Undo button and never adds the same bill twice. On
     iPhone, tapping the alert opens the right page instead.
+  * Number on the App Icon: Shows how many new notifications wait for you, on
+    iPhone and computers with the app installed. Most Android phones show a dot.
   * Morning Bill Reminders: Around 9 in the morning, even when Spendli is
     closed. They come on the day your reminder starts, on the last day to pay,
     and when the bill is one day late.

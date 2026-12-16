@@ -180,10 +180,10 @@ export const QUESTIONS: Question[] = [
     group: "Bills & Alerts",
     title: "How do I take off days my helper was absent?",
     text: [
-      "Open Helpers & Monthly Pay and tap Absent today, or pick another day. Spendli takes those days off the pay.",
+      "Open Monthly Payments and tap Absent today, or pick another day. Spendli takes those days off the pay.",
     ],
     words: "maid cook driver milkman salary leave holiday",
-    open: { tab: "vendors", label: "Open Helpers" },
+    open: { tab: "vendors", label: "Open Monthly Payments" },
   },
   {
     group: "My Account",
@@ -222,6 +222,21 @@ export const QUESTIONS: Question[] = [
 
 /** The newest first. Add to the top when something changes. */
 export const WHATS_NEW: { date: string; title: string; text: string }[] = [
+  {
+    date: "16 December 2026",
+    title: "Hide your amounts",
+    text: "Tap the eye at the top when others can see your phone. Tap it again to see the amounts.",
+  },
+  {
+    date: "16 December 2026",
+    title: "Your month as a calendar",
+    text: "In Past Months, see which days cost the most. Tap a day to see its spends.",
+  },
+  {
+    date: "16 December 2026",
+    title: "The Back button works",
+    text: "It closes what is open, or takes you to the page before, and no longer leaves Spendli.",
+  },
   {
     date: "16 December 2026",
     title: "Get the app from your phone browser",

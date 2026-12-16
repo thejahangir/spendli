@@ -71,7 +71,7 @@ const PAGE_NAMES: Record<AskPage, string> = {
   add: "Add Spend",
   forecast: "Upcoming Bills",
   jars: "Monthly Budgets",
-  vendors: "Helpers & Monthly Pay",
+  vendors: "Monthly Payments",
   shopping: "Shopping List",
   market: "Bring Home",
   reports: "Past Months",

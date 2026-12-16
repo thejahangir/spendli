@@ -77,8 +77,8 @@ const PARTS: {
   },
   {
     tab: "vendors",
-    title: "Helpers & Pay",
-    detail: "Days off and monthly pay",
+    title: "Monthly Payments",
+    detail: "Maid, milk and newspaper",
     color: PURPLE,
     Icon: CalendarClock,
   },

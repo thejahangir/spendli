@@ -8,7 +8,7 @@ import type {
 import { findBudgetForSpend, toSpendCategory } from "@/lib/spend-categories";
 import { formatCurrency, formatShortDate, getTodayIso } from "@/lib/utils";
 
-/** Sums and wording for Helpers & Monthly Pay. Saving is in helper-actions. */
+/** Sums and wording for Monthly Payments. Saving is in helper-actions. */
 
 /** True when migration 011 has not been run in Supabase yet. */
 export const isMissingTable = (error: { code?: string } | null) =>

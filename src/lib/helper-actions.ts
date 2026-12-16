@@ -8,7 +8,7 @@ import type {
 import { FriendlyError } from "@/lib/budget-actions";
 import { createClient } from "@/lib/supabase/client";
 
-/** Saving for Helpers & Monthly Pay. Every function throws when it did not work. */
+/** Saving for Monthly Payments. Every function throws when it did not work. */
 
 const FRIENDLY: Record<string, string> = {
   ALREADY_PAID: "Someone in the family has already paid this. Close this to see it.",

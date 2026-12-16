@@ -3,6 +3,8 @@
 import { buttonVariants } from "@/components/ui/button";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { setAppBadge } from "@/lib/app-badge";
+import { useBackLayer } from "@/lib/back-button";
 import {
   AlertTriangle,
   Bell,
@@ -563,6 +565,18 @@ export function NotificationsDrawer({
   ]);
 
   const unreadCount = notifications.filter((n) => !readIds[n.id]).length;
+
+  useBackLayer(open, () => setOpen(false));
+
+  useEffect(() => {
+    const update = () => void setAppBadge(unreadCount);
+    update();
+    // Alerts that came while Spendli was closed have counted on
+    document.addEventListener("visibilitychange", update);
+    return () => document.removeEventListener("visibilitychange", update);
+  }, [unreadCount]);
+  // Logged out
+  useEffect(() => () => void setAppBadge(0), []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
