@@ -30,9 +30,16 @@ const DAYS = [
   { value: 30, label: "30 days" },
 ];
 
-function doneText({ sent, phones = 0 }: SentAlert): string {
-  if (sent === null)
-    return "It is shown in the app. Phone alerts were not sent, because SUPABASE_SERVICE_ROLE_KEY or the alert keys are missing or wrong in the Vercel settings.";
+const ALERT_PROBLEMS = {
+  "no-keys":
+    "the alert keys are missing in the Vercel settings (VAPID_PRIVATE_KEY).",
+  "no-sql": "020_announcement_alerts.sql has not been run in Supabase yet.",
+  "not-read": "the list of phones could not be read. Please try again later.",
+};
+
+function doneText({ sent = 0, phones = 0, problem }: SentAlert): string {
+  if (problem)
+    return `It is shown in the app. Phone alerts were not sent, because ${ALERT_PROBLEMS[problem]}`;
   if (!phones)
     return "It is shown in the app. No phone has alerts on yet. People turn them on in My Profile.";
   return `It is shown in the app and was sent to ${sent} of ${phones} ${phones === 1 ? "phone" : "phones"}.`;
@@ -65,7 +72,7 @@ export function AnnouncementsPage() {
       setChecking(true);
       return;
     }
-    let result: SentAlert = { sent: null };
+    let result: SentAlert = {};
     const isShown = await save(async () => {
       result = await announce(title, body, days);
     });

@@ -178,9 +178,10 @@ export const getAnnouncements = () =>
   ask<Announcement[]>("admin_announcements");
 
 export interface SentAlert {
-  /** Null when phone alerts are not set up */
-  sent: number | null;
+  sent?: number;
   phones?: number;
+  /** Why it was only shown in the app */
+  problem?: "no-keys" | "no-sql" | "not-read";
 }
 
 export async function announce(

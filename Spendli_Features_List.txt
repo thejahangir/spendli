@@ -501,8 +501,9 @@ Simple Household Expense, Budget, Shopping & Saving Platform
   * Copyright and thanks to the people whose photos and software we use.
 - Messages From Spendli: News for everyone, such as "Spendli will be closed
   tonight", shows in a bright Spendli-coloured box at the top of the app.
-  Close it and it stays closed. Phones with alerts on also get it as a normal
-  phone alert, even when Spendli is closed.
+  Close it and it stays closed. It also stays in the bell list until it
+  ends. Phones with alerts on also get it as a normal phone alert, even when
+  Spendli is closed.
 
 FOR THE OWNER: SUPER ADMIN (on a computer)
 ------------------------------------------------------------------------

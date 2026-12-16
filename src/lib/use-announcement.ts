@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
-interface Message {
+export interface Message {
   id: string;
   title: string;
   body: string;
+  created_at: string;
 }
 
 const CLOSED_KEY = "spendli_closed_messages";
@@ -18,9 +19,13 @@ function readClosed(): string[] {
   }
 }
 
-/** A message from Spendli to everyone that this person has not closed yet */
+/**
+ * Messages from Spendli to everyone. `message` is the newest one this person
+ * has not closed at the top, `messages` are all of them for the bell list.
+ */
 export function useAnnouncement(isOn: boolean) {
   const [message, setMessage] = useState<Message | null>(null);
+  const [messages, setMessages] = useState<Message[]>([]);
 
   useEffect(() => {
     if (!isOn) return;
@@ -29,11 +34,12 @@ export function useAnnouncement(isOn: boolean) {
       // Nothing comes back until migration 019 has been run
       const { data } = await createClient()
         .from("announcements")
-        .select("id, title, body")
+        .select("id, title, body, created_at")
         .order("created_at", { ascending: false })
         .limit(5);
       if (gone || !data) return;
       const closed = readClosed();
+      setMessages(data);
       setMessage(data.find((m) => !closed.includes(m.id)) ?? null);
     };
     void load();
@@ -64,5 +70,5 @@ export function useAnnouncement(isOn: boolean) {
     setMessage(null);
   }, [message]);
 
-  return { message, close };
+  return { message, messages, close };
 }

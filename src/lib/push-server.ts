@@ -10,10 +10,14 @@ import { countEvent } from "@/lib/count-event";
 
 /** Sending phone alerts. Only for the server. */
 
-export interface StoredSubscription {
-  user_id: string;
+/** Where to send alerts for one phone */
+export interface PhoneAddress {
   endpoint: string;
   subscription: PushSubscription;
+}
+
+export interface StoredSubscription extends PhoneAddress {
+  user_id: string;
 }
 
 export interface AlertMessage {
@@ -52,7 +56,7 @@ function toPayload({ title, body, tag, about }: AlertMessage): string {
 
 export async function sendToPhone(
   supabase: SupabaseClient,
-  phone: StoredSubscription,
+  phone: PhoneAddress,
   message: AlertMessage,
   options?: RequestOptions
 ): Promise<PhoneResult> {

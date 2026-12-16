@@ -836,7 +836,11 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
 
   const openPage = !hasFamily ? "start" : askOpen ? "ask" : activeTab;
   useUsage(loading || isLeaving || !userId ? null : openPage);
-  const { message: news, close: closeNews } = useAnnouncement(hasFamily);
+  const {
+    message: news,
+    messages: allNews,
+    close: closeNews,
+  } = useAnnouncement(hasFamily);
 
   const canOpen = !loading && Boolean(userId) && hasFamily && !resetting;
   useEffect(() => {
@@ -1334,6 +1338,7 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
                 vendors={vendors}
                 shoppingList={shoppingList}
                 marketRequests={marketRequests}
+                news={allNews}
                 onNavigateTab={setActiveTab}
                 onOpenBill={openBill}
                 onOpenSpend={setOpenSpendId}

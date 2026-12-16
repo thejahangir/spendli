@@ -9,6 +9,7 @@ import {
   CalendarClock,
   CheckCheck,
   Heart,
+  Megaphone,
   ShoppingBag,
   Sparkles,
   Trash2,
@@ -30,6 +31,7 @@ import {
   type AlertKind,
 } from "@/lib/native-notify";
 import type { AlertAbout } from "@/lib/alerts";
+import type { Message } from "@/lib/use-announcement";
 import { useReplies } from "@/components/replies/replies-provider";
 import { useSnoozedBills } from "@/lib/use-snoozed-bills";
 import { usePhoneAlerts } from "@/lib/use-phone-alerts";
@@ -60,7 +62,7 @@ const ALERT_KIND: Partial<Record<AppTabId, AlertKind>> = {
 
 export interface AppNotification {
   id: string;
-  kind: "expense" | "reminder" | "shopping" | "alert" | "reply";
+  kind: "expense" | "reminder" | "shopping" | "alert" | "reply" | "news";
   title: string;
   subtitle: string;
   targetTab: AppTabId;
@@ -81,6 +83,8 @@ interface NotificationsDrawerProps {
   vendors: Vendor[];
   shoppingList: ShoppingItem[];
   marketRequests: MarketRequest[];
+  /** Messages from Spendli to everyone */
+  news: Message[];
   onNavigateTab: (tab: AppTabId) => void;
   onOpenBill: (id: string) => void;
   onOpenSpend: (id: string) => void;
@@ -98,6 +102,7 @@ export function NotificationsDrawer({
   vendors,
   shoppingList,
   marketRequests,
+  news,
   onNavigateTab,
   onOpenBill,
   onOpenSpend,
@@ -331,7 +336,20 @@ export function NotificationsDrawer({
 
   // Build smart reminders & recent family activity feed
   const notifications = useMemo(() => {
-    const items: AppNotification[] = [...liveEvents];
+    const items: AppNotification[] = [
+      ...news.map(
+        (n): AppNotification => ({
+          id: `news-${n.id}`,
+          kind: "news",
+          title: n.title,
+          subtitle: n.body,
+          targetTab: "home",
+          timeLabel: `From Spendli, ${formatShortDate(n.created_at)}`,
+          about: { type: "news" },
+        })
+      ),
+      ...liveEvents,
+    ];
     const seen = new Set(items.map((i) => i.id));
     const todayIso = getTodayIso();
     const memberMap = new Map(members.map((m) => [m.id, m]));
@@ -529,6 +547,7 @@ export function NotificationsDrawer({
     return items.filter((item) => !dismissedIds[item.id]);
   }, [
     dismissedIds,
+    news,
     jars,
     liveEvents,
     marketRequests,
@@ -568,6 +587,8 @@ export function NotificationsDrawer({
       seen.add(item.id);
       changed = true;
       if (item.title.startsWith("You ")) continue;
+      // Comes to the phone by itself, also when Spendli is closed
+      if (item.kind === "news") continue;
       // The person who adds things already sends one alert for all of them
       if (item.targetTab === "shopping") continue;
       if (phoneAlerts === "off") continue;
@@ -646,10 +667,11 @@ export function NotificationsDrawer({
 
   function handleItemClick(item: AppNotification) {
     persistRead({ ...readIds, [item.id]: true });
-    setOpen(false);
+    if (item.about?.type !== "news") setOpen(false);
     if (item.about?.type === "bill") onOpenBill(item.about.id);
-    else if (item.about && item.about.type !== "news")
-      onOpenSpend(item.about.id);
+    // All of it can be read right here
+    else if (item.about?.type === "news") return;
+    else if (item.about) onOpenSpend(item.about.id);
     else onNavigateTab(item.targetTab);
   }
 
@@ -768,6 +790,8 @@ export function NotificationsDrawer({
                     <CalendarClock className="h-5 w-5 text-[#390099]" />
                   ) : item.kind === "shopping" ? (
                     <ShoppingBag className="h-5 w-5 text-[#9e0059]" />
+                  ) : item.kind === "news" ? (
+                    <Megaphone className="h-5 w-5 text-[#FFFFFF]" />
                   ) : item.kind === "reply" ? (
                     <Heart className="h-5 w-5 text-[#9e0059]" />
                   ) : (
@@ -775,7 +799,9 @@ export function NotificationsDrawer({
                   );
 
                 const badgeBg =
-                  item.kind === "alert"
+                  item.kind === "news"
+                    ? "bg-gradient-to-br from-[#390099] to-[#9e0059]"
+                    : item.kind === "alert"
                     ? "bg-[#ff0054]/10"
                     : item.kind === "shopping" || item.kind === "reply"
                       ? "bg-[#9e0059]/10"
@@ -805,7 +831,13 @@ export function NotificationsDrawer({
                           <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#390099]" />
                         )}
                       </div>
-                      <p className="mt-0.5 truncate text-xs font-normal text-[#000000]">
+                      <p
+                        className={`mt-0.5 text-xs font-normal text-[#000000] ${
+                          item.kind === "news"
+                            ? "whitespace-pre-line break-words"
+                            : "truncate"
+                        }`}
+                      >
                         {item.subtitle}
                       </p>
                       <p className="mt-1 text-[11px] font-normal text-[#000000]">
