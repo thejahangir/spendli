@@ -53,8 +53,8 @@ Simple Household Expense, Budget, Shopping & Saving Platform
 - Hide Amounts: Tap the eye beside the big amount on Home to hide the amounts on
   every page, for when others can see your phone. While they are hidden, every
   page shows a small "Amounts hidden - Show" button at the top. One tap brings
-  them back. Your phone remembers it. Amounts you are typing or saving, phone alerts and shared pictures still
-  show the number.
+  them back. Your phone remembers it. Amounts you are typing or saving, phone
+  alerts and shared pictures still show the number.
 - Money Left Card: Shows how much money is left this month in big
   numbers, plus a simple daily guide (e.g., "About ₹450 a day for the
   next 16 days") and a progress bar. If you go over, it shows by how
