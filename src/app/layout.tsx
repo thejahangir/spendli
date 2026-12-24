@@ -9,6 +9,8 @@ export const metadata: Metadata = {
   description:
     "Simple household expense tracker, monthly budgets, bill photo reader, and family sharing.",
   manifest: "/manifest.json",
+  // Proves to Google that this website is ours. Keep it, or the proof is lost.
+  verification: { google: "HDH-ytdSOtSihCtMI-uBmpD7laKuwavXebETGFn0pxs" },
   icons: {
     icon: [
       { url: "/icons/favicon-spendli.png", type: "image/png" },
