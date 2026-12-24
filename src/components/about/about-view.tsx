@@ -83,6 +83,13 @@ const PARTS: {
     Icon: CalendarClock,
   },
   {
+    tab: "udhaar",
+    title: "Udhaar",
+    detail: "Who has to pay whom",
+    color: PINK,
+    Icon: HandCoins,
+  },
+  {
     tab: "shopping",
     title: "Shopping List",
     detail: "One list for everyone",

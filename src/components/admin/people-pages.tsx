@@ -349,16 +349,19 @@ function UserDialog({
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-3">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={saving}
-                onClick={sendEmail}
-                className="px-2"
-              >
-                <KeyRound />
-                Send password email
-              </Button>
+              {/* An account made with a phone number has no email */}
+              {user.email.includes("@") && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={saving}
+                  onClick={sendEmail}
+                  className="px-2"
+                >
+                  <KeyRound />
+                  Send password email
+                </Button>
+              )}
               {user.blocked ? (
                 <Button
                   type="button"

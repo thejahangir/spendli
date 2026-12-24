@@ -51,6 +51,7 @@ export function PhotoHeader({ profile, onRefresh }: PhotoHeaderProps) {
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={profile.avatar_url}
+              referrerPolicy="no-referrer"
               alt=""
               className="h-[88px] w-[88px] rounded-full object-cover ring-[3px] ring-white"
             />
@@ -138,6 +139,7 @@ function PhotoMenu({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={photo}
+            referrerPolicy="no-referrer"
             alt="Your photo now"
             className="mx-auto mb-4 h-48 w-48 rounded-full object-cover"
           />

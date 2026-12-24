@@ -59,6 +59,7 @@ export const ASK_PAGES = [
   "forecast",
   "jars",
   "vendors",
+  "udhaar",
   "shopping",
   "market",
   "reports",

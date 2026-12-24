@@ -31,6 +31,7 @@ import {
 } from "@/lib/ask-spendli/language-choice";
 import { ASK_LANGUAGES } from "@/lib/ask-spendli/languages";
 import { readStartHidden, saveStartHidden } from "@/lib/hide-amounts";
+import { hasPassword, loginOf, showLogin } from "@/lib/login-id";
 import { phoneForBox, readPhone } from "@/lib/phone-number";
 import { saveProfile } from "@/lib/profile-actions";
 import { createClient } from "@/lib/supabase/client";
@@ -73,12 +74,17 @@ export function ProfileView({
 }: ProfileViewProps) {
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [email, setEmail] = useState("");
+  const [login, setLogin] = useState("");
+  const [withPassword, setWithPassword] = useState(true);
 
   useEffect(() => {
     createClient()
       .auth.getSession()
-      .then(({ data }) => setEmail(data.session?.user.email ?? ""));
+      .then(({ data: { session } }) => {
+        if (!session) return;
+        setLogin(loginOf(session.user));
+        setWithPassword(hasPassword(session.user));
+      });
   }, []);
 
   return (
@@ -114,22 +120,24 @@ export function ProfileView({
           <CardTitle>Your account</CardTitle>
         </CardHeader>
         <CardContent className="space-y-1">
-          {email && (
+          {login && (
             <p className="pb-2 text-sm text-[#000000]">
-              You log in with{" "}
-              <span className="break-all font-medium">{email}</span>
+              You log in with {!withPassword && "Google, as "}
+              <span className="break-all font-medium">{showLogin(login)}</span>
             </p>
           )}
-          <button
-            type="button"
-            onClick={() => setPasswordOpen(true)}
-            className={rowClass}
-          >
-            <Lock className="h-5 w-5 shrink-0 text-[#390099]" />
-            <span className="flex-1">Change password</span>
-            <ChevronRight className="h-4 w-4 shrink-0 text-[#390099]" />
-          </button>
-          {email && (
+          {withPassword && (
+            <button
+              type="button"
+              onClick={() => setPasswordOpen(true)}
+              className={rowClass}
+            >
+              <Lock className="h-5 w-5 shrink-0 text-[#390099]" />
+              <span className="flex-1">Change password</span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-[#390099]" />
+            </button>
+          )}
+          {login && (
             <button
               type="button"
               onClick={() => setDeleteOpen(true)}
@@ -155,7 +163,8 @@ export function ProfileView({
       {deleteOpen && (
         <DeleteAccountDialog
           userId={profile.id}
-          email={email}
+          login={login}
+          withPassword={withPassword}
           familyName={household.name}
           alone={alone}
           onOpenReports={onOpenReports}

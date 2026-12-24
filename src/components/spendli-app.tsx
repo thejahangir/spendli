@@ -14,6 +14,7 @@ import {
   BarChart3,
   Calendar,
   CalendarClock,
+  HandCoins,
   Home,
   Info,
   Menu,
@@ -40,18 +41,22 @@ import type {
   ShoppingItem,
   HelperAbsence,
   HelperPayment,
+  UdhaarPerson,
   Vendor,
 } from "@/types/database";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { formatCurrency, getMonthRange, getTodayIso } from "@/lib/utils";
+import { AboutYouScreen } from "@/components/auth/about-you-screen";
 import { AuthScreen } from "@/components/auth/auth-screen";
 import { forgetLastLogin, rememberLogin } from "@/lib/last-login";
+import { hasPassword, loginOf, RESET_KEY } from "@/lib/login-id";
 import { OnboardingScreen } from "@/components/onboarding/onboarding-screen";
 import { HomeTab, type AppTabId } from "@/components/tabs/home-tab";
 import { AddTab, type AddStart } from "@/components/tabs/add-tab";
 import { ForecastTab } from "@/components/tabs/forecast-tab";
 import { JarsTab } from "@/components/tabs/jars-tab";
 import { VendorsTab } from "@/components/tabs/vendors-tab";
+import { UdhaarTab } from "@/components/tabs/udhaar-tab";
 import { ShoppingTab } from "@/components/tabs/shopping-tab";
 import { MarketTab } from "@/components/tabs/market-tab";
 import { ReportsTab } from "@/components/tabs/reports-tab";
@@ -89,6 +94,21 @@ import { BigSpendsProvider } from "@/components/big-spends/big-spends-provider";
 import type { Ask } from "@/lib/big-spends";
 import { AmountsHiddenPill } from "@/components/hide-amounts-button";
 import { AnnouncementBanner } from "@/components/announcement-banner";
+import { OfflineScreen } from "@/components/offline-screen";
+import { WaitingSpendsNote } from "@/components/waiting-spends-note";
+import {
+  forgetLastHome,
+  keepLastHome,
+  readLastHome,
+  type LastHome,
+} from "@/lib/last-home";
+import {
+  forgetWaitingSpends,
+  saveWaitingSpends,
+  useSavingWaitingSpends,
+  useWaitingSpends,
+} from "@/lib/waiting-spends";
+import { deleteUdhaarPerson, isUdhaarLate } from "@/lib/udhaar";
 import { useAnnouncement } from "@/lib/use-announcement";
 import { useUsage } from "@/lib/use-usage";
 import { applyLook, followPhoneLook } from "@/lib/theme";
@@ -144,6 +164,13 @@ const DESKTOP_NAV_ITEMS: Array<{
     id: "vendors",
     label: "Monthly Payments",
     icon: CalendarClock,
+    iconBg: "bg-[#9e0059]/10",
+    iconColor: "text-[#9e0059]",
+  },
+  {
+    id: "udhaar",
+    label: "Udhaar",
+    icon: HandCoins,
     iconBg: "bg-[#9e0059]/10",
     iconColor: "text-[#9e0059]",
   },
@@ -242,8 +269,6 @@ function NoticeStrip({
   );
 }
 
-const RESET_KEY = "spendli_new_password";
-
 export function SpendliApp({ onReady }: { onReady?: () => void }) {
   const [loading, setLoading] = useState(true);
   useEffect(() => {
@@ -282,6 +307,13 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
   const [helpersProblem, setHelpersProblem] = useState<
     "not-set-up" | "not-loaded" | null
   >("not-loaded");
+  const [allUdhaar, setUdhaar] = useState<UdhaarPerson[]>([]);
+  const [udhaarProblem, setUdhaarProblem] = useState<
+    "not-set-up" | "not-loaded" | null
+  >("not-loaded");
+  // Spendli was opened without internet
+  const [offlineHome, setOfflineHome] = useState<LastHome | null>(null);
+  const [savedNote, setSavedNote] = useState<string | null>(null);
   const [allShopping, setAllShopping] = useState<ShoppingItem[]>([]);
   const [allMarketRequests, setMarketRequests] = useState<MarketRequest[]>([]);
   const [pantryCycles, setPantryCycles] = useState<PantryCycle[]>([]);
@@ -316,6 +348,7 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
   // Opened from the "Forgot password" email
   const [resetting, setResetting] = useState(false);
   const [resetFailed, setResetFailed] = useState(false);
+  const [googleFailed, setGoogleFailed] = useState(false);
   const [accountDeleted, setAccountDeleted] = useState(false);
   const loadRef = useRef<() => Promise<void>>(async () => {});
   const [focusJarId, setFocusJarId] = useState<string | null>(null);
@@ -422,6 +455,12 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
         setResetFailed(!session);
         window.history.replaceState(null, "", url.pathname);
       });
+    } else if (["code", "error"].some((name) => url.searchParams.has(name))) {
+      // Back from Google. It fails when the person changed their mind.
+      void auth.getSession().then(({ data: { session } }) => {
+        setGoogleFailed(!session);
+        window.history.replaceState(null, "", url.pathname);
+      });
     }
     return () => data.subscription.unsubscribe();
   }, []);
@@ -444,10 +483,18 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
 
   const loadWorkspace = useCallback(async () => {
     setLoadError(null);
+    const last = loadedRef.current ? null : readLastHome();
     // With weak internet, what is already on screen stays
     const showProblem = (message: string) => {
-      if (!loadedRef.current) setLoadError(message);
+      if (loadedRef.current) return;
+      if (last) setOfflineHome((now) => now ?? last);
+      else setLoadError(message);
     };
+    // Shown at once. The rest of this can take long to find out the same.
+    if (last && !navigator.onLine) {
+      setOfflineHome((now) => now ?? last);
+      setLoading(false);
+    }
     if (!isSupabaseConfigured()) {
       setUserId(null);
       setLoading(false);
@@ -467,6 +514,8 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
       }
       if (userError || !user) {
         loadedRef.current = false;
+        forgetLastHome();
+        setOfflineHome(null);
         setUserId(null);
         setProfile(null);
         setHousehold(null);
@@ -497,8 +546,13 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
         household_id: null,
         created_at: new Date().toISOString(),
       };
-      if (user.email) {
-        rememberLogin({ email: user.email, name: currentProfile.full_name });
+      const login = loginOf(user);
+      if (login) {
+        rememberLogin({
+          login,
+          name: currentProfile.full_name,
+          google: !hasPassword(user),
+        });
       }
       setProfile(currentProfile);
 
@@ -537,6 +591,7 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
         helperPaymentsRes,
         helperAbsencesRes,
         joinRequestsRes,
+        udhaarRes,
       ] = await Promise.all([
         supabase.from("households").select("*").eq("id", hId).maybeSingle(),
         supabase
@@ -616,6 +671,11 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
           .eq("household_id", hId)
           .eq("status", "waiting")
           .order("created_at", { ascending: true }),
+        supabase
+          .from("udhaar_people")
+          .select("*")
+          .eq("household_id", hId)
+          .order("created_at", { ascending: true }),
       ]);
 
       if (householdRes.error) {
@@ -633,6 +693,21 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
       setJars((jarsRes.data as BudgetJar[]) || []);
       const loadedExpenses = (expensesRes.data as Expense[]) || [];
       setAllExpenses(loadedExpenses);
+      if (householdRes.data && !jarsRes.error && !expensesRes.error) {
+        keepLastHome({
+          profile: withFamilyName(currentProfile),
+          household: householdRes.data as Household,
+          jars: (jarsRes.data as BudgetJar[]) || [],
+          expenses: loadedExpenses,
+        });
+      }
+      // With weak internet the udhaar on screen stays
+      if (!udhaarRes.error) {
+        setUdhaar((udhaarRes.data as UdhaarPerson[]) || []);
+        setUdhaarProblem(null);
+      } else if (isMissingTable(udhaarRes.error)) {
+        setUdhaarProblem("not-set-up");
+      }
       const billsError = billsRes.error || billPaymentsRes.error;
       // With weak internet the bills on screen stay
       if (!billsError) {
@@ -678,6 +753,9 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
 
   useEffect(() => {
     const safetyTimer = setTimeout(() => {
+      // Very weak internet. A spend can be added in the meantime.
+      const last = loadedRef.current ? null : readLastHome();
+      if (last) setOfflineHome((now) => now ?? last);
       setLoading(false);
     }, 10000);
     loadWorkspace().finally(() => clearTimeout(safetyTimer));
@@ -845,6 +923,52 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
     };
   }, [household?.id, billsProblem, loadWorkspace]);
 
+  // Udhaar that was added, paid or changed shows on the other phones
+  useEffect(() => {
+    if (!household?.id || udhaarProblem) return;
+    const supabase = createClient();
+    const channel = supabase
+      .channel(`spendli-udhaar-${household.id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "udhaar_people",
+          filter: `household_id=eq.${household.id}`,
+        },
+        () => {
+          loadWorkspace();
+        }
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [household?.id, udhaarProblem, loadWorkspace]);
+
+  const waitingSpends = useWaitingSpends();
+  const onWaitingSaved = useCallback(
+    (count: number, isBalanceRight: boolean) => {
+      setSavedNote(
+        `${count === 1 ? "The spend" : `${count} spends`} you added without internet ${
+          count === 1 ? "is" : "are"
+        } saved now.${isBalanceRight ? "" : " Please check your cash and bank balance."}`
+      );
+      void loadWorkspace();
+    },
+    [loadWorkspace]
+  );
+  const spendHome = household ?? offlineHome?.household ?? null;
+  useSavingWaitingSpends(
+    profile?.id ?? offlineHome?.profile.id ?? null,
+    spendHome,
+    onWaitingSaved
+  );
+  const saveWaitingNow = async () => {
+    if (spendHome) await saveWaitingSpends(spendHome, onWaitingSaved, true);
+  };
+
   const hasFamily = Boolean(household);
   useEffect(() => {
     if (loading || !userId || !inviteOpenedRef.current) return;
@@ -916,6 +1040,8 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
     window.sessionStorage.removeItem(RESET_KEY);
     if (profile) forgetChat(profile.id);
     loadedRef.current = false;
+    forgetLastHome();
+    setSavedNote(null);
     setAskOpen(false);
     setUserId(null);
     setProfile(null);
@@ -926,6 +1052,7 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
   }
 
   async function handleAccountDeleted() {
+    if (userId) forgetWaitingSpends(userId);
     await handleSignOut();
     forgetLastLogin();
     setAccountDeleted(true);
@@ -934,6 +1061,7 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
   const logOutDialog = loggingOut && (
     <LogOutDialog
       unsaved={unsavedRef.current}
+      waiting={waitingSpends.length}
       onLogOut={handleSignOut}
       onClose={() => setLoggingOut(false)}
     />
@@ -975,6 +1103,20 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
 
   if (loading || isLeaving) {
     return <DashboardSkeleton />;
+  }
+
+  if (offlineHome) {
+    return (
+      <OfflineScreen
+        home={offlineHome}
+        onTryNow={saveWaitingNow}
+        onOpen={() => {
+          if (!loadedRef.current) setLoading(true);
+          setOfflineHome(null);
+          void loadWorkspace();
+        }}
+      />
+    );
   }
 
   if (resetting && userId) {
@@ -1025,7 +1167,14 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
     return (
       <AuthScreen
         resetFailed={resetFailed}
+        googleFailed={googleFailed}
         accountDeleted={accountDeleted}
+        onResetByPhone={() => {
+          window.sessionStorage.setItem(RESET_KEY, "1");
+          setResetting(true);
+          setLoading(true);
+          loadWorkspace();
+        }}
         onAuthSuccess={() => {
           setResetFailed(false);
           setAccountDeleted(false);
@@ -1034,6 +1183,20 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
           loadWorkspace();
         }}
       />
+    );
+  }
+
+  // Google does not tell the WhatsApp number
+  if (profile && !profile.household_id && !profile.phone_number) {
+    return (
+      <>
+        <AboutYouScreen
+          profile={profile}
+          onDone={loadWorkspace}
+          onSignOut={() => setLoggingOut(true)}
+        />
+        {logOutDialog}
+      </>
     );
   }
 
@@ -1059,6 +1222,8 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
     helperAbsences
   );
   const vendors = helpersProblem === "not-set-up" ? allVendors : toDueVendors(helpers);
+  const udhaar = allUdhaar.filter((p) => !hiddenBudgetIds[p.id]);
+  const lateUdhaarCount = udhaar.filter(isUdhaarLate).length;
   const shoppingList = withTicks(
     allShopping.filter((i) => !hiddenBudgetIds[i.id])
   );
@@ -1093,7 +1258,7 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
       : DESKTOP_NAV_ITEMS.find((item) => item.id === activeTab)?.label || "Home";
 
   const sidebarAlertCount =
-    unpaidVendorsCount + openMarketCount + toAnswer.length;
+    unpaidVendorsCount + openMarketCount + toAnswer.length + lateUdhaarCount;
 
   function renderSidebarNavItems(onAfterSelect?: () => void) {
     return DESKTOP_NAV_ITEMS.map((item) => {
@@ -1106,6 +1271,8 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
       const badge =
         item.id === "vendors" && unpaidVendorsCount > 0
           ? { count: unpaidVendorsCount, color: "bg-[#ff0054] text-[#FFFFFF]" }
+          : item.id === "udhaar" && lateUdhaarCount > 0
+          ? { count: lateUdhaarCount, color: "bg-[#ff0054] text-[#FFFFFF]" }
           : item.id === "shopping" && toBuyCount > 0
           ? { count: toBuyCount, color: "bg-[#390099]/15 text-[#390099]" }
           : item.id === "family" && toAnswer.length > 0
@@ -1434,6 +1601,12 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
         )}
 
         <AnnouncementBanner message={news} onClose={closeNews} />
+        <WaitingSpendsNote onTryNow={saveWaitingNow} />
+        {savedNote && (
+          <NoticeStrip onClose={() => setSavedNote(null)}>
+            {savedNote}
+          </NoticeStrip>
+        )}
         {inviteNotice && (
           <NoticeStrip onClose={() => setInviteNotice(false)}>
             You opened an invite, but you are already in {household.name}. To
@@ -1469,6 +1642,7 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
               onNotThisBill={sayNotThisBill}
               onOpenBill={openBill}
               vendors={vendors}
+              udhaar={udhaar}
               shoppingList={shoppingList}
               marketRequests={marketRequests}
               pantryCycles={pantryCycles}
@@ -1567,6 +1741,25 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
                   id: vendor.id,
                   name: vendor.name,
                   run: () => deleteHelper(vendor),
+                })
+              }
+              onRefresh={loadWorkspace}
+            />
+          )}
+
+          {activeTab === "udhaar" && (
+            <UdhaarTab
+              profile={profile}
+              household={household}
+              members={members}
+              jars={jars}
+              people={udhaar}
+              problem={udhaarProblem}
+              onDeletePerson={(person) =>
+                startDelete({
+                  id: person.id,
+                  name: person.name,
+                  run: () => deleteUdhaarPerson(person.id),
                 })
               }
               onRefresh={loadWorkspace}
@@ -1746,6 +1939,7 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
                     /* eslint-disable-next-line @next/next/no-img-element */
                     <img
                       src={profile.avatar_url}
+                      referrerPolicy="no-referrer"
                       alt={profile.full_name}
                       className={`h-6 w-6 rounded-full object-cover ${
                         active ? "ring-2 ring-[#9e0059]" : ""
@@ -1836,6 +2030,7 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
                     /* eslint-disable-next-line @next/next/no-img-element */
                     <img
                       src={profile.avatar_url}
+                      referrerPolicy="no-referrer"
                       alt={profile.full_name}
                       className={`h-6 w-6 rounded-full object-cover ${
                         active ? "ring-2 ring-[#9e0059]" : ""

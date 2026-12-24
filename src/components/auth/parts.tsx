@@ -70,30 +70,40 @@ interface EmailFieldProps {
   id: string;
   value: string;
   error: string | null;
+  /** A mobile number is fine too */
+  orPhone?: boolean;
   onChange: (value: string) => void;
 }
 
 /** The email box, with one-tap help for "gmial.com" and the like */
-export function EmailField({ id, value, error, onChange }: EmailFieldProps) {
+export function EmailField({
+  id,
+  value,
+  error,
+  orPhone = false,
+  onChange,
+}: EmailFieldProps) {
   const errorId = useId();
   // Only after leaving the box, not while still typing
   const [better, setBetter] = useState<string | null>(null);
 
   return (
     <div>
-      <Label htmlFor={id}>Email</Label>
+      <Label htmlFor={id}>{orPhone ? "Email or mobile number" : "Email"}</Label>
       <div className="relative mt-1.5">
         <Mail className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-[#390099]" />
         <Input
           id={id}
           name="email"
-          type="email"
+          type={orPhone ? "text" : "email"}
           inputMode="email"
           autoComplete="username"
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
-          placeholder="Enter your User ID"
+          placeholder={
+            orPhone ? "Email or 98765 43210" : "e.g. anita@gmail.com"
+          }
           value={value}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? errorId : undefined}

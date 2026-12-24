@@ -27,7 +27,6 @@ import type {
   Profile,
 } from "@/types/database";
 import {
-  createRecordId,
   formatExactAmount,
   getAddAgainChips,
   type AddAgainChip,
@@ -41,25 +40,30 @@ import {
   toSpendCategory,
 } from "@/lib/spend-categories";
 import { getCategoryTheme } from "@/lib/category-theme";
+import { adjustHouseholdBalances } from "@/lib/household-actions";
 import {
-  adjustHouseholdBalances,
-  deductPurseForExpense,
-} from "@/lib/household-actions";
+  afterSpendSaved,
+  checkInternet,
+  newSpendIds,
+  NoInternetError,
+  saveBillPhoto,
+  saveSpend,
+  type NewSpend,
+} from "@/lib/save-spend";
+import { compareItemPrice } from "@/lib/smart-saving-helpers";
 import {
-  compareItemPrice,
-  recordPriceBookEntry,
-  syncPantryCyclesFromPurchase,
-} from "@/lib/smart-saving-helpers";
+  keepSpend,
+  removeWaitingSpend,
+  useWaitingSpends,
+} from "@/lib/waiting-spends";
 import {
   formatCurrency,
   formatShortDate,
   getMonthRange,
   getTodayIso,
 } from "@/lib/utils";
-import { expensePhoneAlert, pushFamilyAlert } from "@/lib/native-notify";
 import { createClient } from "@/lib/supabase/client";
 import { AskHint } from "@/components/big-spends/ask-hint";
-import { useBigSpends } from "@/components/big-spends/big-spends-provider";
 import { BillPhotoCard } from "@/components/bill-photo-card";
 import { CategoryIcon } from "@/components/category-icon";
 import { PriceMemoryCard } from "@/components/price-memory-card";
@@ -103,6 +107,8 @@ interface SavedSpend {
   label: string;
   paymentMethod: PaymentMethod;
   balanceUpdated: boolean;
+  /** Kept on this phone until the internet is back */
+  isWaiting: boolean;
   warnings: string[];
   undoExtras: () => Promise<void>;
 }
@@ -130,7 +136,6 @@ export function AddTab({
     startScan && !startScan.ask ? "scan" : "quick"
   );
   const ask = startScan?.ask;
-  const bigSpends = useBigSpends();
   // The question is closed when this is saved, and only once
   const askIdRef = useRef(ask?.id);
   const [amount, setAmount] = useState(ask ? String(ask.amount) : "");
@@ -178,12 +183,13 @@ export function AddTab({
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<SavedSpend | null>(null);
   const [undoing, setUndoing] = useState(false);
+  const waiting = useWaitingSpends();
+  const stillWaiting =
+    saved?.isWaiting === true && waiting.some((w) => w.spend.id === saved.id);
   const [notice, setNotice] = useState<string | null>(null);
 
   const amountRef = useRef<HTMLInputElement>(null);
   const scanRunRef = useRef(0);
-  // Same id on every retry, so trying again can never create a second entry
-  const draftIdRef = useRef<string | null>(null);
   const paymentReadyRef = useRef(false);
 
   // Start with the last used way of paying. Runs once so live updates from
@@ -427,7 +433,6 @@ export function AddTab({
   }, [sharedPhoto]);
 
   function resetForm() {
-    draftIdRef.current = null;
     setAmount("");
     setItem("");
     setItemIsTyped(false);
@@ -454,129 +459,80 @@ export function AddTab({
     }
 
     setSaving(true);
-    const itemName = item.trim();
-    const label = itemName || category;
     const warnings: string[] = [];
-    const supabase = createClient();
-    const id = (draftIdRef.current ??= createRecordId());
+    let spend: NewSpend = {
+      ...newSpendIds(),
+      household_id: household.id,
+      user_id: profile.id,
+      who: profile.full_name,
+      amount: numericAmount,
+      category,
+      note: item.trim() || null,
+      jar_id: selectedJar?.id ?? null,
+      expense_date: expenseDate,
+      payment_method: paymentMethod,
+      is_private: isPrivate,
+      is_recurring: isRecurring,
+      receipt_url: null,
+      unit,
+      ask_id: askIdRef.current,
+    };
 
-    // Step 1: save the spend itself. Only a failure here means "not saved".
+    // Step 1: save the spend itself. Without internet it waits on this phone.
+    let balanceUpdated = false;
+    let isWaiting = false;
     try {
-      let receiptPath: string | null = null;
+      checkInternet();
       if (billFile) {
-        const ext = billFile.name.split(".").pop() || "jpg";
-        const path = `${household.id}/${profile.id}/${Date.now()}.${ext}`;
-        const uploaded = await supabase.storage
-          .from("receipts")
-          .upload(path, billFile, { upsert: false })
-          .then((r) => !r.error)
-          .catch(() => false);
-        if (uploaded) receiptPath = path;
-        else warnings.push("The bill photo could not be saved.");
+        const receipt_url = await saveBillPhoto(spend, billFile);
+        spend = { ...spend, receipt_url };
+        if (!receipt_url) warnings.push("The bill photo could not be saved.");
       }
-
-      const { error: saveError } = await supabase.from("expenses").upsert(
-        {
-          id,
-          household_id: household.id,
-          jar_id: selectedJar?.id ?? null,
-          user_id: profile.id,
-          amount: numericAmount,
-          category,
-          note: itemName || null,
-          receipt_url: receiptPath,
-          expense_date: expenseDate,
-          is_recurring: isRecurring,
-          is_private: isPrivate,
-          payment_method: paymentMethod,
-        },
-        { onConflict: "id" }
-      );
-      if (saveError) throw saveError;
-    } catch {
-      setError(
-        "Could not save. Check your internet and tap Save again. It will not be added twice."
-      );
-      setSaving(false);
-      return;
+      balanceUpdated = (await saveSpend(spend, household)).isBalanceRight;
+    } catch (problem) {
+      if (problem instanceof NoInternetError) {
+        const { isKept, isPhotoLost } = await keepSpend(
+          spend,
+          spend.receipt_url ? null : billFile
+        );
+        isWaiting = isKept;
+        if (isPhotoLost) warnings.push("The bill photo could not be kept.");
+      }
+      if (!isWaiting) {
+        setError(
+          "Could not save. Check your internet and tap Save again."
+        );
+        setSaving(false);
+        return;
+      }
     }
 
-    // Step 2: the spend is saved. Problems below are shown as notes, never as "not saved".
+    // Step 2: the spend is safe. Problems below are shown as notes, never as "not saved".
     window.localStorage.setItem(
       `spendli_last_payment_method_${profile.id}`,
       paymentMethod
     );
-    if (askIdRef.current) {
-      // When this fails, the question stays on Home and can be closed there
-      void bigSpends?.close(askIdRef.current, "bought").catch(() => {});
-      askIdRef.current = undefined;
-    }
-
-    let balanceUpdated = false;
-    try {
-      balanceUpdated = await deductPurseForExpense(
-        household,
-        numericAmount,
-        paymentMethod
-      );
-    } catch {
-      // Reported just below
-    }
-    if (!balanceUpdated) {
+    askIdRef.current = undefined;
+    if (!isWaiting && !balanceUpdated) {
       warnings.push("Please check your cash and bank balance.");
     }
-
-    let undoExtras = async () => {};
-    // Price Memory, refill reminders and alerts are seen by the whole family,
-    // so private spends must never reach them.
-    if (!isPrivate) {
-      pushFamilyAlert({
-        householdId: household.id,
-        ...expensePhoneAlert(
-          profile.full_name,
-          numericAmount,
-          category,
-          itemName || null,
-          id
-        ),
-      });
-      try {
-        const undoPantry = await syncPantryCyclesFromPurchase({
-          householdId: household.id,
-          itemNames: [{ name: label, quantity: unit || undefined }],
-          boughtDate: expenseDate,
-        });
-        undoExtras = undoPantry;
-        if (unit || itemName) {
-          const priceId = createRecordId();
-          await recordPriceBookEntry({
-            id: priceId,
-            householdId: household.id,
-            itemName: label,
-            unitLabel: unit || "1 Unit",
-            unitPrice: numericAmount,
-            storeOrNote: label,
-            recordedDate: expenseDate,
-          });
-          undoExtras = async () => {
-            await undoPantry();
-            await supabase
-              .from("price_book_entries")
-              .delete()
-              .eq("id", priceId);
-          };
+    const undoExtras = isWaiting
+      ? async () => {
+          await createClient()
+            .from("price_book_entries")
+            .delete()
+            .eq("id", spend.price_id);
         }
-      } catch {
-        // Only helper data for tips and reminders, so no need to worry the person
-      }
-    }
+      : await afterSpendSaved(spend);
 
     setSaved({
-      id,
+      id: spend.id,
       amount: numericAmount,
-      label,
+      label: spend.note || category,
       paymentMethod,
-      balanceUpdated,
+      // Saving it later takes it from the balance too
+      balanceUpdated: balanceUpdated || isWaiting,
+      isWaiting,
       warnings,
       undoExtras,
     });
@@ -590,6 +546,13 @@ export function AddTab({
     if (!saved || undoing) return;
     setUndoing(true);
     try {
+      if (saved.isWaiting && (await removeWaitingSpend(saved.id))) {
+        setSaved(null);
+        setNotice(
+          `${formatExactAmount(saved.amount)} for ${saved.label} was removed.`
+        );
+        return;
+      }
       const { data, error: deleteError } = await createClient()
         .from("expenses")
         .delete()
@@ -666,9 +629,16 @@ export function AddTab({
               <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#008000]" />
               <div className="min-w-0 flex-1">
                 <p className="break-words text-sm font-medium text-[#000000]">
-                  {formatExactAmount(saved.amount)} for {saved.label} saved
+                  {formatExactAmount(saved.amount)} for {saved.label}{" "}
+                  {stillWaiting ? "is kept on this phone" : "saved"}
                 </p>
-                {saved.balanceUpdated && (
+                {stillWaiting && (
+                  <p className="text-xs font-normal text-[#000000]/75">
+                    No internet now. Spendli saves it by itself when the
+                    internet is back.
+                  </p>
+                )}
+                {saved.balanceUpdated && !stillWaiting && (
                   <p className="text-xs font-normal text-[#000000]/75">
                     Taken from{" "}
                     {saved.paymentMethod === "cash"

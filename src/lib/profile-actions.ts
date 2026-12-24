@@ -2,6 +2,7 @@ import { createClient as createPlainClient } from "@supabase/supabase-js";
 import { authErrorText } from "@/lib/auth-errors";
 import { FriendlyError } from "@/lib/budget-actions";
 import { forgetOtherPhones } from "@/lib/native-notify";
+import { loginKey } from "@/lib/login-id";
 import { createClient } from "@/lib/supabase/client";
 import type { Profile } from "@/types/database";
 
@@ -75,7 +76,7 @@ export async function removePhoto(userId: string) {
 }
 
 /** Logs in on the side, so the real login of this phone is not touched */
-export async function checkPassword(email: string, password: string) {
+export async function checkPassword(login: string, password: string) {
   const side = createPlainClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "",
@@ -88,7 +89,10 @@ export async function checkPassword(email: string, password: string) {
       },
     }
   );
-  const { error } = await side.auth.signInWithPassword({ email, password });
+  const { error } = await side.auth.signInWithPassword({
+    ...loginKey(login),
+    password,
+  });
   if (!error) {
     await side.auth.signOut({ scope: "local" }).catch(() => {});
     return;
@@ -128,10 +132,11 @@ async function clearFolder(bucket: string, folder: string) {
 /** The account and everything this person added. Cannot be undone. */
 export async function deleteMyAccount(
   userId: string,
-  email: string,
-  password: string
+  login: string,
+  /** Null for people who only use Google */
+  password: string | null
 ) {
-  await checkPassword(email, password);
+  if (password !== null) await checkPassword(login, password);
   const db = createClient();
 
   // Photos go first, so be sure that the rest can follow

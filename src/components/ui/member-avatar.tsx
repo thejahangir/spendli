@@ -57,6 +57,7 @@ export function MemberAvatar({
         /* eslint-disable-next-line @next/next/no-img-element */
         <img
           src={member.avatar_url}
+          referrerPolicy="no-referrer"
           alt={rawName}
           className={cn(
             "shrink-0 rounded-full object-cover ring-1 ring-[#DFE3E8]",

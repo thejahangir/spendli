@@ -62,6 +62,7 @@ export function UserAvatarMenu({
             /* eslint-disable-next-line @next/next/no-img-element */
             <img
               src={profile.avatar_url}
+              referrerPolicy="no-referrer"
               alt={profile.full_name}
               className="h-10 w-10 rounded-full object-cover"
             />

@@ -50,7 +50,7 @@ function isIosDevice() {
 }
 
 /** A link opened inside Instagram, Facebook and so on. Nothing installs there. */
-function isInsideOtherApp() {
+export function isInsideOtherApp() {
   const ua = navigator.userAgent;
   if (/FBAN|FBAV|Instagram|Snapchat|\bLine\/|GSA\//.test(ua)) return true;
   return isIosDevice() ? !/Safari\//.test(ua) : /; wv\)/.test(ua);

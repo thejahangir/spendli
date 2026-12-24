@@ -13,7 +13,7 @@ export const ABOUT = {
 };
 
 /** The day the Privacy Policy or Terms of Use last changed */
-export const POLICY_DATE = "16 December 2026";
+export const POLICY_DATE = "24 December 2026";
 
 export interface TextPart {
   title: string;
@@ -92,6 +92,16 @@ export const QUESTIONS: Question[] = [
     ],
     words: "download export excel backup save",
     open: { tab: "reports", label: "Open Month Wise Summary" },
+  },
+  {
+    group: "Money",
+    title: "How do I note money I gave or took?",
+    text: [
+      "Open Udhaar and tap Add. Choose if you gave money, got money, or took things from a shop to pay later. Add part payments as they come, and Spendli shows what is left.",
+      "Everyone in your family sees this page. The other person sees nothing, unless you send them a reminder on WhatsApp.",
+    ],
+    words: "udhaar udhar loan lend borrow khata credit shop debt owe return",
+    open: { tab: "udhaar", label: "Open Udhaar" },
   },
   {
     group: "Family",
@@ -199,14 +209,24 @@ export const QUESTIONS: Question[] = [
     group: "My Account",
     title: "Can I use Spendli on two phones?",
     text: [
-      "Yes. Log in with the same email and password on both. If you change your password, your other phones are logged out.",
+      "Yes. Log in the same way on both. If you change your password, your other phones are logged out.",
     ],
     words: "device tablet computer laptop login",
   },
   {
     group: "My Account",
+    title: "How do I log in with Google?",
+    text: [
+      "Tap Continue with Google and pick your account. The first time, Spendli also asks for your WhatsApp number.",
+      "Had an account with the same email before? Google opens that one. If Google does not open, open Spendli in Chrome or Safari.",
+    ],
+    words: "gmail sign up register create account password",
+  },
+  {
+    group: "My Account",
     title: "I forgot my password. What do I do?",
     text: [
+      "If you use Continue with Google, you have no Spendli password. Just tap that button again.",
       "On the Log In page, tap Forgot password? and enter your email. Open the link we send you on the same phone, and choose a new password.",
     ],
     words: "reset login cannot",
@@ -215,9 +235,11 @@ export const QUESTIONS: Question[] = [
     group: "My Account",
     title: "Does it work without internet?",
     text: [
-      "You need internet to save a spend or see what your family added. In Shopping List, your ticks are kept on your phone if the internet is weak, and saved when it is back.",
+      "You can still add a spend. It is kept on your phone, and saved by itself when the internet is back and Spendli is open. Until then your family does not see it. Ticks in Shopping List are kept in the same way.",
+      "You need internet for everything else, like reading a bill photo or seeing what your family added. Open Spendli with internet a few times first, so your phone can keep the app.",
     ],
-    words: "offline network",
+    words: "offline network waiting signal",
+    open: { tab: "add", label: "Open Add Spend" },
   },
   {
     group: "My Account",
@@ -232,6 +254,21 @@ export const QUESTIONS: Question[] = [
 
 /** The newest first. Add to the top when something changes. */
 export const WHATS_NEW: { date: string; title: string; text: string }[] = [
+  {
+    date: "24 December 2026",
+    title: "Continue with Google",
+    text: "Create an account or log in with one tap. There is no new password to remember.",
+  },
+  {
+    date: "24 December 2026",
+    title: "Add a spend without internet",
+    text: "It is kept on your phone, and saved by itself when the internet is back and Spendli is open.",
+  },
+  {
+    date: "24 December 2026",
+    title: "Udhaar",
+    text: "Note the money you gave or took, and what you have to pay a shop. Spendli shows what is left and helps you send a kind reminder.",
+  },
   {
     date: "17 December 2026",
     title: "More room on your phone",
@@ -359,6 +396,7 @@ export const PRIVACY: TextPart[] = [
     text: [
       "Your name, email, WhatsApp number and photo.",
       "What you and your family add: spends, replies to spends, budgets, bills, helper records, lists, prices and bill photos.",
+      "What you write in Udhaar: names of people and shops, their phone number if you add it, amounts, dates and notes. Your whole family can see it.",
       "How you use Spendli: which pages you open and for how long, your country, the kind of phone and browser, and errors that happen.",
     ],
   },
@@ -381,6 +419,7 @@ export const PRIVACY: TextPart[] = [
   {
     title: "Other services that help us",
     text: [
+      "If you use Continue with Google, Google tells us your name, email and photo. It does not see what you add to Spendli.",
       "Supabase keeps your data and bill photos. Vercel runs the app and counts page visits. Alerts come through the alert service of your phone or browser.",
       "Their computers may be outside India.",
     ],
@@ -389,6 +428,8 @@ export const PRIVACY: TextPart[] = [
     title: "What stays on your phone",
     text: [
       "Your language, light or dark look, small choices like these, and the name and email of who logged in last. Tap Not you? on the Log In page to clear the name and email.",
+      "So that you can add a spend without internet, your phone also keeps your name, your family's budgets and balance, and the latest spends. They are cleared when you log out.",
+      "Spends that wait for the internet, with their bill photos, stay on your phone until they are saved or you remove them.",
     ],
   },
   {

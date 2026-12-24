@@ -9,13 +9,17 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
 import { deleteMyAccount } from "@/lib/profile-actions";
 
 interface DeleteAccountDialogProps {
   userId: string;
-  email: string;
+  /** The email or mobile number they log in with */
+  login: string;
+  /** False for people who only use Google */
+  withPassword: boolean;
   familyName: string;
   /** Nobody else is in the family, so the family's records go too */
   alone: boolean;
@@ -24,10 +28,14 @@ interface DeleteAccountDialogProps {
   onDeleted: () => Promise<void>;
 }
 
+/** Typed by people who have no password */
+const WORD = "DELETE";
+
 /** Deleting cannot be taken back, so it asks for the password */
 export function DeleteAccountDialog({
   userId,
-  email,
+  login,
+  withPassword,
   familyName,
   alone,
   onOpenReports,
@@ -41,11 +49,13 @@ export function DeleteAccountDialog({
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!password) {
-      setError("Please enter your password.");
+    if (withPassword ? !password : password.trim().toUpperCase() !== WORD) {
+      setError(
+        withPassword ? "Please enter your password." : `Please type ${WORD}.`
+      );
       return;
     }
-    if (await save(() => deleteMyAccount(userId, email, password))) {
+    if (await save(() => deleteMyAccount(userId, login, withPassword ? password : null))) {
       await onDeleted();
     }
   }
@@ -93,24 +103,40 @@ export function DeleteAccountDialog({
             type="text"
             name="email"
             autoComplete="username"
-            value={email}
+            value={login}
             readOnly
             hidden
           />
           <div className="space-y-1.5">
             <Label htmlFor="delete-password">
-              Enter your password to go on
+              {withPassword
+                ? "Enter your password to go on"
+                : `Type ${WORD} to go on`}
             </Label>
-            <PasswordInput
-              id="delete-password"
-              autoComplete="current-password"
-              value={password}
-              disabled={saving}
-              onChange={(e) => {
-                setPassword(e.target.value);
-                setError(null);
-              }}
-            />
+            {withPassword ? (
+              <PasswordInput
+                id="delete-password"
+                autoComplete="current-password"
+                value={password}
+                disabled={saving}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  setError(null);
+                }}
+              />
+            ) : (
+              <Input
+                id="delete-password"
+                autoComplete="off"
+                autoCapitalize="characters"
+                value={password}
+                disabled={saving}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  setError(null);
+                }}
+              />
+            )}
           </div>
           <ErrorNote text={error} />
           <div className="grid grid-cols-2 gap-3">
