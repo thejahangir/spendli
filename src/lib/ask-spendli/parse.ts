@@ -34,6 +34,7 @@ const PAGES: Array<[RegExp, AskPage]> = [
   [/\b(upcoming bills?|forecast)\b/, "forecast"],
   [/\b(budgets?|jars?|goals?)\b/, "jars"],
   [/\b(helpers?|monthly pay(ments?)?|vendors?)\b/, "vendors"],
+  [/\b(udhaa?r|khata|lent|borrowed)\b/, "udhaar"],
   [/\bbring home\b/, "market"],
   [/\bshopping list\b/, "shopping"],
   [/\b(past months?|month ?-?wise( summary)?|reports?|history)\b/, "reports"],

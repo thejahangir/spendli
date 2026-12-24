@@ -334,6 +334,39 @@ export interface SpendAskAnswer {
   created_at: string;
 }
 
+export type UdhaarKind = "gave" | "got" | "credit";
+export type UdhaarPlace = PaymentMethod | "none";
+
+/** Somebody the family gave money to or took it from, or a shop khata */
+export interface UdhaarPerson {
+  id: string;
+  household_id: string;
+  name: string;
+  phone: string | null;
+  kind: "person" | "shop";
+  /** Above zero: they have to give us. Below zero: we have to give them. */
+  balance: number;
+  due_on: string | null;
+  changed_at: string;
+  created_at: string;
+}
+
+export interface UdhaarEntry {
+  id: string;
+  household_id: string;
+  person_id: string;
+  /** credit = things taken from a shop, to pay later */
+  kind: UdhaarKind;
+  amount: number;
+  /** none = the cash and bank balance stays the same */
+  place: UdhaarPlace;
+  happened_on: string;
+  note: string | null;
+  expense_id: string | null;
+  added_by: string | null;
+  created_at: string;
+}
+
 export interface SpendReply {
   id: string;
   expense_id: string;

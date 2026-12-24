@@ -1,4 +1,7 @@
-const CACHE_NAME = "spendli-shell-v11";
+const CACHE_NAME = "spendli-shell-v12";
+// The code of the app, so it also opens without internet
+const CODE_CACHE = "spendli-code";
+const MOST_CODE_FILES = 150;
 // Holds a shared picture until the app has read it, see src/lib/opening.ts
 const SHARED_CACHE = "spendli-shared";
 const SHARED_PICTURE = "/shared-picture";
@@ -24,7 +27,7 @@ self.addEventListener("activate", (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((key) => key !== CACHE_NAME && key !== SHARED_CACHE)
+          .filter((key) => ![CACHE_NAME, CODE_CACHE, SHARED_CACHE].includes(key))
           .map((oldKey) => caches.delete(oldKey))
       )
     )
@@ -184,6 +187,31 @@ async function takeSharedPicture(request) {
   return Response.redirect("/?open=shared", 303);
 }
 
+/**
+ * These files never change: a new version of Spendli has new names. While it is
+ * being built (next dev) they do change, but then they are not "immutable".
+ */
+async function takeCode(request) {
+  const cache = await caches.open(CODE_CACHE);
+  const kept = await cache.match(request);
+  if (kept) return kept;
+  const response = await fetch(request);
+  if (
+    response.ok &&
+    (response.headers.get("Cache-Control") || "").includes("immutable")
+  ) {
+    const copy = response.clone();
+    void (async () => {
+      await cache.put(request, copy);
+      // The oldest are first, and belong to old versions
+      const files = await cache.keys();
+      const extra = files.slice(0, Math.max(0, files.length - MOST_CODE_FILES));
+      await Promise.all(extra.map((file) => cache.delete(file)));
+    })().catch(() => {});
+  }
+  return response;
+}
+
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (
@@ -195,8 +223,17 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   if (event.request.method !== "GET") return;
+  if (
+    url.origin === self.location.origin &&
+    url.pathname.startsWith("/_next/static/") &&
+    url.hostname !== "localhost" &&
+    url.hostname !== "127.0.0.1"
+  ) {
+    event.respondWith(takeCode(event.request));
+    return;
+  }
 
-  // Never intercept API calls, cross-origin requests, or Next.js dev/static chunks
+  // Never intercept API calls, cross-origin requests, or the rest of Next.js
   if (
     url.origin !== self.location.origin ||
     url.pathname.startsWith("/api/") ||

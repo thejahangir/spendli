@@ -262,6 +262,7 @@ export const PAGE_NAMES: Record<string, string> = {
   add: "Add Spend",
   jars: "Monthly Budgets",
   vendors: "Monthly Payments",
+  udhaar: "Udhaar",
   shopping: "Shopping List",
   market: "Bring Home",
   reports: "Month Wise Summary",

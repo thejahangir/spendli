@@ -33,6 +33,8 @@ function Question({
 
 interface LogOutDialogProps {
   unsaved: boolean;
+  /** Spends that wait for the internet */
+  waiting: number;
   /** False when it did not work */
   onLogOut: () => Promise<boolean>;
   onClose: () => void;
@@ -40,6 +42,7 @@ interface LogOutDialogProps {
 
 export function LogOutDialog({
   unsaved,
+  waiting,
   onLogOut,
   onClose,
 }: LogOutDialogProps) {
@@ -66,6 +69,8 @@ export function LogOutDialog({
     >
       <p>
         {unsaved && "The changes you did not save will be lost. "}
+        {waiting > 0 &&
+          `${waiting === 1 ? "1 spend is" : `${waiting} spends are`} still waiting for the internet. They are saved only after you log in on this phone again. `}
         Family alerts will stop here too. Your other phones stay logged in.
       </p>
       <ErrorNote text={error} />

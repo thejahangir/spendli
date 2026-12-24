@@ -21,16 +21,23 @@ import type {
   PaymentMethod,
   Profile,
   ShoppingItem,
+  UdhaarPerson,
   Vendor,
 } from "@/types/database";
 import { getCheckInOptions, type CheckInOption } from "@/lib/check-in-options";
-import { deductPurseForExpense } from "@/lib/household-actions";
+import {
+  checkInternet,
+  newSpendIds,
+  NoInternetError,
+  saveSpend,
+  type NewSpend,
+} from "@/lib/save-spend";
+import { isUdhaarLate, lateText, sortUdhaar } from "@/lib/udhaar";
+import { keepSpend } from "@/lib/waiting-spends";
 import { getCategoryTheme } from "@/lib/category-theme";
 import { getUpcomingRefillItems } from "@/lib/smart-saving-helpers";
 import { formatCurrency, getTodayIso } from "@/lib/utils";
-import { createRecordId } from "@/lib/add-spend-helpers";
 import { expensePhoneAlert, pushFamilyAlert } from "@/lib/native-notify";
-import { createClient } from "@/lib/supabase/client";
 import { AskNote } from "@/components/big-spends/ask-note";
 import { useBigSpends } from "@/components/big-spends/big-spends-provider";
 import { FirstStepsCard } from "@/components/first-steps-card";
@@ -73,6 +80,7 @@ export type AppTabId =
   | "forecast"
   | "jars"
   | "vendors"
+  | "udhaar"
   | "shopping"
   | "market"
   | "reports"
@@ -88,6 +96,7 @@ interface HomeTabProps {
   monthExpenses: Expense[];
   recentExpenses: Expense[];
   vendors: Vendor[];
+  udhaar: UdhaarPerson[];
   shoppingList: ShoppingItem[];
   marketRequests: MarketRequest[];
   billViews: BillView[];
@@ -113,6 +122,7 @@ export function HomeTab({
   monthExpenses,
   recentExpenses,
   vendors,
+  udhaar,
   shoppingList,
   marketRequests,
   billViews,
@@ -204,43 +214,56 @@ export function HomeTab({
     }
 
     const { label, category, item, jarId } = checkInOption;
-    const note = item || `Evening check-in (${label})`;
+    const spend: NewSpend = {
+      ...newSpendIds(),
+      household_id: household.id,
+      user_id: profile.id,
+      who: profile.full_name,
+      amount: amt,
+      category,
+      note: item || `Evening check-in (${label})`,
+      jar_id: jarId || null,
+      expense_date: todayIso,
+      payment_method: checkInPurse,
+      is_private: false,
+      is_recurring: false,
+      receipt_url: null,
+      unit: "",
+    };
 
     setSavingCheckIn(true);
     setCheckInError(null);
-    const spendId = createRecordId();
     try {
-      const { error } = await createClient().from("expenses").insert({
-        id: spendId,
-        household_id: household.id,
-        jar_id: jarId,
-        user_id: profile.id,
-        amount: amt,
-        category,
-        note,
-        expense_date: todayIso,
-        is_recurring: false,
-        is_private: false,
-        payment_method: checkInPurse,
+      checkInternet();
+      await saveSpend(spend, household);
+      pushFamilyAlert({
+        householdId: household.id,
+        ...expensePhoneAlert(
+          profile.full_name,
+          amt,
+          category,
+          spend.note,
+          spend.id
+        ),
       });
-      if (error) throw error;
-    } catch {
-      setCheckInError(
-        "Could not save this spend. Please check your internet and try again."
-      );
-      setSavingCheckIn(false);
-      return;
+    } catch (problem) {
+      // Without internet it waits on this phone
+      const isKept =
+        problem instanceof NoInternetError &&
+        (await keepSpend(spend, null)).isKept;
+      if (!isKept) {
+        setCheckInError(
+          "Could not save this spend. Please check your internet and try again."
+        );
+        setSavingCheckIn(false);
+        return;
+      }
     }
 
     // Saved: close now so a slow refresh can never lead to a second entry
     dismissCheckInToday();
     setCheckInOption(null);
-    pushFamilyAlert({
-      householdId: household.id,
-      ...expensePhoneAlert(profile.full_name, amt, category, note, spendId),
-    });
     try {
-      await deductPurseForExpense(household, amt, checkInPurse);
       await onRefresh();
     } finally {
       setSavingCheckIn(false);
@@ -320,6 +343,7 @@ export function HomeTab({
   );
   const fullBudgets = budgetsByFullness.filter((b) => b.pct > 85);
   const fullest = fullBudgets[0];
+  const lateUdhaar = sortUdhaar(udhaar.filter(isUdhaarLate));
 
   const askNotes = (asks: typeof openAsks) =>
     asks.map((ask) => ({
@@ -387,6 +411,24 @@ export function HomeTab({
                     : onNavigateTab("jars")
                 }
                 onClose={() => closeAlert("jars", fullBudgets.length)}
+              />
+            ),
+          },
+        ]
+      : []),
+    ...(lateUdhaar.length > (closedAlerts.udhaar ?? 0)
+      ? [
+          {
+            key: "late-udhaar",
+            node: (
+              <WarningNote
+                text={
+                  lateUdhaar.length === 1
+                    ? lateText(lateUdhaar[0])
+                    : `${lateUdhaar.length} udhaar are past their date`
+                }
+                onOpen={() => onNavigateTab("udhaar")}
+                onClose={() => closeAlert("udhaar", lateUdhaar.length)}
               />
             ),
           },

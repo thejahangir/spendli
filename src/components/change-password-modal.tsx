@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
+import { loginOf } from "@/lib/login-id";
 import { checkPassword, saveNewPassword } from "@/lib/profile-actions";
 import { createClient } from "@/lib/supabase/client";
 
@@ -49,7 +50,7 @@ function PasswordForm({
   onBusy: (busy: boolean) => void;
   onClose: () => void;
 }) {
-  const [email, setEmail] = useState("");
+  const [login, setLogin] = useState("");
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState({ first: "", again: "" });
   const [done, setDone] = useState<string | null>(null);
@@ -60,7 +61,9 @@ function PasswordForm({
   useEffect(() => {
     createClient()
       .auth.getSession()
-      .then(({ data }) => setEmail(data.session?.user.email ?? ""));
+      .then(({ data }) =>
+        setLogin(data.session ? loginOf(data.session.user) : "")
+      );
   }, []);
 
   async function submit(e: FormEvent) {
@@ -74,7 +77,7 @@ function PasswordForm({
     }
     onBusy(true);
     await save(async () => {
-      await checkPassword(email, current);
+      await checkPassword(login, current);
       const { othersOut } = await saveNewPassword(next.first);
       setDone(
         othersOut
@@ -106,10 +109,10 @@ function PasswordForm({
     <form noValidate onSubmit={submit} className="mt-3 space-y-4">
       {/* So the phone remembers the new password for the right account */}
       <input
-        type="email"
+        type="text"
         name="email"
         autoComplete="username"
-        value={email}
+        value={login}
         readOnly
         hidden
       />

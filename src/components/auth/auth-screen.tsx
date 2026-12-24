@@ -1,10 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { AuthLayout } from "@/components/auth/auth-layout";
-import { CheckEmail, type SentEmail } from "@/components/auth/check-email";
+import { CheckEmail } from "@/components/auth/check-email";
+import { EnterCode, type SentCode } from "@/components/auth/enter-code";
 import { ForgotForm } from "@/components/auth/forgot-form";
+import { GoogleButton } from "@/components/auth/google-button";
 import { LoginForm } from "@/components/auth/login-form";
+import { PolicyLine } from "@/components/auth/policy-line";
 import { SignupForm, type NewAccount } from "@/components/auth/signup-form";
 import { Collapse } from "@/components/ui/collapse";
 import { readJoinCode } from "@/lib/family";
@@ -13,9 +17,10 @@ import {
   readLastLogin,
   type LastLogin,
 } from "@/lib/last-login";
+import { isPhoneLogin, showLogin, useLoginWays } from "@/lib/login-id";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 
-type View = "login" | "signup" | "forgot" | "sent";
+type View = "login" | "signup" | "forgot" | "sent" | "code";
 
 const TABS = [
   { view: "login", label: "Log In" },
@@ -24,44 +29,54 @@ const TABS = [
 
 interface AuthScreenProps {
   onAuthSuccess: () => void;
+  /** Logged in with a code by SMS, to choose a new password */
+  onResetByPhone: () => void;
   /** The link in the "Forgot password" email did not work */
   resetFailed?: boolean;
+  /** Came back from Google without being logged in */
+  googleFailed?: boolean;
   /** Just now, from My Profile */
   accountDeleted?: boolean;
 }
 
 export function AuthScreen({
   onAuthSuccess,
+  onResetByPhone,
   resetFailed,
+  googleFailed,
   accountDeleted,
 }: AuthScreenProps) {
+  const ways = useLoginWays();
   const [invited] = useState(() => Boolean(readJoinCode()));
   const [last, setLast] = useState<LastLogin | null>(readLastLogin);
   // Opened from a family invite link, so this is most likely a new person
   const [view, setView] = useState<View>(invited && !last ? "signup" : "login");
-  const [email, setEmail] = useState(last?.email ?? "");
+  const [email, setEmail] = useState(last ? showLogin(last.login) : "");
   const [account, setAccount] = useState<NewAccount>({
     step: 1,
     name: "",
     phone: "",
     email: "",
     password: "",
+    codeBy: "email",
   });
-  const [sent, setSent] = useState<SentEmail | null>(null);
+  // Where the "Forgot password" link went
+  const [linkTo, setLinkTo] = useState("");
+  const [sent, setSent] = useState<SentCode | null>(null);
 
   useEffect(() => {
     if (resetFailed) setView("forgot");
   }, [resetFailed]);
 
-  function logInWith(address: string) {
-    if (address !== last?.email) setLast(null);
-    setEmail(address);
+  function logInWith(login: string) {
+    if (login !== last?.login) setLast(null);
+    setEmail(login && showLogin(login));
     setView("login");
   }
 
-  function waitFor(next: SentEmail) {
+  function askCode(next: SentCode) {
     setSent(next);
-    setView("sent");
+    setView("code");
   }
 
   const firstName = last?.name.trim().split(/\s+/)[0];
@@ -70,6 +85,7 @@ export function AuthScreen({
     signup: "Create your account",
     forgot: "Forgot your password?",
     sent: "Check your email",
+    code: "Enter your code",
   }[view];
   const tabbed = view === "login" || view === "signup";
 
@@ -80,6 +96,15 @@ export function AuthScreen({
           Setup needed: add NEXT_PUBLIC_SUPABASE_URL and
           NEXT_PUBLIC_SUPABASE_ANON_KEY to .env.local, and run the files in
           supabase/migrations.
+        </p>
+      )}
+
+      {googleFailed && (
+        <p
+          role="alert"
+          className="mb-4 rounded-xl border border-[#ff0054]/40 bg-[#ff0054]/5 p-3 text-center text-sm font-medium text-[#ff0054]"
+        >
+          Google did not log you in. Please try again.
         </p>
       )}
 
@@ -133,23 +158,48 @@ export function AuthScreen({
             setEmail("");
           }}
           onForgot={() => setView("forgot")}
-          onNotConfirmed={(address) =>
-            waitFor({ kind: "confirm", email: address, justNow: false })
+          onNotConfirmed={(login) =>
+            askCode({ kind: "confirm", login, justNow: false })
           }
           onDone={onAuthSuccess}
         />
+        <p className="-mb-3 mt-1 flex justify-center gap-6 text-xs font-medium text-[#390099]">
+          <Link href="/privacy" className="py-3">
+            Privacy Policy
+          </Link>
+          <Link href="/terms" className="py-3">
+            Terms of Use
+          </Link>
+        </p>
       </Collapse>
 
       <Collapse open={view === "signup"}>
-        <SignupForm
-          value={account}
-          onChange={(change) => setAccount((now) => ({ ...now, ...change }))}
-          onLogIn={logInWith}
-          onConfirm={(address) =>
-            waitFor({ kind: "confirm", email: address, justNow: true })
-          }
-          onDone={onAuthSuccess}
-        />
+        {ways === null ? (
+          <p role="status" className="pt-5 text-center text-sm">
+            One moment...
+          </p>
+        ) : ways !== "failed" && ways.google ? (
+          // Google has checked the email already. The rest is asked afterwards.
+          <div className="space-y-4 pt-5 text-center">
+            <p className="text-sm">
+              Use your Google account. There is no new password to remember.
+            </p>
+            <GoogleButton />
+            <p className="text-xs">
+              <PolicyLine />
+            </p>
+          </div>
+        ) : (
+          <SignupForm
+            value={account}
+            onChange={(change) => setAccount((now) => ({ ...now, ...change }))}
+            onLogIn={logInWith}
+            onConfirm={(login) =>
+              askCode({ kind: "confirm", login, justNow: true })
+            }
+            onDone={onAuthSuccess}
+          />
+        )}
       </Collapse>
 
       <Collapse open={view === "forgot"}>
@@ -157,18 +207,34 @@ export function AuthScreen({
           email={email}
           linkFailed={Boolean(resetFailed)}
           onEmail={setEmail}
-          onSent={(address) =>
-            waitFor({ kind: "reset", email: address, justNow: true })
-          }
-          onBack={() => logInWith(email)}
+          onSent={(login) => {
+            if (isPhoneLogin(login)) {
+              askCode({ kind: "reset", login, justNow: true });
+              return;
+            }
+            setLinkTo(login);
+            setView("sent");
+          }}
+          onBack={() => setView("login")}
         />
       </Collapse>
 
       <Collapse open={view === "sent"}>
-        {sent && (
+        {linkTo && (
           <CheckEmail
+            key={linkTo}
+            email={linkTo}
+            onChangeEmail={() => setView("forgot")}
+            onLogIn={() => logInWith(linkTo)}
+          />
+        )}
+      </Collapse>
+
+      <Collapse open={view === "code"}>
+        {sent && (
+          <EnterCode
             sent={sent}
-            onChangeEmail={() => {
+            onChangeLogin={() => {
               if (sent.kind === "reset") setView("forgot");
               // Typed under "Create Account" a moment ago, or at login
               else if (sent.justNow) setView("signup");
@@ -177,8 +243,7 @@ export function AuthScreen({
                 setView("login");
               }
             }}
-            onLogIn={() => logInWith(sent.email)}
-            onDone={onAuthSuccess}
+            onDone={sent.kind === "reset" ? onResetByPhone : onAuthSuccess}
           />
         )}
       </Collapse>

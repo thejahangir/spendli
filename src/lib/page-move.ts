@@ -7,6 +7,7 @@ const ORDER: AppTabId[] = [
   "add",
   "jars",
   "vendors",
+  "udhaar",
   "shopping",
   "market",
   "reports",

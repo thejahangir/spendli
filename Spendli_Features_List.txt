@@ -5,19 +5,18 @@ Simple Household Expense, Budget, Shopping & Saving Platform
 
 1. GETTING STARTED & FAMILY HOME SETUP
 ------------------------------------------------------------------------
-- Log In and Create Account: Each family member has their own account and
-  password.
-  * Remembers You: The page says "Welcome back" with your name and email, so
-    you only type your password. Tap "Not you?" if it is someone else. Spendli
-    never keeps your password there, but your phone can save it and fill it in.
-  * Two Short Steps: A new account asks for your name and WhatsApp number
-    first, then your email and password. A tick shows when the password is long
-    enough.
+- Log In and Create Account: Each family member has their own account.
+  * Continue with Google: Make an account or log in with one tap. There is no
+    new password to remember. The first time, Spendli asks for your WhatsApp
+    number, so your family can reach you.
+  * Email and Password: People who made an account that way still log in like
+    before. If they use Google with the same email, the same account opens.
+  * Remembers You: The page says "Welcome back" with your name and login, so
+    you only type your password or tap the Google button. Tap "Not you?" if it
+    is someone else. Spendli never keeps your password there, but your phone can
+    save it and fill it in.
   * Help With Mistakes: Each mistake is shown under its own box. Spendli spots
     slips like "gmial.com", and tells you when Caps Lock is on.
-  * Check Your Email: After making an account, you see which email the link
-    went to. Send it again or change the email if it was wrong.
-  * Already Have an Account? Spendli tells you, and takes you to Log In.
   * What Spendli Does: New people see a short introduction: where the money
     goes, bills on time, and one shopping list for the family, with
     real photos that change by themselves. You can also swipe them.
@@ -31,7 +30,10 @@ Simple Household Expense, Budget, Shopping & Saving Platform
   into it, and the app opens up from the middle. If the internet is slow, it
   tells you.
 - Install on Phone & Desktop: Can be added directly to your phone's
-  home screen like a regular mobile app, with offline banner support.
+  home screen like a regular mobile app.
+- Opens Without Internet: No signal in the market? Spendli still opens on your
+  phone and shows Add Spend, so you can write down what you paid. Open it with
+  internet a few times first, so your phone can keep the app.
 - Asks You to Install on Phones: When you open Spendli in a phone browser, a
   full screen page asks you to install it and says why it helps.
   * On most Android phones, one tap on Install Spendli is enough. On iPhone, or
@@ -77,11 +79,13 @@ Simple Household Expense, Budget, Shopping & Saving Platform
     close it for today.
   * Budgets Almost Used Up: In red, with the name of the budget. It can be
     closed for today too.
+  * Late Udhaar: In red, when someone was to give you money by a date, or you
+    were to give them, and the date has passed. Tap it to open Udhaar.
   * Big Spends: Someone asks the family before buying something big.
   * Evening Check-In: After 5 PM, asks "Did you spend anything today?"
     only if you have not added a spend that day. Shows the 3 things your
     family spends on most often, with the last amount already filled in,
-    or tap "No Spend Today". Tells you if a spend could not be saved.
+    or tap "No Spend Today". Works without internet too.
   * Bills Due Soon: Reminds you of a bill or subscription before it is due.
     You choose how many days before. Tap it to open the bill.
   * Was This Your Bill?: If someone adds a spend that looks like one of your
@@ -156,8 +160,17 @@ Simple Household Expense, Budget, Shopping & Saving Platform
   Before that it waits at the end of the page, so it does not cover anything.
 - Clear Message After Saving: Shows what was saved, with "Undo" and "Add
   another". Undo also puts the money back in your cash or bank balance.
-- No Double Entries: If the internet drops while saving, you can safely
-  tap Save again. The spend is not added twice.
+- No Internet? No Problem: Save as usual. The spend is kept on your phone, with
+  its bill photo, and saved by itself when the internet is back and Spendli is
+  open.
+  * A note at the top says how many spends are waiting. Tap "See" to look at
+    them, remove one, or try again right away.
+  * Until they are saved, your family does not see them and your balance stays
+    the same.
+  * If you log out while a spend is waiting, Spendli tells you first.
+  * Reading a bill photo still needs internet. You can type the details.
+- No Double Entries: If the internet drops while saving, the spend is still
+  added only once.
 - Private Means Private: Private spends never show in the family's Price
   Memory, refill reminders, or alerts.
 - Automatic Updates: Saving a shared spend updates your balance, budgets,
@@ -434,11 +447,13 @@ Simple Household Expense, Budget, Shopping & Saving Platform
     Spendli on this phone, or come back to it after a minute. Tap Show to see
     them.
   * Password: Shows the email you log in with. Changing the password asks for
-    your current one first, and logs out your other phones.
+    your current one first, and logs out your other phones. People who use
+    Google have no password here.
   * Log Out: Asks you first. Family alerts stop on that phone too.
   * Delete My Account: Deletes your details and everything you added. It tells
-    you what will go, offers a copy first, and asks for your password. If you
-    are the last one in the family, the family's records go too.
+    you what will go, offers a copy first, and asks for your password. If you use
+    Google, you type the word DELETE. If you are the last one in the family, the
+    family's records go too.
   * Safe from Copycat Pages: No other website can show Spendli inside its own
     page to trick you into tapping something.
   * Private Bill Photos: The photo of a Private Pocket spend can be opened only
@@ -528,14 +543,15 @@ Simple Household Expense, Budget, Shopping & Saving Platform
     the top.
   * Our Promise: No ads, we never sell your data, and Private Pocket is only
     for you.
-  * Common Questions: 21 answers under Money, Family, Bills & Alerts and My
+  * Common Questions: 23 answers under Money, Family, Bills & Alerts and My
     Account. Search with a word like "password". Many answers have a button
     that opens the right page. No answer? Ask us on WhatsApp.
   * What You Can Do: A small picture button for each part of the app.
   * What's New: A short list of the latest changes, with dates.
   * Privacy Policy and Terms of Use: In simple words, with the main points first
     and buttons to jump to any part. New people can also read them while
-    creating an account.
+    creating an account. Both also have their own web page (/privacy and /terms)
+    that opens without logging in.
   * Share Spendli: Tell a friend on WhatsApp. They do not see your family.
   * Install App: Put Spendli on your home screen. If your phone does not ask by
     itself, the steps are shown.
@@ -546,6 +562,33 @@ Simple Household Expense, Budget, Shopping & Saving Platform
   Close it and it stays closed. It also stays in the bell list until it
   ends. Phones with alerts on also get it as a normal phone alert, even when
   Spendli is closed.
+
+
+13. UDHAAR (MONEY GIVEN, MONEY TAKEN & SHOP KHATA)
+------------------------------------------------------------------------
+- Who Has to Pay Whom: Two clear amounts at the top: "You will get" and "You
+  have to give". Below are the names, with the nearest date first. Find it in
+  the menu.
+- Three Ways to Add: "I gave money", "I got money", or "Took things, pay later"
+  for the shop where you pay at the end of the month.
+- Part Payments: Add each payment as it comes. Spendli shows how much is left,
+  and one tap fills in all of it.
+- Your Balance Stays Right: Choose cash or bank, and your balance goes up or
+  down. For old udhaar, choose "Do not change".
+- Udhaar Is Not a Spend: Money you lend does not use up your budget. When you pay
+  a shop, you can add it as a spend in the right budget. Turn that off if you
+  added those things before.
+- A Date to Settle: Pick a day if you like. When it has passed, it shows in red
+  here and on Home.
+- Kind Reminder: Send a polite WhatsApp message with the amount left.
+- What Happened: Tap a name to see every payment, with the date and who in the
+  family added it. Remove a wrong one and your balance is corrected.
+- Settled: When nothing is left, the name moves to a closed list at the bottom.
+- Delete a Name: Spendli asks first and gives you 5 seconds to undo. Your spends
+  and balance stay as they are.
+- Seen by Your Family: Everyone in your family sees this page. The other person
+  or shop does not.
+
 
 FOR THE OWNER: SUPER ADMIN (on a computer)
 ------------------------------------------------------------------------

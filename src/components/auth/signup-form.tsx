@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Fragment,
   useEffect,
   useId,
   useRef,
@@ -16,12 +15,8 @@ import {
   useAuthCall,
   wrongBox,
 } from "@/components/auth/parts";
-import {
-  POLICIES,
-  PolicyDialog,
-  type Policy,
-} from "@/components/about/policy-text";
-import { ErrorNote } from "@/components/budgets/parts";
+import { PolicyLine } from "@/components/auth/policy-line";
+import { ErrorNote, Pill } from "@/components/budgets/parts";
 import {
   PasswordHint,
   SHORTEST_PASSWORD,
@@ -34,6 +29,7 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { authErrorText } from "@/lib/auth-errors";
 import { emailProblem } from "@/lib/email";
+import { loginKey, useLoginWays } from "@/lib/login-id";
 import { readPhone } from "@/lib/phone-number";
 import { createClient } from "@/lib/supabase/client";
 
@@ -44,6 +40,8 @@ export interface NewAccount {
   phone: string;
   email: string;
   password: string;
+  /** Where the code goes, and what they log in with later */
+  codeBy: "email" | "phone";
 }
 
 const BOX_IDS = {
@@ -58,9 +56,10 @@ type Box = keyof typeof BOX_IDS;
 interface SignupFormProps {
   value: NewAccount;
   onChange: (change: Partial<NewAccount>) => void;
-  /** This email already has an account */
-  onLogIn: (email: string) => void;
-  onConfirm: (email: string) => void;
+  /** This email or number already has an account */
+  onLogIn: (login: string) => void;
+  /** A code was sent there */
+  onConfirm: (login: string) => void;
   onDone: () => void;
 }
 
@@ -76,15 +75,22 @@ export function SignupForm({
   const [wrong, setWrong] = useState<Partial<Record<Box, string>>>({});
   const [taken, setTaken] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [reading, setReading] = useState<Policy | null>(null);
   const { busy, call } = useAuthCall();
+  const ways = useLoginWays();
+  const phoneReady = ways !== null && ways !== "failed" && ways.phone;
+  const emailCode = ways !== null && ways !== "failed" && ways.emailCode;
+  const byPhone = phoneReady && value.codeBy === "phone";
+  const fullPhone = readPhone(phone);
+  const login = byPhone ? (fullPhone ?? "").replace(/\s/g, "") : email.trim();
 
   const lastStep = useRef(step);
   useEffect(() => {
     if (lastStep.current === step) return;
     lastStep.current = step;
-    focusField(step === 2 ? BOX_IDS.email : BOX_IDS.name);
-  }, [step]);
+    if (step === 1) focusField(BOX_IDS.name);
+    // By phone there is no email box
+    else focusField(byPhone ? BOX_IDS.password : BOX_IDS.email);
+  }, [step, byPhone]);
 
   function change(box: Box, text: string) {
     onChange({ [box]: text });
@@ -104,7 +110,6 @@ export function SignupForm({
   function submit(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    const fullPhone = readPhone(phone);
     if (step === 1) {
       const stopped = stopAt([
         ["name", name.trim() ? null : "Please enter your name."],
@@ -120,7 +125,7 @@ export function SignupForm({
     }
 
     const stopped = stopAt([
-      ["email", emailProblem(email)],
+      ["email", byPhone ? null : emailProblem(email)],
       [
         "password",
         password.length < SHORTEST_PASSWORD
@@ -130,19 +135,18 @@ export function SignupForm({
     ]);
     if (stopped) return;
 
-    const address = email.trim();
-    let next = () => onConfirm(address);
+    let next = () => onConfirm(login);
     void call(
       async () => {
         const { data, error: problem } = await createClient().auth.signUp({
-          email: address,
+          ...loginKey(login),
           password,
           options: {
             data: { full_name: name.trim(), phone_number: fullPhone },
           },
         });
         if (data.session) next = onDone;
-        // Supabase does not call it an error when the email is in use
+        // Supabase does not call it an error when it is in use already
         else if (data.user?.identities?.length === 0) {
           next = () => setTaken(true);
         }
@@ -151,7 +155,7 @@ export function SignupForm({
       (problem) => {
         if (!problem) return next();
         const text = authErrorText(problem);
-        if (/already_exists|email_exists/.test(problem.code ?? "")) {
+        if (/already_exists|email_exists|phone_exists/.test(problem.code ?? "")) {
           setTaken(true);
         } else if (problem.code === "weak_password") {
           setWrong({ password: text });
@@ -236,25 +240,62 @@ export function SignupForm({
 
       <Collapse open={step === 2}>
         <div className="space-y-4 pb-4 pt-2">
+          {phoneReady && (
+            <div className="space-y-2">
+              <p id={`${errorId}-by`} className="text-sm font-medium">
+                Where should we send your code?
+              </p>
+              <div
+                role="group"
+                aria-labelledby={`${errorId}-by`}
+                className="flex flex-wrap gap-2"
+              >
+                {(["email", "phone"] as const).map((way) => (
+                  <Pill
+                    key={way}
+                    active={value.codeBy === way}
+                    onClick={() => {
+                      onChange({ codeBy: way });
+                      setWrong({});
+                      setTaken(false);
+                      setError(null);
+                    }}
+                  >
+                    {way === "email" ? "Email" : "SMS to my phone"}
+                  </Pill>
+                ))}
+              </div>
+            </div>
+          )}
           <div>
-            <EmailField
-              id={BOX_IDS.email}
-              value={email}
-              error={wrong.email ?? null}
-              onChange={(text) => change("email", text)}
-            />
+            {byPhone ? (
+              <p className="text-sm">
+                The code goes to{" "}
+                <span className="whitespace-nowrap font-medium">
+                  {fullPhone}
+                </span>
+                . You also log in with this number.
+              </p>
+            ) : (
+              <EmailField
+                id={BOX_IDS.email}
+                value={email}
+                error={wrong.email ?? null}
+                onChange={(text) => change("email", text)}
+              />
+            )}
             <Collapse open={taken}>
               <div
                 role="alert"
                 className="mt-2 flex items-center gap-3 rounded-xl border border-[#390099]/30 bg-[#390099]/5 p-3 text-sm"
               >
                 <span className="flex-1">
-                  This email already has an account.
+                  This {byPhone ? "number" : "email"} already has an account.
                 </span>
                 <Button
                   type="button"
                   size="sm"
-                  onClick={() => onLogIn(email.trim())}
+                  onClick={() => onLogIn(login)}
                 >
                   Log In
                 </Button>
@@ -290,25 +331,11 @@ export function SignupForm({
       </Button>
       <Collapse open={step === 2}>
         <p className="pt-3 text-center text-xs">
-          By creating an account, you agree to the{" "}
-          {(["terms", "privacy"] as const).map((policy, i) => (
-            <Fragment key={policy}>
-              {i > 0 && " and "}
-              <button
-                type="button"
-                onClick={() => setReading(policy)}
-                className="-my-3 py-3 font-medium text-[#390099] underline underline-offset-2"
-              >
-                {POLICIES[policy].title}
-              </button>
-            </Fragment>
-          ))}
-          .
+          {(byPhone || emailCode) &&
+            "We send you a code with 6 numbers to check that it is you. "}
+          <PolicyLine />
         </p>
       </Collapse>
-      {reading && (
-        <PolicyDialog policy={reading} onClose={() => setReading(null)} />
-      )}
     </form>
   );
 }

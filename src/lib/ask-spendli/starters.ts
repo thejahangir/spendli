@@ -48,6 +48,11 @@ export const PAGE_QUESTIONS: Record<AppTabId, string[]> = {
     "Which bills are coming up?",
     "How much money do we have?",
   ],
+  udhaar: [
+    "Open udhaar",
+    "How much cash and bank money do we have?",
+    "What bills are coming up?",
+  ],
   shopping: [
     "What do we need to buy?",
     "What is running out soon?",
