@@ -46,6 +46,7 @@ import type {
 } from "@/types/database";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { formatCurrency, getMonthRange, getTodayIso } from "@/lib/utils";
+import { AlertsPrompt } from "@/components/alerts-prompt";
 import { AboutYouScreen } from "@/components/auth/about-you-screen";
 import { AuthScreen } from "@/components/auth/auth-screen";
 import { forgetLastLogin, rememberLogin } from "@/lib/last-login";
@@ -1406,6 +1407,18 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
   const screen = (
     <div className="flex min-h-screen w-full bg-[#F4F6F8] text-[#000000]">
       {logOutDialog}
+      <AlertsPrompt
+        userId={profile.id}
+        householdId={household.id}
+        quiet={
+          activeTab === "home" &&
+          !askOpen &&
+          !opening &&
+          !openAskId &&
+          !openSpendId &&
+          !loggingOut
+        }
+      />
       {leaveTo && (
         <UnsavedDialog
           onStay={() => setLeaveTo(null)}

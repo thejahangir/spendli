@@ -61,10 +61,16 @@ function update(change: () => void) {
   listeners.forEach((listener) => listener());
 }
 
-if (typeof window !== "undefined") {
-  installed =
+/** Opened from its own icon, not in a browser tab */
+export function isOpenAsApp() {
+  return (
     window.matchMedia("(display-mode: standalone)").matches ||
-    Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+    Boolean((navigator as Navigator & { standalone?: boolean }).standalone)
+  );
+}
+
+if (typeof window !== "undefined") {
+  installed = isOpenAsApp();
   if (installed) keep("localStorage", HAS_APP_KEY, "1");
   // An invite would be lost on the way into the new app, so it goes first
   cameForSomething = ["join", "reset", "code", "open"].some((name) =>

@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import {
   ArrowRight,
   ChevronDown,
-  MessageCircle,
+  Mail,
   Search,
   X,
 } from "lucide-react";
@@ -13,13 +13,12 @@ import { buttonVariants } from "@/components/ui/button";
 import { Collapse } from "@/components/ui/collapse";
 import { Input } from "@/components/ui/input";
 import {
-  ABOUT,
+  emailUs,
   QUESTIONS,
   QUESTION_GROUPS,
   type Question,
   type QuestionGroup,
 } from "@/lib/about";
-import { buildWhatsAppUrl } from "@/lib/utils";
 
 /** Small words that would match nearly every answer */
 const SKIP = new Set(
@@ -139,16 +138,11 @@ export function Questions({ onNavigateTab }: QuestionsProps) {
             No answer here yet. We are happy to help.
           </p>
           <a
-            href={buildWhatsAppUrl(
-              `Hello, I need help with Spendli: ${wanted}`,
-              ABOUT.phone
-            )}
-            target="_blank"
-            rel="noopener noreferrer"
+            href={emailUs(`I need help with Spendli: ${wanted}`)}
             className={buttonVariants({ size: "sm", className: "mt-3" })}
           >
-            <MessageCircle />
-            Ask us on WhatsApp
+            <Mail />
+            Ask us by email
           </a>
         </div>
       )}

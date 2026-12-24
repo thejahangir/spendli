@@ -19,7 +19,7 @@ import type { Household, Profile } from "@/types/database";
 const NOT_SAVED = "Not saved. Check your internet and try again.";
 
 /** Why no alert can come, and what to do about it */
-const PROBLEMS: Record<string, string> = {
+export const PROBLEMS: Record<string, string> = {
   "not-allowed": "Allow notifications for Spendli in your phone settings.",
   "no-keys":
     "Phone alerts are not set up in Spendli yet. Please tell us. (Keys missing)",

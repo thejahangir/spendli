@@ -490,6 +490,10 @@ Simple Household Expense, Budget, Shopping & Saving Platform
   * Opt-in mobile/browser alerts notify family members even when the app
     is in the background (e.g., when someone sends a Bring Home list or
     logs a spend).
+  * Asks You to Turn On Alerts: The first time you open the installed app and
+    reach Home, Spendli asks if you want alerts. Tap "Turn on alerts", then
+    "Allow" when your phone asks. If you tap "Not now", it asks again after a
+    week. You can also turn alerts on any time in My Profile.
   * Buttons on Alerts: Do it without opening Spendli. A bill alert has "Paid
     ₹1,850" and "Remind me tomorrow". A spend alert has "Send a heart" and
     "What was this for?". You can type your answer to a question right in the
@@ -539,13 +543,13 @@ Simple Household Expense, Budget, Shopping & Saving Platform
     cleared when you sign out.
 - About Spendli Page: The last item in the menu. It takes the place of the old
   footer at the bottom of every page.
-  * Need Help?: Message us on WhatsApp, email us, or report a problem, right at
-    the top.
+  * Need Help?: Email us or tap Report Issue, right at the top. Both write to
+    spendli.madeinindia@gmail.com.
   * Our Promise: No ads, we never sell your data, and Private Pocket is only
     for you.
   * Common Questions: 23 answers under Money, Family, Bills & Alerts and My
     Account. Search with a word like "password". Many answers have a button
-    that opens the right page. No answer? Ask us on WhatsApp.
+    that opens the right page. No answer? Ask us by email.
   * What You Can Do: A small picture button for each part of the app.
   * What's New: A short list of the latest changes, with dates.
   * Privacy Policy and Terms of Use: In simple words, with the main points first
