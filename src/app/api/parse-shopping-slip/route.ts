@@ -29,6 +29,16 @@ function parseArrayFromText(raw: string): Array<Record<string, unknown>> {
 
 export async function POST(request: NextRequest) {
   try {
+    // Reading a photo costs money, so it is only for people who are logged in
+    const supabase = await createClient();
+    const {
+      data: { user },
+      error: authErr,
+    } = await supabase.auth.getUser();
+    if (authErr || !user) {
+      return NextResponse.json({ error: "Please log in first." }, { status: 401 });
+    }
+
     let base64Data = "";
     let mimeType = "image/jpeg";
 

@@ -1,6 +1,6 @@
 import type { BudgetJar, Expense } from "@/types/database";
 import { SPEND_CATEGORIES, toSpendCategory } from "@/lib/spend-categories";
-import { formatCurrency, getMonthRange } from "@/lib/utils";
+import { getMonthRange } from "@/lib/utils";
 
 /** Sums and wording for the Monthly Budgets page. Private spends never count. */
 

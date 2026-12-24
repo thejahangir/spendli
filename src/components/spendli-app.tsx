@@ -794,7 +794,7 @@ export function SpendliApp({ onReady }: { onReady?: () => void }) {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [household?.id, loadWorkspace, members, profile?.id]);
+  }, [household?.id, loadWorkspace, members, profile?.id, triggerSyncPulse]);
 
   // People who ask to join show up right away
   const hasJoinRequests = myProfile?.is_head !== undefined;

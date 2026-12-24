@@ -58,15 +58,20 @@ export function useExpenseDelete(
 
       const timer = setTimeout(async () => {
         timersRef.current.delete(expense.id);
+        let wasDeleted = false;
         try {
-          const { error } = await createClient()
+          const { data, error } = await createClient()
             .from("expenses")
             .delete()
-            .eq("id", expense.id);
+            .eq("id", expense.id)
+            .select("id");
           if (error) {
             restoreWithError("Could not delete. We put the spend back.");
             return;
           }
+          // Nothing deleted means it was already removed on another phone,
+          // and the money was given back there
+          wasDeleted = data.length > 0;
         } catch {
           restoreWithError("Network issue. We put the spend back.");
           return;
@@ -76,7 +81,7 @@ export function useExpenseDelete(
         try {
           const amt = Number(expense.amount || 0);
           const currentHousehold = householdRef.current;
-          if (amt > 0 && currentHousehold) {
+          if (wasDeleted && amt > 0 && currentHousehold) {
             const isCash = expense.payment_method === "cash";
             const updated = await adjustHouseholdBalances(currentHousehold, {
               cashDelta: isCash ? amt : 0,

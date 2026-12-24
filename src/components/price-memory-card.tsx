@@ -47,9 +47,6 @@ export function PriceMemoryCard({ entries }: PriceMemoryCardProps) {
   );
 
   const [aiWhisper, setAiWhisper] = useState<string | null>(null);
-  const [whisperSource, setWhisperSource] = useState<
-    "gemini" | "openai" | "local-smart"
-  >("local-smart");
   const [loadingWhisper, setLoadingWhisper] = useState(false);
   const [verdictState, setVerdictState] = useState<AiVerdictState | null>(null);
 
@@ -83,7 +80,6 @@ export function PriceMemoryCard({ entries }: PriceMemoryCardProps) {
           };
           if (parsed.whisper) {
             setAiWhisper(parsed.whisper);
-            setWhisperSource(parsed.source || "local-smart");
             return;
           }
         }
@@ -106,7 +102,6 @@ export function PriceMemoryCard({ entries }: PriceMemoryCardProps) {
       };
       if (data.whisper) {
         setAiWhisper(data.whisper);
-        setWhisperSource(data.source || "local-smart");
         if (typeof window !== "undefined") {
           try {
             window.sessionStorage.setItem(

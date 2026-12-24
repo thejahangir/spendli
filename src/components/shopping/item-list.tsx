@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { groupItems, roughPrice } from "@/lib/shopping";
 import { formatCurrency } from "@/lib/utils";
-import type { PriceBookEntry, Profile, ShoppingItem } from "@/types/database";
+import type { PriceBookEntry, ShoppingItem } from "@/types/database";
 
 interface ItemRowProps {
   item: ShoppingItem;
