@@ -7,10 +7,15 @@ export const ABOUT = {
   year: 2026,
   // The same as in package.json
   version: "0.1.0",
-  // Not real yet. Put in the real ones before anyone else uses the app.
-  email: "support@spendli.com",
-  phone: "+91 88888 88888",
+  /** The only way to reach us */
+  email: "spendli.madeinindia@gmail.com",
 };
+
+/** Opens the mail app of the phone with a new email to us */
+export function emailUs(subject: string, body = "") {
+  const link = `mailto:${ABOUT.email}?subject=${encodeURIComponent(subject)}`;
+  return body ? `${link}&body=${encodeURIComponent(body)}` : link;
+}
 
 /** The day the Privacy Policy or Terms of Use last changed */
 export const POLICY_DATE = "24 December 2026";

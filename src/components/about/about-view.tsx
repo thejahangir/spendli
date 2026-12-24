@@ -13,7 +13,6 @@ import {
   LineChart,
   Lock,
   Mail,
-  MessageCircle,
   Package,
   PlusCircle,
   Receipt,
@@ -37,7 +36,7 @@ import type { AppTabId } from "@/components/tabs/home-tab";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SmoothList } from "@/components/ui/collapse";
-import { ABOUT, WHATS_NEW } from "@/lib/about";
+import { ABOUT, emailUs, WHATS_NEW } from "@/lib/about";
 import { askToInstall, useInstall } from "@/lib/install";
 import { buildWhatsAppUrl } from "@/lib/utils";
 
@@ -268,35 +267,28 @@ export function AboutView({ onNavigateTab, onOpenAsk }: AboutViewProps) {
 function HelpCard() {
   const ways = [
     {
-      title: "WhatsApp",
-      href: buildWhatsAppUrl("Hello, I need help with Spendli.", ABOUT.phone),
-      color: GREEN,
-      Icon: MessageCircle,
-    },
-    {
       title: "Email",
-      href: `mailto:${ABOUT.email}`,
+      href: emailUs("I need help with Spendli"),
       color: PURPLE,
       Icon: Mail,
     },
     {
-      title: "Report a problem",
-      href: `mailto:${ABOUT.email}?subject=${encodeURIComponent(
-        `A problem in Spendli ${ABOUT.version}`
-      )}&body=${encodeURIComponent("The page I was on:\n\nWhat went wrong:\n")}`,
+      title: "Report Issue",
+      href: emailUs(
+        `An issue in Spendli ${ABOUT.version}`,
+        "The page I was on:\n\nWhat went wrong:\n"
+      ),
       color: ORANGE,
       Icon: TriangleAlert,
     },
   ];
   return (
     <Section title="Need help?">
-      <ul className="grid grid-cols-3 gap-2">
+      <ul className="grid grid-cols-2 gap-2">
         {ways.map(({ title, href, color, Icon }) => (
           <li key={title}>
             <a
               href={href}
-              target={href.startsWith("http") ? "_blank" : undefined}
-              rel="noopener noreferrer"
               className="flex h-full flex-col items-center gap-2 rounded-2xl border border-[#E6EAF0] px-1.5 py-3 text-center text-xs font-medium text-[#000000] transition-colors hover:bg-[#F8F9FA]"
             >
               <IconBox color={color} Icon={Icon} />
@@ -306,9 +298,8 @@ function HelpCard() {
         ))}
       </ul>
       {/* For when no mail app opens, as on many computers */}
-      <p className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-[#000000]/75">
-        <span className="select-all">{ABOUT.phone}</span>
-        <span className="select-all">{ABOUT.email}</span>
+      <p className="mt-3 select-all break-all text-center text-xs text-[#000000]/75">
+        {ABOUT.email}
       </p>
     </Section>
   );
